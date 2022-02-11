@@ -1,3 +1,9 @@
+tr181-dns (0.1.0) unstable; urgency=medium
+
+  * Implementation of a basic tr181 compatible DNS plugin
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 11 Feb 2022 08:41:38 +0000
+
 tr181-dns (0.0.0) unstable; urgency=medium
 
   * Initial version
