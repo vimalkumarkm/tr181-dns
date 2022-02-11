@@ -1,0 +1,78 @@
+%define {
+    select DNS {
+        /**
+         * DNS Relay object. The DNS proxy (or relay) function allows the forwarding of local network DNS queries to local or external DNS server(s) [RFC5625].
+         * @version 1.0
+         */
+        %persistent object Relay {
+            /**
+             * Enables or disables the DNS Relay function.
+             * @version 1.0
+             */
+            %persistent bool Enable = true;
+
+            /**
+             * The status of the DNS relay.
+             * Enumeration of: Disabled, Enabled, Error
+             * @version 1.0
+             */
+            %read-only string Status = "Enabled";
+
+            /**
+             * DNS Server forwarding policy to be used by the DNS Relay. Entries are either automatically created as result of DHCP (v4 or v6), IPCP, or RA received DNS server information, or are statically configured by the ACS.
+             * @version 1.0
+             */
+            %persistent object Forwarding[] {
+                counted with ForwardNumberOfEntries;
+
+                /**
+                 * A non-volatile unique key used to reference this instance.
+                 *
+                 * @version 1.0
+                 */
+                %persistent %unique %key string Alias {
+                    on action validate call check_maximum_length 64;
+                }
+
+                /**
+                 * Enables or disables this entry.
+                 * @version 1.0
+                 */
+                %persistent bool Enable = false;
+
+                /**
+                 * The status of this entry.
+                 * Enumeration of: Disabled, Enabled, Error
+                 * @version 1.0
+                 */
+                %read-only string Status = "Disabled";
+
+                /**
+                 * DNS server IP address.
+                 * @version 1.0
+                 */
+                %persistent string DNSServer {
+                    on action validate call check_maximum_length 45;
+                }
+
+                /**
+                 * The value MUST be the Path Name of a row in the IP.Interface table. If the referenced object is deleted, the parameter value MUST be set to an empty string. Specifies the IP interface over which the DNS query is sent.
+                 * @version 1.0
+                 */
+                %persistent string Interface {
+                    on action validate call check_maximum_length 256;
+                }
+
+                /**
+                 * Method used to assign the DNSServer address.
+                 * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
+                 * @version 1.0
+                 */
+                %persistent %read-only string Type = "Static";
+            }
+        }
+    }
+}
+
+%populate {
+}

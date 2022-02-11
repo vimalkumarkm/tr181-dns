@@ -1,0 +1,9 @@
+Source: tr181-dns
+Section: devel
+Priority: optional
+Maintainer: Softathome <support.opensource@softathome.com>
+
+Package: tr181-dns
+Architecture: amd64
+Depends: ${shlibs:Depends}
+Description: DNS plugin

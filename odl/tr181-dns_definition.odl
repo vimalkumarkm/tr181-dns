@@ -1,0 +1,20 @@
+%define {
+    /**
+     * Properties for Domain Name Service.
+     * @version 1.0
+     */
+    %persistent object DNS {
+        /**
+         * Comma-separated list of strings. The DNS record types that are supported by the device.
+         * Each list item is an enumeration of: A (RFC1035), AAAA (RFC3596), SRV (RFC2782), PTR (RFC1035)
+         * @version 1.0
+         */
+        %read-only string SupportedRecordTypes = "A,AAAA,SRV,PTR";
+    }
+}
+
+include "tr181-dns_client.odl";
+include "tr181-dns_relay.odl";
+
+%populate {
+}
