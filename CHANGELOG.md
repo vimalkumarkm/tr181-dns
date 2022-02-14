@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.1 - 2022-02-14(10:00:05 +0000)
+
+### Fixes
+
+- Implementation of a basic tr181 compatible DNS plugin
+
 ## Release v0.1.0 - 2022-02-11(08:41:38 +0000)
 
 ### New
