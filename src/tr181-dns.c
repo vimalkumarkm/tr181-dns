@@ -59,7 +59,7 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
+#include <string.h>
 #include <debug/sahtrace.h>
 
 #include "tr181-dns.h"
@@ -71,7 +71,7 @@ typedef struct {
     amxo_parser_t* parser;
 } dns_t;
 
-static dns_t dns = {};
+static dns_t dns;
 
 amxd_dm_t* get_dm(void) {
     return dns.dm;
@@ -90,6 +90,7 @@ amxc_var_t* get_config(void) {
 }
 
 static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
+    memset(&dns, 0, sizeof(dns));
     dns.dm = dm;
     dns.parser = parser;
     return 0;
