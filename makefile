@@ -8,6 +8,7 @@ PKGDIR = ./output/$(MACHINE)/pkg/
 # helper functions - used in multiple targets
 define install_to
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-uci.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-uci.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
@@ -34,11 +35,13 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+	$(MAKE) -C mod-dns-uci/src all
 
 clean:
 	$(MAKE) -C src clean
 	$(MAKE) -C test clean
 	$(MAKE) -C doc clean
+	$(MAKE) -C mod-dns-uci/src clean
 
 install: all
 	$(call install_to,$(DEST))

@@ -45,7 +45,9 @@
                  * Enumeration of: Disabled, Enabled, Error
                  * @version 1.0
                  */
-                %read-only string Status = "Disabled";
+                %read-only string Status = "Disabled" {
+                    on action validate call check_enum ["Disabled", "Enabled", "Error"];
+                }
 
                 /**
                  * DNS server IP address.
@@ -75,4 +77,12 @@
 }
 
 %populate {
+    on event regexp("dm:instance-(added|removed)") call forwarding_added_or_removed
+        filter 'path matches "DNS\.Relay\.Forwarding\.$"';
+
+    on event regexp("dm:object-changed") call forwarding_changed
+        filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+.$"';
+
+    on event regexp("dm:object-changed") call enable_changed
+        filter 'path matches "DNS\.Relay\.$" && contains("parameters.Enable")';
 }

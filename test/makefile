@@ -1,11 +1,11 @@
 PKG_CONFIG_LIBDIR := /usr/lib/pkgconfig:/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:$(PKG_CONFIG_LIBDIR)
 MACHINE = $(shell $(CC) -dumpmachine)
-SUBDIRS := $(wildcard tr181-dns_*)
+SUBDIRS := $(wildcard tr181_dns_*)
 MODDIRS := $(wildcard common/mod-*)
 OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
 
-run: $(OBJDIR)/
+run: $(OBJDIR)/ | mod-dns-uci
 	@for dir in $(MODDIRS); do make -C $$dir || exit -1; done
 	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
 	@rm -rf $(OBJDIR)/test* $(OBJDIR)/dummy* $(OBJDIR)/common* $(OBJDIR)/mock*
@@ -31,5 +31,8 @@ $(OBJDIR)/:
 
 $(OBJDIR)/$(COVERREPORT)/:
 	mkdir -p $@
+
+mod-dns-uci:
+	make -C ../mod-dns-uci/src all
 
 .PHONY: run clean coverage

@@ -76,6 +76,10 @@
         directory = "${storage-path}/odl"
     };
 
+    modules = {
+        directory = "/usr/lib/amx/tr181-dns/modules"
+    };
+
     sahtrace = {
         type = "syslog",
         level = 200

@@ -1,0 +1,8 @@
+object uci {
+    void set();
+    void "delete"();
+    void commit();
+}
+
+%populate {
+}

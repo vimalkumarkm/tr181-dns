@@ -10,6 +10,22 @@
          * @version 1.0
          */
         %read-only string SupportedRecordTypes = "A,AAAA,SRV,PTR";
+
+        /**
+        * Comma-separated list of modules that can be configured in DNSController.
+        *
+        * @version 1.0
+        */
+        %protected %read-only csv_string SupportedDNSControllers = "mod-dns-uci";
+
+        /**
+        * This module will be loaded. Must be listed in SupportedDNSControllers.
+        *
+        * @version 1.0
+        */
+        %persistent %protected string DNSController = "mod-dns-uci" {
+            on action validate call check_is_in "DNS.SupportedDNSControllers";
+        }
     }
 }
 

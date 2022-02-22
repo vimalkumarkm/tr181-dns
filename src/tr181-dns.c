@@ -62,13 +62,18 @@
 #include <string.h>
 #include <debug/sahtrace.h>
 
+#include <amxc/amxc.h>
+#include <amxm/amxm.h>
+
 #include "tr181-dns.h"
+#include "dm_relay.h"
 
 #define ME "dns"
 
 typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
+    amxm_shared_object_t* so;
 } dns_t;
 
 static dns_t dns;
@@ -89,14 +94,58 @@ amxc_var_t* get_config(void) {
     return config;
 }
 
+static bool load_dns_module(amxd_object_t* obj) {
+    const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "DNSController"));
+    const char* dir = GETP_CHAR(get_config(), "modules.directory");
+    const char* path = NULL;
+    amxc_string_t path_str;
+    int rv = -1;
+
+    amxc_string_init(&path_str, 0);
+
+    when_str_empty(module, exit);
+    when_str_empty(dir, exit);
+
+    amxc_string_setf(&path_str, "%s/%s.so", dir, module);
+    path = amxc_string_get(&path_str, 0);
+
+    rv = amxm_so_open(&dns.so, "dns", path);
+    if(rv != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to load module[%s]", path);
+        goto exit;
+    }
+
+exit:
+    amxc_string_clean(&path_str);
+    return rv == 0;
+}
+
+static bool load_modules(amxd_object_t* obj) {
+    amxm_module_t* mod = NULL;
+
+    // methods that can be called from modules
+    amxm_module_register(&mod, NULL, "core");
+    amxm_module_add_function(mod, "reconfigure-result", update_forwarding_status);
+
+    return load_dns_module(obj);
+}
+
+static void unload_modules(void) {
+    amxm_so_close(&dns.so);
+}
+
 static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
     memset(&dns, 0, sizeof(dns));
     dns.dm = dm;
     dns.parser = parser;
+
+    load_modules(amxd_dm_findf(dm, "DNS"));
     return 0;
 }
 
 static int cleanup(UNUSED amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
+    unload_modules();
+
     dns.dm = NULL;
     dns.parser = NULL;
     return 0;

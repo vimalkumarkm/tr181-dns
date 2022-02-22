@@ -66,20 +66,24 @@
 extern "C" {
 #endif
 
-#include <stdio.h>
-
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
-
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_types.h>
+#include <amxd/amxd_object.h>
 #include <amxo/amxo.h>
+#include <debug/sahtrace.h>
 
 int _tr181_dns_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 amxd_dm_t* get_dm(void);
 amxo_parser_t* get_parser(void);
 amxc_var_t* get_config(void);
+
+// module 'self' handlers
+int update_forwarding_status(const char* function_name,
+                             amxc_var_t* args,
+                             amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

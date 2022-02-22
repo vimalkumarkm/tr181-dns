@@ -1,5 +1,5 @@
 variables:
-  BUILD_DEPS: libamxb libamxc libamxd libamxm libamxo libamxp sah-lib-sahtrace-dev
+  BUILD_DEPS: libamxb libamxc libamxd libamxm libamxo libamxp libamxm sah-lib-sahtrace-dev
   BUILD_TARGET: tr181-dns
   COMPONENT_EXTRA_TOOLS: "amxo-cg amxo-xml-to"
 
