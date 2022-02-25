@@ -1,3 +1,9 @@
+tr181-dns (0.1.3) unstable; urgency=medium
+
+  * Enable core dumps by default
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 25 Feb 2022 11:51:10 +0000
+
 tr181-dns (0.1.2) unstable; urgency=medium
 
   * Implementation of a basic tr181 compatible DNS plugin
