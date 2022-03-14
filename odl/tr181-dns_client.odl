@@ -25,6 +25,7 @@
              */
             %persistent object Server[] {
                 counted with ServerNumberOfEntries;
+                on action destroy call common_cleanup;
 
                 /**
                  * A non-volatile unique key used to reference this instance.
@@ -75,4 +76,18 @@
 }
 
 %populate {
+    on event regexp("dm:instance-added") call server_added
+        filter 'path matches "DNS\.Client\.Server\.$"';
+
+    on event regexp("dm:object-changed") call sub_enable_changed
+        filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && contains("parameters.Enable")';
+
+    on event regexp("dm:object-changed") call interface_changed
+        filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && contains("parameters.Interface")';
+
+    on event regexp("dm:object-changed") call dnsserver_changed
+        filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && contains("parameters.DNSServer")';
+
+    on event regexp("dm:object-changed") call enable_changed
+        filter 'path matches "DNS\.Client\.$" && contains("parameters.Enable")';
 }

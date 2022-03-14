@@ -74,6 +74,17 @@ extern "C" {
 #include <amxd/amxd_object.h>
 #include <amxo/amxo.h>
 #include <debug/sahtrace.h>
+#include <netmodel/common_api.h>
+
+#define string_empty(X) ((X == NULL) || (*X == '\0'))
+
+typedef struct {
+    bool (* config_changed)(amxc_var_t* args);
+    bool (* enable_changed)(bool is_enabled);
+    amxd_object_t* (*get_template)(void);
+    bool (* open_firewall)(amxd_object_t* obj);
+    void (* close_firewall)(amxd_object_t* obj);
+} dns_handlers_t;
 
 int _tr181_dns_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 amxd_dm_t* get_dm(void);
@@ -84,6 +95,30 @@ amxc_var_t* get_config(void);
 int update_forwarding_status(const char* function_name,
                              amxc_var_t* args,
                              amxc_var_t* ret);
+
+// module 'dns' handlers
+bool configuration_changed(amxc_var_t* args);
+bool enable_changed(bool is_enabled);
+
+// module 'fw' handlers
+bool open_firewall(const char* interface);
+bool close_firewall(const char* interface);
+bool fwcontroller_init(void);
+void fwcontroller_clean(void);
+
+// common api
+bool common_new(amxd_object_t* obj, dns_handlers_t* handlers);
+int common_netmodel_cleanup(amxd_object_t* object, amxd_object_t* mobject, void* priv);
+void common_status_update(amxd_object_t* obj, const char* status);
+void common_add_firewall_interfaces(amxd_object_t* obj, amxc_llist_t* interfaces);
+void common_remove_firewall_interfaces(amxd_object_t* obj, amxc_llist_t* interfaces);
+
+// helpers
+const char* object_da_string(amxd_object_t* obj, const char* name);
+void set_status(amxd_object_t* obj, const char* status);
+int set_match_status_to_disabled(amxd_object_t* object, amxd_object_t* mobject, void* priv);
+int set_match_status_to_error(amxd_object_t* object, amxd_object_t* mobject, void* priv);
+bool set_dnsserver(const char* path, const char* server);
 
 #ifdef __cplusplus
 }

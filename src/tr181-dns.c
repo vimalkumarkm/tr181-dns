@@ -61,12 +61,13 @@
 ****************************************************************************/
 #include <string.h>
 #include <debug/sahtrace.h>
-
-#include <amxc/amxc.h>
-#include <amxm/amxm.h>
+#include <netmodel/client.h>
 
 #include "tr181-dns.h"
 #include "dm_relay.h"
+
+#include <amxc/amxc_macros.h>
+#include <amxm/amxm.h>
 
 #define ME "dns"
 
@@ -94,9 +95,7 @@ amxc_var_t* get_config(void) {
     return config;
 }
 
-static bool load_dns_module(amxd_object_t* obj) {
-    const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "DNSController"));
-    const char* dir = GETP_CHAR(get_config(), "modules.directory");
+static bool load_module(const char* dir, const char* module, const char* controller) {
     const char* path = NULL;
     amxc_string_t path_str;
     int rv = -1;
@@ -109,7 +108,7 @@ static bool load_dns_module(amxd_object_t* obj) {
     amxc_string_setf(&path_str, "%s/%s.so", dir, module);
     path = amxc_string_get(&path_str, 0);
 
-    rv = amxm_so_open(&dns.so, "dns", path);
+    rv = amxm_so_open(&dns.so, controller, path);
     if(rv != 0) {
         SAH_TRACEZ_ERROR(ME, "Failed to load module[%s]", path);
         goto exit;
@@ -120,18 +119,37 @@ exit:
     return rv == 0;
 }
 
+static bool load_dns_module(amxd_object_t* obj) {
+    const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "DNSController"));
+    const char* dir = GETP_CHAR(get_config(), "modules.dns-directory");
+
+    return load_module(dir, module, "dns");
+}
+
+static bool load_firewall_module(amxd_object_t* obj) {
+    const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "FWController"));
+    const char* dir = GETP_CHAR(get_config(), "modules.fw-directory");
+
+    return load_module(dir, module, "fw");
+}
+
 static bool load_modules(amxd_object_t* obj) {
     amxm_module_t* mod = NULL;
+    bool rv = true;
 
     // methods that can be called from modules
     amxm_module_register(&mod, NULL, "core");
     amxm_module_add_function(mod, "reconfigure-result", update_forwarding_status);
 
-    return load_dns_module(obj);
+    rv &= load_dns_module(obj);
+    rv &= load_firewall_module(obj);
+
+    return rv;
 }
 
 static void unload_modules(void) {
-    amxm_so_close(&dns.so);
+    dns.so = NULL;
+    amxm_close_all();
 }
 
 static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
@@ -139,11 +157,32 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
     dns.dm = dm;
     dns.parser = parser;
 
+    if(!netmodel_initialize()) {
+        SAH_TRACEZ_ERROR(ME, "Failed to initialize libnetmodel!");
+    }
+
     load_modules(amxd_dm_findf(dm, "DNS"));
+
+    if(!fwcontroller_init()) {
+        SAH_TRACEZ_ERROR(ME, "Failed to initialize fwcontroller");
+    }
+
     return 0;
 }
 
-static int cleanup(UNUSED amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
+static int cleanup(amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
+    amxd_object_t* root = amxd_dm_get_root(dm);
+    amxd_object_t* obj = NULL;
+
+    // queries must be closed before calling netmodel_cleanup to avoid dangling pointers because lib_netmodel closed the queries for us
+    obj = amxd_object_findf(root, "DNS.Relay.Forwarding.");
+    amxd_object_for_all(obj, ".[Alias != ''].", common_netmodel_cleanup, NULL);
+    obj = amxd_object_findf(root, "DNS.Client.Server.");
+    amxd_object_for_all(obj, ".[Alias != ''].", common_netmodel_cleanup, NULL);
+    netmodel_cleanup();
+
+    fwcontroller_clean();
+
     unload_modules();
 
     dns.dm = NULL;

@@ -77,7 +77,8 @@
     };
 
     modules = {
-        directory = "/usr/lib/amx/tr181-dns/modules"
+        dns-directory = "/usr/lib/amx/tr181-dns/modules",
+        fw-directory = "/usr/lib/amx/modules"
     };
 
     sahtrace = {
@@ -86,7 +87,9 @@
     };
 
     trace-zones = {
-        "dns" = 200
+        "dns" = 200,
+        "client" = 200,
+        "relay" = 200
     };
 }
 

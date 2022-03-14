@@ -72,19 +72,18 @@ extern "C"
 // Datamodel functions
 
 // Event handlers
-void _forwarding_added_or_removed(const char* const sig_name,
-                                  const amxc_var_t* const data,
-                                  void* const priv);
+void _forwarding_added(const char* const sig_name,
+                       const amxc_var_t* const data,
+                       void* const priv);
 
-void _forwarding_changed(const char* const sig_name,
-                         const amxc_var_t* const data,
-                         void* const priv);
-
-void _enable_changed(const char* const sig_name,
-                     const amxc_var_t* const data,
-                     void* const priv);
+void _lan_interfaces_changed(const char* const sig_name,
+                             const amxc_var_t* const data,
+                             void* const priv);
 
 // Action handlers
+
+// others
+amxd_object_t* forwarding_template(void);
 
 #ifdef __cplusplus
 }

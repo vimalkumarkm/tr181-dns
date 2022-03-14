@@ -69,19 +69,27 @@
 #include <amxc/amxc_macros.h>
 #include <amxp/amxp.h>
 #include <amxd/amxd_dm.h>
-
 #include <amxm/amxm.h>
 #include <amxb/amxb.h>
+#include <debug/sahtrace_macros.h>
 
 #include "dns_uci.h"
 
-#define ME "dns_mod_uci"
-#define MOD "module"
+#define ME "dns"
+#define string_empty(X) ((X == NULL) || (*X == '\0'))
 
+static amxb_bus_ctx_t* _bus = NULL;
 static amxc_var_t* current_config = NULL;
 static amxm_module_t* mod = NULL;
 static amxp_timer_t* delay_timer = NULL;
 static bool relay_is_enabled = true;
+
+static amxb_bus_ctx_t* get_bus(void) {
+    if(_bus == NULL) {
+        _bus = amxb_be_who_has("uci.");
+    }
+    return _bus;
+}
 
 static void update_status(const char* status) {
     amxc_var_t args;
@@ -102,7 +110,7 @@ static void update_status(const char* status) {
 }
 
 static bool uci_commit(void) {
-    amxb_bus_ctx_t* bus = amxb_be_who_has("uci.");
+    amxb_bus_ctx_t* bus = get_bus();
     amxc_var_t args;
     amxc_var_t ret;
     int rv = -1;
@@ -110,10 +118,7 @@ static bool uci_commit(void) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
 
-    if(bus == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Bus not found that serves 'uci.'");
-        goto exit;
-    }
+    when_null_trace(bus, exit, ERROR, "Bus not found that serves 'uci.'");
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "config", "dhcp");
@@ -133,16 +138,13 @@ exit:
 }
 
 static bool ubus_call_uci(const char* method, amxc_var_t* args) {
-    amxb_bus_ctx_t* bus = amxb_be_who_has("uci.");
+    amxb_bus_ctx_t* bus = get_bus();
     amxc_var_t ret;
     int rv = AMXB_ERROR_UNKNOWN;
 
     amxc_var_init(&ret);
 
-    if(bus == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Bus not found that serves 'uci.'");
-        goto exit;
-    }
+    when_null_trace(bus, exit, ERROR, "Bus not found that serves 'uci.'");
 
     rv = amxb_call(bus, "uci.", method, args, &ret, 5);
     if(rv != AMXB_STATUS_OK) {
@@ -175,6 +177,8 @@ static bool set_option_server(amxc_var_t* servers) {
     var = amxc_var_add_key(amxc_htable_t, &args, "values", NULL);
     subvar = amxc_var_add_new_key(var, "server");
     amxc_var_move(subvar, servers);
+    subvar = amxc_var_add_new_key(var, "noresolv");
+    amxc_var_set(bool, subvar, true);
 
     when_false(ubus_call_uci("set", &args), exit);
 
@@ -198,49 +202,62 @@ static bool delete_option_server(void) {
     return rv;
 }
 
-static void remove_duplicate_servers(amxc_llist_t* list, amxc_var_t* servers) {
-    amxc_llist_for_each(it, list) {
-        amxc_var_t* var1 = amxc_llist_it_get_data(it, amxc_var_t, lit);
-        const char* server1 = amxc_var_constcast(cstring_t, var1);
-        if(server1 == NULL) {
-            continue;
-        }
-        amxc_var_for_each(var2, servers) {
-            const char* server2 = amxc_var_constcast(cstring_t, var2);
-            if((server2 != NULL) && (strcmp(server1, server2) == 0)) {
-                amxc_var_take_it(var2);
-                amxc_var_delete(&var2);
-            }
+static bool in_list(amxc_llist_t* list, amxc_string_t* a_str) {
+    const char* a = amxc_string_get(a_str, 0);
+    bool rv = false;
+
+    when_null(a, exit);
+
+    amxc_llist_for_each(lit, list) {
+        amxc_string_t* b_str = amxc_container_of(lit, amxc_string_t, it);
+        const char* b = amxc_string_get(b_str, 0);
+
+        if((b != NULL) && (strcmp(a, b) == 0)) {
+            rv = true;
+            goto exit;
         }
     }
+
+exit:
+    return rv;
 }
 
 static bool uci_set_dnsmasq_options(amxc_var_t* forwardings) {
-    amxc_string_t csv;
     amxc_var_t* servers;
     amxc_llist_t* list = NULL;
 
-    amxc_string_init(&csv, 0);
     amxc_var_new(&servers);
     amxc_var_set_type(servers, AMXC_VAR_ID_LIST);
     list = (amxc_llist_t*) amxc_var_constcast(amxc_llist_t, servers);
 
     amxc_var_for_each(forwarding, forwardings) {
-        amxc_var_t var;
+        amxc_string_t server_str;
         const char* server = GET_CHAR(forwarding, "server");
+        const char* interface = GET_CHAR(forwarding, "interface");
 
-        amxc_var_init(&var);
+        if(string_empty(server)) {
+            continue;
+        }
 
-        amxc_string_set(&csv, server);
-        amxc_string_csv_to_var(&csv, &var, NULL);
+        amxc_string_init(&server_str, 0);
 
-        remove_duplicate_servers(list, &var);
+        if(string_empty(interface)) {
+            amxc_string_set(&server_str, server);
+        } else {
+            amxc_string_setf(&server_str, "%s@%s", server, interface);
+        }
 
-        amxc_llist_move(list, (amxc_llist_t*) amxc_var_constcast(amxc_llist_t, &var));
+        if(!in_list(list, &server_str)) {
+            amxc_var_t* var = NULL;
 
-        SAH_TRACEZ_INFO(ME, "From %s use server[%s]", GET_CHAR(forwarding, "name"), server);
+            SAH_TRACEZ_INFO(ME, "From %s use '%s'", GET_CHAR(forwarding, "name"), amxc_string_get(&server_str, 0));
 
-        amxc_var_clean(&var);
+            amxc_var_new(&var);
+            amxc_var_push(cstring_t, var, amxc_string_take_buffer(&server_str));
+            amxc_llist_append(list, &var->lit);
+        }
+
+        amxc_string_clean(&server_str);
     }
 
     if(!amxc_llist_is_empty(list)) {
@@ -249,7 +266,6 @@ static bool uci_set_dnsmasq_options(amxc_var_t* forwardings) {
         delete_option_server(); // ubus uci doesn't like to set an empty list for option server
     }
 
-    amxc_string_clean(&csv);
     amxc_var_delete(&servers);
     return true;
 }
@@ -332,7 +348,7 @@ static AMXM_CONSTRUCTOR module_init(void) {
     rv = amxp_timer_new(&delay_timer, configure_dnsmasq, NULL);
     when_false(0 == rv, exit);
 
-    rv = amxm_module_register(&mod, so, MOD);
+    rv = amxm_module_register(&mod, so, "dns");
     when_false(0 == rv, exit);
 
     for(i = 0; i < sizeof(functions) / sizeof(functions[0]); i++) {

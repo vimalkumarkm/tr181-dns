@@ -59,19 +59,48 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#ifndef __DM_COMMON_H__
+#define __DM_COMMON_H__
 
-#include <stdlib.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <cmocka.h>
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#include "test_start_stop.h"
+#include "tr181-dns.h"
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_can_start_plugin),
-        cmocka_unit_test(test_forwarding),
-        cmocka_unit_test(test_can_stop_plugin),
-    };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+// Datamodel functions
+
+// Event handlers
+
+void _enable_changed(const char* const sig_name,
+                     const amxc_var_t* const data,
+                     void* const priv);
+
+void _sub_enable_changed(const char* const sig_name,
+                         const amxc_var_t* const data,
+                         void* const priv);
+
+void _interface_changed(const char* const sig_name,
+                        const amxc_var_t* const data,
+                        void* const priv);
+
+void _dnsserver_changed(const char* const sig_name,
+                        const amxc_var_t* const data,
+                        void* const priv);
+
+// Action handlers
+amxd_status_t _common_cleanup(amxd_object_t* object,
+                              amxd_param_t* param,
+                              amxd_action_t reason,
+                              const amxc_var_t* const args,
+                              amxc_var_t* const retval,
+                              void* priv);
+
+// others
+
+#ifdef __cplusplus
 }
+#endif
+
+#endif // __DM_COMMON_H__

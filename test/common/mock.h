@@ -72,12 +72,6 @@
 #include <amxb/amxb_be.h>
 #include <amxb/amxb_connect.h>
 
-typedef struct _fn_counter {
-    unsigned int set_count;
-    unsigned int delete_count;
-    unsigned int commit_count;
-} fn_counter_t;
-
 // dummy backend functions
 int test_register_dummy_be(void);
 int test_unregister_dummy_be(void);
@@ -87,8 +81,7 @@ void test_init_dummy_dm(amxd_dm_t* dm, amxo_parser_t* parser);
 void test_clean_dummy_dm(amxd_dm_t* dm, amxo_parser_t* parser);
 
 void handle_events(void);
-int received_sigalrm_before_timeout(void);
-
-const fn_counter_t* test_get_fn_counter(void);
+void wait_until_status_equals(amxd_object_t* obj, const char* status, int s);
+bool status_equals_r(amxd_object_t* obj, const char* status);
 
 #endif // __COMMON_MOCK_H__

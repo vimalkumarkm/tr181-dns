@@ -66,201 +66,107 @@
 #include "tr181-dns.h"
 #include "dm_relay.h"
 
-#include <amxd/amxd_object_expression.h>
 #include <amxd/amxd_transaction.h>
-#include <amxm/amxm.h>
 
 #define ME "relay"
 
-#define object_for_each_matching(obj, templ, expr) \
-    for(amxd_object_t* obj = amxd_object_find_instance(templ, expr), \
-        * obj ## _next = amxd_object_find_next_instance(obj, expr); \
-        obj; \
-        obj = obj ## _next, \
-        obj ## _next = amxd_object_find_next_instance(obj, expr))
+static bool relay_open_firewall(amxd_object_t* obj);
+static void relay_close_firewall(amxd_object_t* obj);
 
-static inline const char* object_da_string(amxd_object_t* object, const char* name) {
-    return amxc_var_constcast(cstring_t, amxd_object_get_param_value(object, name));
-}
+static dns_handlers_t relay_handlers = {
+    .config_changed = configuration_changed,
+    .enable_changed = enable_changed,
+    .get_template = forwarding_template,
+    .open_firewall = relay_open_firewall,
+    .close_firewall = relay_close_firewall,
+};
 
-static inline amxd_object_t* forwarding_template(void) {
+amxd_object_t* forwarding_template(void) {
     return amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding.");
 }
 
-static void set_status(amxd_object_t* obj, const char* status) {
-    amxd_trans_t trans;
-
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-
-    amxd_trans_select_object(&trans, obj);
-    amxd_trans_set_value(cstring_t, &trans, "Status", status);
-
-    if(amxd_status_ok != amxd_trans_apply(&trans, get_dm())) {
-        char* path = amxd_object_get_path(obj, AMXD_OBJECT_NAMED);
-        SAH_TRACEZ_WARNING(ME, "Failed to update Status[%s] parameter of %s", status, path);
-        free(path);
-    }
-
-    amxd_trans_clean(&trans);
-}
-
-int update_forwarding_status(UNUSED const char* function_name,
-                             amxc_var_t* args,
-                             UNUSED amxc_var_t* ret) {
-    amxd_trans_t trans;
-    amxd_status_t rv = amxd_status_unknown_error;
-    amxd_dm_t* dm = get_dm();
-    amxp_expr_t expr;
-    amxd_object_t* templ = forwarding_template();
-
-    amxp_expr_init(&expr, "Enable == false");
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-
-    amxc_var_for_each(var, args) {
-        const char* alias = amxc_var_key(var);
-        const char* status = GET_CHAR(var, NULL);
-
-        rv = amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.%s.", alias);
-        if(amxd_status_ok != rv) {
-            SAH_TRACEZ_WARNING(ME, "Failed to update DNS.Relay.Forwarding.%s.Status to %s", alias, status);
-            continue;
-        }
-
-        amxd_trans_set_value(cstring_t, &trans, "Status", status);
-    }
-
-    object_for_each_matching(obj, templ, &expr) {
-        amxd_trans_select_object(&trans, obj);
-        amxd_trans_set_value(cstring_t, &trans, "Status", "Disabled");
-    }
-
-    rv = amxd_trans_apply(&trans, dm);
-    if(amxd_status_ok != rv) {
-        SAH_TRACEZ_WARNING(ME, "Failed to update DNS.Relay.Forwarding.{i}.Status");
-        goto exit;
-    }
-
-exit:
-    amxd_trans_clean(&trans);
-    amxp_expr_clean(&expr);
-
-    return 0;
-}
-
-static bool get_all_interesting_forwardings(amxc_var_t* forwardings) {
-    amxp_expr_t expr;
-    amxd_object_t* templ = forwarding_template();
-
-    amxc_var_set_type(forwardings, AMXC_VAR_ID_LIST);
-    amxp_expr_init(&expr, "Enable == true && DNSServer != ''");
-
-    object_for_each_matching(obj, templ, &expr) {
-        amxc_var_t var;
-        amxc_var_t* forwarding = NULL;
-
-        amxc_var_init(&var);
-        amxc_var_set_type(&var, AMXC_VAR_ID_HTABLE);
-
-        amxc_var_add_key(cstring_t, &var, "name", amxd_object_get_name(obj, AMXD_OBJECT_NAMED));
-        amxc_var_add_key(cstring_t, &var, "server", object_da_string(obj, "DNSServer"));
-        amxc_var_add_key(cstring_t, &var, "interface", object_da_string(obj, "Interface"));
-        amxc_var_add_key(bool, &var, "enable", amxd_object_get_value(bool, obj, "Enable", NULL));
-
-        forwarding = amxc_var_add_new(forwardings);
-        amxc_var_move(forwarding, &var);
-
-        amxc_var_clean(&var);
-    }
-
-    amxp_expr_clean(&expr);
-    return true; // an empty list is a valid reason to reconfigure
-}
-
-static void mod_reconfigure(void) {
-    amxc_var_t ret;
-    amxc_var_t args;
-    int rv = -1;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-
-    when_false(get_all_interesting_forwardings(&args), exit);
-
-    rv = amxm_execute_function("dns", "module", "reconfigure", &args, &ret);
-    if(rv != 0) {
-        amxd_trans_t trans;
-        amxd_object_t* templ = forwarding_template();
-        amxp_expr_t expr;
-
-        SAH_TRACEZ_WARNING(ME, "Failed to execute 'reconfigure'");
-
-        amxd_trans_init(&trans);
-        amxp_expr_init(&expr, "Enable == true");
-        object_for_each_matching(obj, templ, &expr) {
-            amxd_trans_select_object(&trans, obj);
-            amxd_trans_set_value(cstring_t, &trans, "Status", "Error");
-        }
-        amxd_trans_apply(&trans, get_dm());
-        amxd_trans_clean(&trans);
-        amxp_expr_clean(&expr);
-    }
-
-exit:
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-}
-
-void _forwarding_added_or_removed(UNUSED const char* const sig_name,
-                                  const amxc_var_t* const data,
-                                  UNUSED void* const priv) {
-    bool is_enabled = GETP_BOOL(data, "parameters.Enable");
-
-    if(is_enabled) {
-        mod_reconfigure();
-    }
-}
-
-void _forwarding_changed(UNUSED const char* const sig_name,
-                         const amxc_var_t* const data,
-                         UNUSED void* const priv) {
+void _forwarding_added(UNUSED const char* const sig_name,
+                       const amxc_var_t* const data,
+                       UNUSED void* const priv) {
     amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
-    amxc_var_t* params = GET_ARG(data, "parameters");
-    amxc_var_t* status_var = GET_ARG(params, "Status");
-    bool enable_changed = (GET_ARG(params, "Enable") != NULL);
-    bool is_enabling = GETP_BOOL(params, "Enable.to");
-    bool is_enabled = enable_changed ? GETP_BOOL(params, "Enable.from") : amxd_object_get_value(bool, obj, "Enable", NULL);
+    amxd_object_t* pp = amxd_object_get_parent(obj);
+    obj = amxd_object_get_instance(obj, NULL, GET_UINT32(data, "index"));
 
-    amxc_var_take_it(status_var); // ignore status updates
-    when_null(amxc_var_get_first(params), exit);
-
-    if(is_enabling || is_enabled) {
-        mod_reconfigure();
-    }
-
-exit:
-    amxc_var_set_key(params, "Status", status_var, AMXC_VAR_FLAG_DEFAULT);
+    pp->priv = &relay_handlers; // for DNS.Relay.Enable on-change event handler
+    common_new(obj, &relay_handlers);
 }
 
-void _enable_changed(UNUSED const char* const sig_name,
-                     const amxc_var_t* const data,
-                     UNUSED void* const priv) {
-    amxc_var_t ret;
-    amxc_var_t* args = GETP_ARG(data, "parameters.Enable.to");
-    amxd_object_t* obj = amxd_dm_findf(get_dm(), "DNS.Relay.");
-    const char* status = GET_BOOL(args, NULL) ? "Enabled" : "Disabled";
-    int rv = -1;
+void _lan_interfaces_changed(UNUSED const char* const sig_name,
+                             const amxc_var_t* const data,
+                             UNUSED void* const priv) {
+    amxc_string_t str_to;
+    amxc_string_t str_from;
+    amxc_llist_t list_to;
+    amxc_llist_t list_from;
+    amxc_var_t* var = GETP_ARG(data, "parameters.LANInterfaces");
 
-    amxc_var_init(&ret);
+    amxc_string_init(&str_to, 0);
+    amxc_string_init(&str_from, 0);
+    amxc_llist_init(&list_to);
+    amxc_llist_init(&list_from);
+    amxc_string_set(&str_to, GET_CHAR(var, "to"));
+    amxc_string_set(&str_from, GET_CHAR(var, "from"));
+    amxc_string_split_to_llist(&str_to, &list_to, ',');
+    amxc_string_split_to_llist(&str_from, &list_from, ',');
 
-    rv = amxm_execute_function("dns", "module", "enable-changed", args, &ret);
-    if(rv != 0) {
-        SAH_TRACEZ_WARNING(ME, "Failed to execute 'enable-changed'");
-        status = "Error";
+    amxc_llist_for_each(lit_from, &list_from) {
+        const char* from = amxc_string_get(amxc_container_of(lit_from, amxc_string_t, it), 0);
+
+        amxc_llist_for_each(lit_to, &list_to) {
+            const char* to = amxc_string_get(amxc_container_of(lit_to, amxc_string_t, it), 0);
+            if(strcmp(to, from) == 0) {
+                amxc_llist_it_take(lit_to);
+                amxc_string_list_it_free(lit_to);
+                amxc_llist_it_take(lit_from);
+                amxc_string_list_it_free(lit_from);
+            }
+        }
     }
 
-    set_status(obj, status);
+    common_remove_firewall_interfaces(forwarding_template(), &list_from);
+    common_add_firewall_interfaces(forwarding_template(), &list_to);
 
-    amxc_var_clean(&ret);
+    amxc_string_clean(&str_to);
+    amxc_string_clean(&str_from);
+    amxc_llist_clean(&list_to, amxc_string_list_it_free);
+    amxc_llist_clean(&list_from, amxc_string_list_it_free);
+}
+
+static bool _open_or_close_firewall(bool open) {
+    amxd_object_t* obj = amxd_dm_findf(get_dm(), "DNS.Relay.");
+    amxc_string_t str;
+    amxc_llist_t list;
+    const char* interfaces = object_da_string(obj, "LANInterfaces");
+    bool rv = true;
+
+    amxc_string_init(&str, 0);
+    amxc_llist_init(&list);
+    amxc_string_set(&str, interfaces);
+    amxc_string_split_to_llist(&str, &list, ',');
+
+    amxc_llist_for_each(lit, &list) {
+        const char* interface = amxc_string_get(amxc_container_of(lit, amxc_string_t, it), 0);
+        if(open) {
+            rv &= open_firewall(interface);
+        } else {
+            close_firewall(interface);
+        }
+    }
+
+    amxc_string_clean(&str);
+    amxc_llist_clean(&list, amxc_string_list_it_free);
+    return rv;
+}
+
+static bool relay_open_firewall(UNUSED amxd_object_t* obj) {
+    return _open_or_close_firewall(true);
+}
+
+static void relay_close_firewall(UNUSED amxd_object_t* obj) {
+    _open_or_close_firewall(false);
 }
