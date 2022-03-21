@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.0 - 2022-03-21(14:58:12 +0000)
+
+### New
+
+- add API for Server and Forwarding
+
 ## Release v0.2.0 - 2022-03-14(15:54:43 +0000)
 
 ### New

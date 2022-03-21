@@ -1,3 +1,9 @@
+tr181-dns (0.3.0) unstable; urgency=medium
+
+  * add API for Server and Forwarding
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 21 Mar 2022 14:58:12 +0000
+
 tr181-dns (0.2.0) unstable; urgency=medium
 
   * Implementation of a basic tr181 compatible DNS plugin
