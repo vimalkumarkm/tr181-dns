@@ -96,6 +96,9 @@
     on event regexp("dm:object-changed") call dnsserver_changed
         filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+.$" && contains("parameters.DNSServer")';
 
+    on event regexp("dm:object-changed") call type_changed
+        filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+.$" && contains("parameters.Type")';
+
     on event regexp("dm:object-changed") call lan_interfaces_changed
         filter 'path matches "DNS\.Relay\.$" && contains("parameters.LANInterfaces")';
 

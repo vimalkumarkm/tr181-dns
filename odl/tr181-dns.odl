@@ -95,9 +95,10 @@
 
 import "${name}.so" as plugin_so;
 import "mod-dmext.so";
-#include "mod_sahtrace.odl";
 
+#include "mod_sahtrace.odl";
 include "${name}_definition.odl";
+#include "${name}_methods.odl";
 
 %define {
     entry-point plugin_so.tr181_dns_main;

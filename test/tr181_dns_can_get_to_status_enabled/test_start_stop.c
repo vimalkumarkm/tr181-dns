@@ -109,11 +109,13 @@ int test_setup(UNUSED void** state) {
     root = amxd_dm_get_root(dm);
     assert_non_null(root);
 
+    //events
     amxo_resolver_ftab_add(parser, "common_cleanup", AMXO_FUNC(_common_cleanup));
     amxo_resolver_ftab_add(parser, "forwarding_added", AMXO_FUNC(_forwarding_added));
     amxo_resolver_ftab_add(parser, "sub_enable_changed", AMXO_FUNC(_sub_enable_changed));
     amxo_resolver_ftab_add(parser, "interface_changed", AMXO_FUNC(_interface_changed));
     amxo_resolver_ftab_add(parser, "dnsserver_changed", AMXO_FUNC(_dnsserver_changed));
+    amxo_resolver_ftab_add(parser, "type_changed", AMXO_FUNC(_type_changed));
     amxo_resolver_ftab_add(parser, "lan_interfaces_changed", AMXO_FUNC(_lan_interfaces_changed));
     amxo_resolver_ftab_add(parser, "enable_changed", AMXO_FUNC(_enable_changed));
 

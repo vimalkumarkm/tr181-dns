@@ -75,14 +75,14 @@
 
 static bool client_config_changed(amxc_var_t* args);
 static bool dummy_enable_changed(bool is_enabled);
-static amxd_object_t* client_template(void);
+static amxd_object_t* server_template(void);
 static bool client_open_firewall(amxd_object_t* obj);
 static void client_close_firewall(amxd_object_t* obj);
 
 static dns_handlers_t client_handlers = {
     .config_changed = client_config_changed,
     .enable_changed = dummy_enable_changed,
-    .get_template = client_template,
+    .get_template = server_template,
     .open_firewall = client_open_firewall,
     .close_firewall = client_close_firewall,
 };
@@ -98,14 +98,14 @@ void _server_added(UNUSED const char* const sig_name,
     common_new(obj, &client_handlers);
 }
 
-static amxd_object_t* client_template(void) {
+static amxd_object_t* server_template(void) {
     return amxd_dm_findf(get_dm(), "DNS.Client.Server.");
 }
 
 static void update_client_status(amxc_var_t* args, const char* status) {
     amxd_trans_t trans;
     amxd_status_t rv = amxd_status_unknown_error;
-    amxd_object_t* templ = client_template();
+    amxd_object_t* templ = server_template();
     amxd_object_t* root = amxd_dm_get_root(get_dm());
     amxc_string_t alias_str;
 

@@ -1,0 +1,65 @@
+%config {
+    import-dirs = [
+        "${prefix}${plugin-dir}/${name}/modules"
+    ];
+}
+
+import "mod-dns-methods.so" as dns_methods;
+
+%define {
+    entry-point dns_methods.dns_methods_main;
+
+    select DNS {
+        select Relay {
+            /**
+             * Method to add or modify a Forwarding instance.
+             * If addInstance is true, the instance is created if Alias does not yet exists, if addInstance is false, an error will be returned.
+             * @param enable
+             * @param alias Unique Identifier of the instance.
+             * @param DNSServer Must be an IPv4 or IPv6 address.
+             * @param interface The interface over which the DNS query is sent.
+             * @param type One of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
+             * @param addInstance False by default.
+             * @error invalid_function_argument, object_not_found
+             * @return string (alias)
+             * @version 1.0
+             */
+            %protected string setForwarding(%in bool enable, %in string alias, %in string DNSServer, %in string interface, %in string type, %in bool addInstance);
+
+            /**
+             * Method to remove a Forwarding instance.
+             * @param alias Unique Identifier of the instance.
+             * @error object_not_found
+             * @return none.
+             * @version 1.0
+             */
+            %protected void deleteForwarding(%in %mandatory string alias);
+        }
+
+        select Client {
+            /**
+             * Method to add or modify a Server instance.
+             * If addInstance is true, the instance is created if Alias does not yet exists, if addInstance is false, an error will be returned.
+             * @param enable
+             * @param alias Unique Identifier of the instance.
+             * @param DNSServer Must be an IPv4 or IPv6 address.
+             * @param interface The interface over which the DNS query is sent.
+             * @param type One of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
+             * @param addInstance False by default.
+             * @error invalid_function_argument, object_not_found
+             * @return string (alias)
+             * @version 1.0
+             */
+            %protected string setServer(%in bool enable, %in string alias, %in string DNSServer, %in string interface, %in string type, %in bool addInstance);
+
+            /**
+             * Method to remove a Server instance.
+             * @param alias Unique Identifier of the instance.
+             * @error object_not_found
+             * @return none.
+             * @version 1.0
+             */
+            %protected void deleteServer(%in %mandatory string alias);
+        }
+    }
+}

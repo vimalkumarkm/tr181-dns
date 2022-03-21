@@ -336,6 +336,11 @@ static void common_enable(common_t* c) {
 
     SAH_TRACEZ_INFO(ME, "Object[%s] is about to be enabled", c->name);
 
+    c->type = to_type(c);
+    if(c->type != DNS_STATIC) {
+        set_dnsserver(c->name, ""); // otherwise the query callbacks can ignore a value because DNSServer is persistent
+    }
+
     c->state = DNS_INIT;
     next_state(c);
 
@@ -453,10 +458,6 @@ bool common_new(amxd_object_t* obj, dns_handlers_t* handlers) {
     c->cb = handlers;
     c->name = amxd_object_get_path(obj, AMXD_OBJECT_NAMED);
     amxc_string_init(&c->netdevname, 0);
-    c->type = to_type(c);
-    if(c->type != DNS_STATIC) {
-        set_dnsserver(c->name, ""); // otherwise the query callbacks can ignore a value because DNSServer is persistent
-    }
     amxp_timer_new(&c->fsm_timer, next_state_handler, obj);
 
     obj->priv = c;
@@ -588,6 +589,20 @@ void _dnsserver_changed(UNUSED const char* const sig_name,
     if(c->type == DNS_STATIC) {
         common_restart(c);
     }
+
+exit:
+    return;
+}
+
+void _type_changed(UNUSED const char* const sig_name,
+                   const amxc_var_t* const data,
+                   UNUSED void* const priv) {
+    amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
+    common_t* c = (common_t*) obj->priv;
+
+    when_null_trace(c, exit, ERROR, "Object[%s] should have private data", amxd_object_get_name(obj, AMXD_OBJECT_NAMED));
+
+    common_restart(c);
 
 exit:
     return;
