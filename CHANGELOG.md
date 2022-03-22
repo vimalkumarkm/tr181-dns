@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.1 - 2022-03-22(15:21:16 +0000)
+
+### Fixes
+
+- Crash when adding default static DNS servers to ODL
+
 ## Release v0.3.0 - 2022-03-21(14:58:12 +0000)
 
 ### New

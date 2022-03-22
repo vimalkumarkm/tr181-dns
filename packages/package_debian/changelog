@@ -1,3 +1,9 @@
+tr181-dns (0.3.1) unstable; urgency=medium
+
+  * Crash when adding default static DNS servers to ODL
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 22 Mar 2022 15:21:16 +0000
+
 tr181-dns (0.3.0) unstable; urgency=medium
 
   * add API for Server and Forwarding
