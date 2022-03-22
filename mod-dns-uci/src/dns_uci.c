@@ -208,9 +208,9 @@ static bool in_list(amxc_llist_t* list, amxc_string_t* a_str) {
 
     when_null(a, exit);
 
-    amxc_llist_for_each(lit, list) {
-        amxc_string_t* b_str = amxc_container_of(lit, amxc_string_t, it);
-        const char* b = amxc_string_get(b_str, 0);
+    amxc_llist_for_each(it, list) {
+        amxc_var_t* var = amxc_container_of(it, amxc_var_t, lit);
+        const char* b = GET_CHAR(var, NULL);
 
         if((b != NULL) && (strcmp(a, b) == 0)) {
             rv = true;
