@@ -144,10 +144,13 @@ exit:
 }
 
 static bool client_config_changed(amxc_var_t* args) {
-    FILE* resolv_conf = fopen(TMP_RESOLV_CONF, "w+");
+    FILE* resolv_conf = NULL;
     int count = 0;
     bool rv = false;
 
+    unlink(TMP_RESOLV_CONF);
+
+    resolv_conf = fopen(TMP_RESOLV_CONF, "w+");
     when_null_trace(resolv_conf, exit, ERROR, "Failed to open file[%s]", TMP_RESOLV_CONF);
 
     amxc_var_for_each(var, args) {
