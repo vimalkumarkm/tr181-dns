@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.4 - 2022-04-06(06:32:45 +0000)
+
+### Fixes
+
+- Static DNS Server(s) not taken into account
+
 ## Release v0.3.3 - 2022-03-29(10:33:52 +0000)
 
 ### Changes

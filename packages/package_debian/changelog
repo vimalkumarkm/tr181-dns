@@ -1,3 +1,9 @@
+tr181-dns (0.3.4) unstable; urgency=medium
+
+  * Static DNS Server(s) not taken into account
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 06 Apr 2022 06:32:45 +0000
+
 tr181-dns (0.3.3) unstable; urgency=medium
 
   * add lcm interface to config
