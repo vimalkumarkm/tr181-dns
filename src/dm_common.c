@@ -237,12 +237,13 @@ exit:
     return;
 }
 
-static int add_match_to_list(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
+static int add_matches(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
     amxc_var_t var;
     amxc_var_t* subvar = NULL;
-    amxc_var_t* list = (amxc_var_t*) priv;
+    amxc_var_t* htable = (amxc_var_t*) priv;
     common_t* c = mobject->priv;
     const char* interface = object_da_string(mobject, "Interface");
+    const char* server = object_da_string(mobject, "DNSServer");
     const char* netdevname = "";
     bool interface_is_required = !string_empty(interface);
 
@@ -262,11 +263,11 @@ static int add_match_to_list(UNUSED amxd_object_t* object, amxd_object_t* mobjec
     }
 
     amxc_var_add_key(cstring_t, &var, "name", amxd_object_get_name(mobject, AMXD_OBJECT_NAMED));
-    amxc_var_add_key(cstring_t, &var, "server", object_da_string(mobject, "DNSServer"));
+    amxc_var_add_key(cstring_t, &var, "server", server);
     amxc_var_add_key(cstring_t, &var, "interface", netdevname);
     amxc_var_add_key(bool, &var, "enable", amxd_object_get_value(bool, mobject, "Enable", NULL));
 
-    subvar = amxc_var_add_new(list);
+    subvar = amxc_var_add_new_key(htable, server);
     amxc_var_move(subvar, &var);
 
 exit:
@@ -276,15 +277,24 @@ exit:
 
 static void push_new_config(common_t* c) {
     amxd_object_t* templ = NULL;
+    amxd_object_t* parent = NULL;
     amxc_var_t args;
+    amxc_var_t* subvar = NULL;
     const char* search_path = "[Enable == true && DNSServer != ''].";
     bool rv = false;
 
     amxc_var_init(&args);
-    amxc_var_set_type(&args, AMXC_VAR_ID_LIST);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
     templ = c->cb->get_template();
-    amxd_object_for_all(templ, search_path, add_match_to_list, &args);
+    parent = amxd_object_get_parent(templ);
+
+    amxc_var_add_key(bool, &args, "debug", amxd_object_get_value(bool, parent, "Debug", NULL));
+
+    subvar = amxc_var_add_new_key(&args, "servers");
+    amxc_var_set_type(subvar, AMXC_VAR_ID_HTABLE);
+
+    amxd_object_for_all(templ, search_path, add_matches, subvar);
 
     rv = c->cb->config_changed(&args); // an empty list is also a valid reason to reconfigure
     if(!rv) {

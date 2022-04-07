@@ -79,6 +79,13 @@
                  */
                 %persistent %read-only string Type = "Static";
             }
+
+            /**
+             * Increase log verbosity for debugging.
+             *
+             * @version 1.0
+             */
+            %protected bool Debug = false;
         }
     }
 }

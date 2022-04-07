@@ -6,12 +6,14 @@
 ```
 # the core calls this method when the 'DNS.Relay.Forwarding.' data model changes
 - reconfigure()
-  - [in] args as list of htables
-    - list item
-      - name
-      - server
-      - interface
-      - enable
+  - [in] args as htable
+    - key 'debug' as bool
+    - key 'servers' as htable
+      - key '<server N>' as htable
+          - name
+          - server
+          - interface
+          - enable
   - [out] ret
 
 # the core calls this method when the 'DNS.Relay.Enable' changes
@@ -22,11 +24,11 @@
 
 ### self (core)
 ```
-# the DNSController should use this method to update 'DNS.Relay.Forwarding.[Alias == name].Status'
+# the DNSController should use this method to report status updates
 - reconfigure-result()
-  - [in] args as htable of strings
-    - <name1> : <status1>
-    - <name2> : <status2>
-    - ...
+  - [in] args as htable
+    - key 'server' as string (Enable / Disable / Error) == the status of 'DNS.Relay.'
+    - key 'servers' as htable
+      - key '<name N>' as string (Enable / Disable / Error) == the status of 'DNS.Relay.Forwarding.[Alias == name].'
   - [out] ret
 ```

@@ -91,10 +91,14 @@ amxd_dm_t* get_dm(void);
 amxo_parser_t* get_parser(void);
 amxc_var_t* get_config(void);
 
-// module 'self' handlers
+// module 'core' handlers
 int update_forwarding_status(const char* function_name,
                              amxc_var_t* args,
                              amxc_var_t* ret);
+
+int event_loop_add_fd(const char* function_name,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
 
 // module 'dns' handlers
 bool configuration_changed(amxc_var_t* args);

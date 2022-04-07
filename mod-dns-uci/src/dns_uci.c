@@ -94,13 +94,18 @@ static amxb_bus_ctx_t* get_bus(void) {
 static void update_status(const char* status) {
     amxc_var_t args;
     amxc_var_t ret;
+    amxc_var_t* subvar = NULL;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_for_each(var, current_config) {
-        amxc_var_add_key(cstring_t, &args, GET_CHAR(var, "name"), status);
+    amxc_var_add_key(cstring_t, &args, "server", "Enabled");
+
+    subvar = amxc_var_add_new_key(&args, "servers");
+    amxc_var_set_type(subvar, AMXC_VAR_ID_HTABLE);
+    amxc_var_for_each(var, GET_ARG(current_config, "servers")) {
+        amxc_var_add_key(cstring_t, subvar, GET_CHAR(var, "name"), status);
     }
 
     amxm_execute_function(NULL, "core", "reconfigure-result", &args, &ret);
@@ -279,7 +284,7 @@ static void configure_dnsmasq(UNUSED amxp_timer_t* const timer, UNUSED void* dat
 
     if(relay_is_enabled) {
         SAH_TRACEZ_INFO(ME, "Set dnsmasq options");
-        when_false(uci_set_dnsmasq_options(current_config), exit);
+        when_false(uci_set_dnsmasq_options(GET_ARG(current_config, "servers")), exit);
     } else {
         SAH_TRACEZ_INFO(ME, "Delete dnsmasq options");
         when_false(uci_clear_dnsmasq_options(), exit);

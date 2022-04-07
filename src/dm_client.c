@@ -113,7 +113,7 @@ static void update_client_status(amxc_var_t* args, const char* status) {
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
-    amxc_var_for_each(var, args) {
+    amxc_var_for_each(var, GET_ARG(args, "servers")) {
         amxd_object_t* obj = NULL;
         const char* alias = GET_CHAR(var, "name");
         const char* path = "";
@@ -153,7 +153,7 @@ static bool client_config_changed(amxc_var_t* args) {
     resolv_conf = fopen(TMP_RESOLV_CONF, "w+");
     when_null_trace(resolv_conf, exit, ERROR, "Failed to open file[%s]", TMP_RESOLV_CONF);
 
-    amxc_var_for_each(var, args) {
+    amxc_var_for_each(var, GET_ARG(args, "servers")) {
         const char* nameserver = GET_CHAR(var, "server");
         if(string_empty(nameserver)) {
             continue;

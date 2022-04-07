@@ -140,6 +140,7 @@ static bool load_modules(amxd_object_t* obj) {
     // methods that can be called from modules
     amxm_module_register(&mod, NULL, "core");
     amxm_module_add_function(mod, "reconfigure-result", update_forwarding_status);
+    amxm_module_add_function(mod, "event-loop-add-fd", event_loop_add_fd);
 
     rv &= load_dns_module(obj);
     rv &= load_firewall_module(obj);

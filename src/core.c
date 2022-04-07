@@ -62,12 +62,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
+#include <sys/types.h>
+#include <sys/socket.h>
 
 #include "tr181-dns.h"
 #include "dm_relay.h"
 
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_object_expression.h>
+#include <amxm/amxm.h>
 #include <debug/sahtrace_macros.h>
 
 #define ME "relay"
@@ -85,7 +89,10 @@ int update_forwarding_status(UNUSED const char* function_name,
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
-    amxc_var_for_each(var, args) {
+    amxd_trans_select_pathf(&trans, "%s", "DNS.Relay.");
+    amxd_trans_set_value(cstring_t, &trans, "Status", GET_CHAR(args, "server"));
+
+    amxc_var_for_each(var, GET_ARG(args, "servers")) {
         const char* alias = amxc_var_key(var);
         const char* status = GET_CHAR(var, NULL);
         const char* path = "";
@@ -115,6 +122,55 @@ int update_forwarding_status(UNUSED const char* function_name,
 exit:
     amxd_trans_clean(&trans);
     amxc_string_clean(&alias_str);
+
+    return 0;
+}
+
+static void read_handler(int fd, UNUSED void* data) {
+    char buf[1024];
+    int rv = -1;
+
+    rv = recv(fd, buf, sizeof(buf), 0);
+    when_false_trace(rv >= 0, exit, ERROR, "recv failed: %s", strerror(errno));
+
+    if(rv > 0) {
+        amxc_var_t args;
+        amxc_var_t ret;
+
+        amxc_var_init(&args);
+        amxc_var_init(&ret);
+
+        buf[rv < 1024 ? rv : 1024] = '\0';
+
+        amxc_var_push(cstring_t, &args, buf);
+
+        amxm_execute_function("dns", "dns", "read-handler", &args, &ret);
+
+        amxc_var_take(cstring_t, &args); // no need to free buf
+
+        amxc_var_clean(&args);
+        amxc_var_clean(&ret);
+    }
+exit:
+    return;
+}
+
+int event_loop_add_fd(UNUSED const char* function_name,
+                      amxc_var_t* args,
+                      UNUSED amxc_var_t* ret) {
+    static int fd = -1;
+
+    if(fd > 0) {
+        SAH_TRACEZ_INFO(ME, "Remove fd[%d] from event loop", fd);
+        amxo_connection_remove(get_parser(), fd);
+    }
+
+    fd = amxc_var_constcast(fd_t, args);
+
+    if(fd > 0) {
+        SAH_TRACEZ_INFO(ME, "Add fd[%d] to event loop", fd);
+        amxo_connection_add(get_parser(), fd, read_handler, NULL, AMXO_CUSTOM, NULL);
+    }
 
     return 0;
 }

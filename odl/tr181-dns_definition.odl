@@ -12,33 +12,33 @@
         %read-only string SupportedRecordTypes = "A,AAAA,SRV,PTR";
 
         /**
-        * Comma-separated list of modules that can be configured in DNSController.
-        *
-        * @version 1.0
-        */
-        %protected %read-only csv_string SupportedDNSControllers = "mod-dns-uci";
+         * Comma-separated list of modules that can be configured in DNSController.
+         *
+         * @version 1.0
+         */
+        %protected %read-only csv_string SupportedDNSControllers = "mod-dns-uci,mod-dns-unbound";
 
         /**
-        * This module will be loaded. Must be listed in SupportedDNSControllers.
-        *
-        * @version 1.0
-        */
+         * This module will be loaded. Must be listed in SupportedDNSControllers.
+         *
+         * @version 1.0
+         */
         %persistent %protected string DNSController = "mod-dns-uci" {
             on action validate call check_is_in "DNS.SupportedDNSControllers";
         }
 
         /**
-        * Comma-separated list of modules that can be configured in FWController.
-        *
-        * @version 1.0
-        */
+         * Comma-separated list of modules that can be configured in FWController.
+         *
+         * @version 1.0
+         */
         %protected %read-only csv_string SupportedFWControllers = "mod-fw-amx";
 
         /**
-        * This module will be loaded. Must be listed in SupportedFWControllers.
-        *
-        * @version 1.0
-        */
+         * This module will be loaded. Must be listed in SupportedFWControllers.
+         *
+         * @version 1.0
+         */
         %persistent %protected string FWController = "mod-fw-amx" {
             on action validate call check_is_in "DNS.SupportedFWControllers";
         }
