@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.0 - 2022-04-07(05:32:41 +0000)
+
+### New
+
+- It must be possible to support 'natively' a caching dnsserver
+
 ## Release v0.3.4 - 2022-04-06(06:32:45 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+tr181-dns (0.4.0) unstable; urgency=medium
+
+  * It must be possible to support 'natively' a caching dnsserver
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Apr 2022 05:32:41 +0000
+
 tr181-dns (0.3.4) unstable; urgency=medium
 
   * Static DNS Server(s) not taken into account
