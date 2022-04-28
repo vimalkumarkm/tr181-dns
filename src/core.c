@@ -62,9 +62,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
-#include <sys/types.h>
-#include <sys/socket.h>
 
 #include "tr181-dns.h"
 #include "dm_relay.h"
@@ -76,6 +73,9 @@
 
 #define ME "relay"
 
+static amxc_var_t active_fd;
+
+// can be called by dns controller
 int update_forwarding_status(UNUSED const char* function_name,
                              amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
@@ -126,51 +126,128 @@ exit:
     return 0;
 }
 
-static void read_handler(int fd, UNUSED void* data) {
-    char buf[1024];
-    int rv = -1;
+static void read_handler(UNUSED int fd, void* data) {
+    amxc_var_t* var = (amxc_var_t*) data;
+    amxc_var_t ret;
 
-    rv = recv(fd, buf, sizeof(buf), 0);
-    when_false_trace(rv >= 0, exit, ERROR, "recv failed: %s", strerror(errno));
+    amxc_var_init(&ret);
 
-    if(rv > 0) {
-        amxc_var_t args;
-        amxc_var_t ret;
+    amxm_execute_function("dns", "dns", GET_CHAR(var, "handler"), var, &ret);
 
-        amxc_var_init(&args);
-        amxc_var_init(&ret);
-
-        buf[rv < 1024 ? rv : 1024] = '\0';
-
-        amxc_var_push(cstring_t, &args, buf);
-
-        amxm_execute_function("dns", "dns", "read-handler", &args, &ret);
-
-        amxc_var_take(cstring_t, &args); // no need to free buf
-
-        amxc_var_clean(&args);
-        amxc_var_clean(&ret);
-    }
-exit:
-    return;
+    amxc_var_clean(&ret);
 }
 
+// can be called by dns controller
 int event_loop_add_fd(UNUSED const char* function_name,
                       amxc_var_t* args,
                       UNUSED amxc_var_t* ret) {
-    static int fd = -1;
+    amxc_var_t* var = NULL;
+    const char* key = GET_CHAR(args, "handler");
+    int fd = amxc_var_constcast(fd_t, GET_ARG(args, "fd"));
 
-    if(fd > 0) {
-        SAH_TRACEZ_INFO(ME, "Remove fd[%d] from event loop", fd);
-        amxo_connection_remove(get_parser(), fd);
+    if(string_empty(key)) {
+        SAH_TRACEZ_WARNING(ME, "Cannot add fd to event loop without 'handler'");
+        return -1;
     }
 
-    fd = amxc_var_constcast(fd_t, args);
+    var = amxc_var_get_key(&active_fd, key, AMXC_VAR_FLAG_DEFAULT);
+    if(NULL != var) {
+        int fd_old = amxc_var_constcast(fd_t, GET_ARG(var, "fd"));
+        SAH_TRACEZ_INFO(ME, "Remove fd[%s] from event loop", GET_CHAR(var, "handler"));
+        amxo_connection_remove(get_parser(), fd_old);
+    }
 
     if(fd > 0) {
-        SAH_TRACEZ_INFO(ME, "Add fd[%d] to event loop", fd);
-        amxo_connection_add(get_parser(), fd, read_handler, NULL, AMXO_CUSTOM, NULL);
+        amxo_con_type_t type = AMXO_CUSTOM;
+        amxc_var_t* type_arg = NULL;
+
+        type_arg = GET_ARG(args, "type");
+        if(NULL != type_arg) {
+            type = amxc_var_constcast(uint32_t, type_arg);
+        }
+
+        if(NULL == var) {
+            var = amxc_var_add_new_key(&active_fd, key);
+        }
+        amxc_var_move(var, args);
+
+        SAH_TRACEZ_INFO(ME, "Add fd[%s] to event loop", key);
+
+        amxo_connection_add(get_parser(), fd, read_handler, NULL, type, var);
     }
 
     return 0;
+}
+
+// can be called by dns controller
+int server_failure(UNUSED const char* function_name,
+                   amxc_var_t* args,
+                   amxc_var_t* ret) {
+    when_false(supports_failover(), exit);
+
+    amxm_execute_function("failover", "failover", "server-failure", args, ret);
+
+exit:
+    return 0;
+}
+
+// can be called by failover controller
+int reconfigure(UNUSED const char* function_name,
+                amxc_var_t* args,
+                UNUSED amxc_var_t* ret) {
+    bool rv = false;
+
+    rv = configuration_changed(args);
+
+    return rv ? 0 : -1;
+}
+
+// can be called by failover controller
+int update_forwarding_state(UNUSED const char* function_name,
+                            amxc_var_t* args,
+                            UNUSED amxc_var_t* ret) {
+    amxd_trans_t trans;
+    amxd_status_t rv = amxd_status_unknown_error;
+    amxc_string_t alias_str;
+
+    amxc_string_init(&alias_str, 0);
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    amxc_var_for_each(var, args) {
+        const char* alias = amxc_var_key(var);
+        const char* state = GET_CHAR(var, NULL);
+        const char* path = "";
+
+        amxc_string_setf(&alias_str, "DNS.Relay.Forwarding.%s.", alias);
+        path = amxc_string_get(&alias_str, 0);
+
+        rv = amxd_trans_select_pathf(&trans, "%s", path);
+        if(amxd_status_ok != rv) {
+            SAH_TRACEZ_WARNING(ME, "Failed to update %sState to %s", path, state);
+            continue;
+        }
+
+        amxd_trans_set_value(cstring_t, &trans, "State", state);
+    }
+
+    rv = amxd_trans_apply(&trans, get_dm());
+    when_false_trace(amxd_status_ok == rv, exit, WARNING, "Failed to update state");
+
+exit:
+    amxd_trans_clean(&trans);
+    amxc_string_clean(&alias_str);
+
+    return 0;
+}
+
+bool core_init(void) {
+    amxc_var_init(&active_fd);
+    amxc_var_set_type(&active_fd, AMXC_VAR_ID_HTABLE);
+
+    return true;
+}
+
+void core_cleanup(void) {
+    amxc_var_clean(&active_fd);
 }

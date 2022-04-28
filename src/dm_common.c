@@ -101,10 +101,9 @@ typedef struct {
     amxd_object_t* obj;
     netmodel_query_t* netdevname_query;
     netmodel_query_t* option_query;
-    amxp_timer_t* fsm_timer;
 } common_t;
 
-static void next_state_handler(amxp_timer_t* const timer, void* priv);
+static void next_state_handler(common_t* c);
 
 static void _common_netmodel_cleanup(common_t* c) {
     if(c->netdevname_query != NULL) {
@@ -174,7 +173,7 @@ static void next_state(common_t* c) {
     when_true(c->state == DNS_ERROR, exit);
 
     c->state++;
-    amxp_timer_start(c->fsm_timer, 50);
+    next_state_handler(c);
 
 exit:
     return;
@@ -266,6 +265,7 @@ static int add_matches(UNUSED amxd_object_t* object, amxd_object_t* mobject, voi
     amxc_var_add_key(cstring_t, &var, "server", server);
     amxc_var_add_key(cstring_t, &var, "interface", netdevname);
     amxc_var_add_key(bool, &var, "enable", amxd_object_get_value(bool, mobject, "Enable", NULL));
+    c->cb->add_extra_info(mobject, &var);
 
     subvar = amxc_var_add_new_key(htable, server);
     amxc_var_move(subvar, &var);
@@ -303,6 +303,7 @@ static void push_new_config(common_t* c) {
         SAH_TRACEZ_WARNING(ME, "Object[%s] failed to push the latest configuration changes", c->name);
 
         amxd_trans_init(&trans);
+        amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
         amxd_object_for_all(templ, search_path, set_match_status_to_error, &trans);
         amxd_trans_apply(&trans, get_dm());
         amxd_trans_clean(&trans);
@@ -325,7 +326,6 @@ static void common_disable(common_t* c) {
     amxc_string_set(&c->netdevname, "");
 
     _common_netmodel_cleanup(c);
-    amxp_timer_stop(c->fsm_timer);
 
     c->state = DNS_DISABLED;
 
@@ -468,7 +468,6 @@ bool common_new(amxd_object_t* obj, dns_handlers_t* handlers) {
     c->cb = handlers;
     c->name = amxd_object_get_path(obj, AMXD_OBJECT_NAMED);
     amxc_string_init(&c->netdevname, 0);
-    amxp_timer_new(&c->fsm_timer, next_state_handler, obj);
 
     obj->priv = c;
 
@@ -499,7 +498,6 @@ static void common_destroy(common_t** c) {
     _common_netmodel_cleanup(*c);
 
     amxc_string_clean(&(*c)->netdevname);
-    amxp_timer_delete(&(*c)->fsm_timer);
 
     free((*c)->name);
     free(*c);
@@ -618,9 +616,7 @@ exit:
     return;
 }
 
-static void next_state_handler(UNUSED amxp_timer_t* const timer, UNUSED void* priv) {
-    amxd_object_t* obj = (amxd_object_t*) priv;
-    common_t* c = (common_t*) obj->priv;
+static void next_state_handler(common_t* c) {
     bool ret = false;
 
     SAH_TRACEZ_NOTICE(ME, "Object[%s] is in state[%s(%d)]", c->name, to_state(c->state), c->state);
@@ -649,6 +645,6 @@ static void next_state_handler(UNUSED amxp_timer_t* const timer, UNUSED void* pr
 
     if(!ret) {
         c->state = DNS_ERROR;
-        set_status(obj, "Error");
+        set_status(c->obj, "Error");
     }
 }

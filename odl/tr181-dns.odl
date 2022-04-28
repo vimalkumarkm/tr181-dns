@@ -78,7 +78,8 @@
 
     modules = {
         dns-directory = "/usr/lib/amx/tr181-dns/modules",
-        fw-directory = "/usr/lib/amx/modules"
+        fw-directory = "/usr/lib/amx/modules",
+        failover-controller = ""
     };
 
     sahtrace = {

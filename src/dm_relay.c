@@ -66,19 +66,23 @@
 #include "tr181-dns.h"
 #include "dm_relay.h"
 
+#include <amxm/amxm.h>
 #include <amxd/amxd_transaction.h>
 
 #define ME "relay"
 
+static bool relay_configuration_changed(amxc_var_t* args);
 static bool relay_open_firewall(amxd_object_t* obj);
 static void relay_close_firewall(amxd_object_t* obj);
+static void relay_add_extra_info(amxd_object_t* obj, amxc_var_t* data);
 
 static dns_handlers_t relay_handlers = {
-    .config_changed = configuration_changed,
+    .config_changed = relay_configuration_changed,
     .enable_changed = enable_changed,
     .get_template = forwarding_template,
     .open_firewall = relay_open_firewall,
     .close_firewall = relay_close_firewall,
+    .add_extra_info = relay_add_extra_info,
 };
 
 amxd_object_t* forwarding_template(void) {
@@ -137,6 +141,21 @@ void _lan_interfaces_changed(UNUSED const char* const sig_name,
     amxc_llist_clean(&list_from, amxc_string_list_it_free);
 }
 
+bool relay_configuration_changed(amxc_var_t* args) {
+    int rv = -1;
+
+    if(supports_failover()) {
+        amxc_var_t ret;
+        amxc_var_init(&ret);
+        rv = amxm_execute_function("failover", "failover", "reconfigure", args, &ret);
+        amxc_var_clean(&ret);
+    } else {
+        rv = configuration_changed(args);
+    }
+
+    return rv == 0;
+}
+
 static bool _open_or_close_firewall(bool open) {
     amxd_object_t* obj = amxd_dm_findf(get_dm(), "DNS.Relay.");
     amxc_string_t str;
@@ -169,4 +188,10 @@ static bool relay_open_firewall(UNUSED amxd_object_t* obj) {
 
 static void relay_close_firewall(UNUSED amxd_object_t* obj) {
     _open_or_close_firewall(false);
+}
+
+static void relay_add_extra_info(amxd_object_t* obj, amxc_var_t* data) {
+    const char* tag = object_da_string(obj, "Tag");
+
+    amxc_var_add_key(cstring_t, data, "tag", string_empty(tag) ? "" : tag);
 }

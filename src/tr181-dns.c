@@ -75,6 +75,7 @@ typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
     amxm_shared_object_t* so;
+    bool do_failover;
 } dns_t;
 
 static dns_t dns;
@@ -85,6 +86,10 @@ amxd_dm_t* get_dm(void) {
 
 amxo_parser_t* get_parser(void) {
     return dns.parser;
+}
+
+bool supports_failover(void) {
+    return dns.do_failover;
 }
 
 amxc_var_t* get_config(void) {
@@ -133,6 +138,20 @@ static bool load_firewall_module(amxd_object_t* obj) {
     return load_module(dir, module, "fw");
 }
 
+static bool load_failover_module(void) {
+    amxc_var_t* var = get_config();
+    const char* module = GETP_CHAR(var, "modules.failover-controller");
+    const char* dir = GETP_CHAR(var, "modules.dns-directory");
+    bool rv = true; // the failover module is optional
+
+    when_str_empty(module, exit);
+
+    rv = dns.do_failover = load_module(dir, module, "failover");
+
+exit:
+    return rv;
+}
+
 static bool load_modules(amxd_object_t* obj) {
     amxm_module_t* mod = NULL;
     bool rv = true;
@@ -141,9 +160,13 @@ static bool load_modules(amxd_object_t* obj) {
     amxm_module_register(&mod, NULL, "core");
     amxm_module_add_function(mod, "reconfigure-result", update_forwarding_status);
     amxm_module_add_function(mod, "event-loop-add-fd", event_loop_add_fd);
+    amxm_module_add_function(mod, "server-failure", server_failure);
+    amxm_module_add_function(mod, "reconfigure", reconfigure);
+    amxm_module_add_function(mod, "server-state-changed", update_forwarding_state);
 
     rv &= load_dns_module(obj);
     rv &= load_firewall_module(obj);
+    rv &= load_failover_module();
 
     return rv;
 }
@@ -160,6 +183,10 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     if(!netmodel_initialize()) {
         SAH_TRACEZ_ERROR(ME, "Failed to initialize libnetmodel!");
+    }
+
+    if(!core_init()) {
+        SAH_TRACEZ_ERROR(ME, "Failed to initialize fwcontroller");
     }
 
     load_modules(amxd_dm_findf(dm, "DNS"));
@@ -185,6 +212,8 @@ static int cleanup(amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
     fwcontroller_clean();
 
     unload_modules();
+
+    core_cleanup();
 
     dns.dm = NULL;
     dns.parser = NULL;

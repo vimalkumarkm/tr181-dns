@@ -84,12 +84,14 @@ typedef struct {
     amxd_object_t* (*get_template)(void);
     bool (* open_firewall)(amxd_object_t* obj);
     void (* close_firewall)(amxd_object_t* obj);
+    void (* add_extra_info)(amxd_object_t* obj, amxc_var_t* data);
 } dns_handlers_t;
 
 int _tr181_dns_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 amxd_dm_t* get_dm(void);
 amxo_parser_t* get_parser(void);
 amxc_var_t* get_config(void);
+bool supports_failover(void);
 
 // module 'core' handlers
 int update_forwarding_status(const char* function_name,
@@ -100,6 +102,18 @@ int event_loop_add_fd(const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret);
 
+int server_failure(const char* function_name,
+                   amxc_var_t* args,
+                   amxc_var_t* ret);
+
+int reconfigure(const char* function_name,
+                amxc_var_t* args,
+                amxc_var_t* ret);
+
+int update_forwarding_state(const char* function_name,
+                            amxc_var_t* args,
+                            amxc_var_t* ret);
+
 // module 'dns' handlers
 bool configuration_changed(amxc_var_t* args);
 bool enable_changed(bool is_enabled);
@@ -109,6 +123,10 @@ bool open_firewall(const char* interface);
 bool close_firewall(const char* interface);
 bool fwcontroller_init(void);
 void fwcontroller_clean(void);
+
+// module 'core'
+bool core_init(void);
+void core_cleanup(void);
 
 // common api
 bool common_new(amxd_object_t* obj, dns_handlers_t* handlers);

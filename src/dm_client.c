@@ -78,6 +78,7 @@ static bool dummy_enable_changed(bool is_enabled);
 static amxd_object_t* server_template(void);
 static bool client_open_firewall(amxd_object_t* obj);
 static void client_close_firewall(amxd_object_t* obj);
+static void dummy_add_extra_info(amxd_object_t* obj, amxc_var_t* data);
 
 static dns_handlers_t client_handlers = {
     .config_changed = client_config_changed,
@@ -85,6 +86,7 @@ static dns_handlers_t client_handlers = {
     .get_template = server_template,
     .open_firewall = client_open_firewall,
     .close_firewall = client_close_firewall,
+    .add_extra_info = dummy_add_extra_info,
 };
 
 void _server_added(UNUSED const char* const sig_name,
@@ -187,4 +189,7 @@ static bool client_open_firewall(UNUSED amxd_object_t* obj) {
 }
 
 static void client_close_firewall(UNUSED amxd_object_t* obj) {
+}
+
+static void dummy_add_extra_info(UNUSED amxd_object_t* obj, UNUSED amxc_var_t* data) {
 }

@@ -78,6 +78,20 @@
                  * @version 1.0
                  */
                 %persistent %read-only string Type = "Static";
+
+                /**
+                 * Information for the failover algorithm.
+                 * @version 1.0
+                 */
+                %protected %persistent %read-only string Tag {
+                   on action validate call check_maximum_length 100;
+                }
+
+                /**
+                 * The state of the DNSServer.
+                 * @version 1.0
+                 */
+                %protected %read-only string State;
             }
 
             /**
