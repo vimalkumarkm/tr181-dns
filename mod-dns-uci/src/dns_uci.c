@@ -182,8 +182,8 @@ static bool set_option_server(amxc_var_t* servers) {
     var = amxc_var_add_key(amxc_htable_t, &args, "values", NULL);
     subvar = amxc_var_add_new_key(var, "server");
     amxc_var_move(subvar, servers);
-    subvar = amxc_var_add_new_key(var, "noresolv");
-    amxc_var_set(bool, subvar, true);
+    amxc_var_add_key(bool, var, "noresolv", true);
+    amxc_var_add_key(uint32_t, var, "port", 53);
 
     when_false(ubus_call_uci("set", &args), exit);
 
