@@ -1,3 +1,9 @@
+tr181-dns (0.5.1) unstable; urgency=medium
+
+  * integrate DNS advanced
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 12 May 2022 06:24:23 +0000
+
 tr181-dns (0.5.0) unstable; urgency=medium
 
   * must support failover scenarios
