@@ -4,7 +4,7 @@ name="tr181-dns"
 
 case $1 in
     start|boot)
-	${name} &
+	${name} -D
         ;;
     stop|shutdown)
         if [ -f /var/run/${name}.pid ]; then
