@@ -1,3 +1,9 @@
+tr181-dns (0.5.3) unstable; urgency=medium
+
+  * Opensource component
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 04 Jul 2022 11:16:11 +0000
+
 tr181-dns (0.5.2) unstable; urgency=medium
 
   * [amxrt] All amx plugins should start with the -D option
