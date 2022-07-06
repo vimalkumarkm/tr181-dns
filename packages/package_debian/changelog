@@ -1,3 +1,9 @@
+tr181-dns (0.5.4) unstable; urgency=medium
+
+  * default ODL configures "mod-dns-unbound" but "mod-dns-uci" (dnsmasq) is used
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 06 Jul 2022 14:25:25 +0000
+
 tr181-dns (0.5.3) unstable; urgency=medium
 
   * Opensource component

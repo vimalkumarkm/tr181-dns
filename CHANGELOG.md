@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.4 - 2022-07-06(14:25:25 +0000)
+
+### Fixes
+
+- default ODL configures "mod-dns-unbound" but "mod-dns-uci" (dnsmasq) is used
+
 ## Release v0.5.3 - 2022-07-04(11:16:11 +0000)
 
 ### Other
