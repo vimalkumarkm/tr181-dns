@@ -49,4 +49,5 @@ include "tr181-dns_client.odl";
 include "tr181-dns_relay.odl";
 
 %populate {
+    on event regexp("app:start") call app_start;
 }

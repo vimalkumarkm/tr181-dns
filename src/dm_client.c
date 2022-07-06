@@ -89,19 +89,29 @@ static dns_handlers_t client_handlers = {
     .add_extra_info = dummy_add_extra_info,
 };
 
+static amxd_object_t* server_template(void) {
+    return amxd_dm_findf(get_dm(), "DNS.Client.Server.");
+}
+
 void _server_added(UNUSED const char* const sig_name,
                    const amxc_var_t* const data,
                    UNUSED void* const priv) {
     amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
-    amxd_object_t* pp = amxd_object_get_parent(obj);
     obj = amxd_object_get_instance(obj, NULL, GET_UINT32(data, "index"));
 
-    pp->priv = &client_handlers; // for DNS.Client.Enable on-change event handler
     common_new(obj, &client_handlers);
 }
 
-static amxd_object_t* server_template(void) {
-    return amxd_dm_findf(get_dm(), "DNS.Client.Server.");
+void client_start(void) {
+    amxd_object_t* server = server_template();
+    amxd_object_t* pp = amxd_object_get_parent(server);
+
+    pp->priv = &client_handlers; // for DNS.Client.Enable on-change event handler
+
+    amxd_object_for_each(instance, it, server) {
+        amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        common_new(obj, &client_handlers);
+    }
 }
 
 static void update_client_status(amxc_var_t* args, const char* status) {

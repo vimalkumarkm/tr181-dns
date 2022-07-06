@@ -60,11 +60,13 @@
 **
 ****************************************************************************/
 #include <string.h>
-#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include <netmodel/client.h>
 
 #include "tr181-dns.h"
+#include "dm_common.h"
 #include "dm_relay.h"
+#include "dm_client.h"
 
 #include <amxc/amxc_macros.h>
 #include <amxm/amxm.h>
@@ -113,6 +115,8 @@ static bool load_module(const char* dir, const char* module, const char* control
     amxc_string_setf(&path_str, "%s/%s.so", dir, module);
     path = amxc_string_get(&path_str, 0);
 
+    SAH_TRACEZ_NOTICE(ME, "Load module[%s] for %s", path, controller);
+
     rv = amxm_so_open(&dns.so, controller, path);
     if(rv != 0) {
         SAH_TRACEZ_ERROR(ME, "Failed to load module[%s]", path);
@@ -130,6 +134,7 @@ static bool load_dns_module(amxd_object_t* obj) {
 
     return load_module(dir, module, "dns");
 }
+
 
 static bool load_firewall_module(amxd_object_t* obj) {
     const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "FWController"));
@@ -186,10 +191,8 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
     }
 
     if(!core_init()) {
-        SAH_TRACEZ_ERROR(ME, "Failed to initialize fwcontroller");
+        SAH_TRACEZ_ERROR(ME, "Failed to initialize core");
     }
-
-    load_modules(amxd_dm_findf(dm, "DNS"));
 
     if(!fwcontroller_init()) {
         SAH_TRACEZ_ERROR(ME, "Failed to initialize fwcontroller");
@@ -198,22 +201,11 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
     return 0;
 }
 
-static int cleanup(amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
-    amxd_object_t* root = amxd_dm_get_root(dm);
-    amxd_object_t* obj = NULL;
-
-    // queries must be closed before calling netmodel_cleanup to avoid dangling pointers because lib_netmodel closed the queries for us
-    obj = amxd_object_findf(root, "DNS.Relay.Forwarding.");
-    amxd_object_for_all(obj, ".[Alias != ''].", common_netmodel_cleanup, NULL);
-    obj = amxd_object_findf(root, "DNS.Client.Server.");
-    amxd_object_for_all(obj, ".[Alias != ''].", common_netmodel_cleanup, NULL);
-    netmodel_cleanup();
-
+static int cleanup(void) {
     fwcontroller_clean();
-
     unload_modules();
-
     core_cleanup();
+    netmodel_cleanup();
 
     dns.dm = NULL;
     dns.parser = NULL;
@@ -224,13 +216,24 @@ int _tr181_dns_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = 0;
     switch(reason) {
     case AMXO_START:
+        SAH_TRACEZ_NOTICE(ME, "entrypoint - start");
         retval = init(dm, parser);
         break;
 
     case AMXO_STOP:
-        retval = cleanup(dm, parser);
+        SAH_TRACEZ_NOTICE(ME, "entrypoint - stop");
+        retval = cleanup();
         break;
     }
 
     return retval;
+}
+
+void _app_start(UNUSED const char* const sig_name,
+                UNUSED const amxc_var_t* const data,
+                UNUSED void* const priv) {
+    SAH_TRACEZ_INFO(ME, "app-start");
+    load_modules(amxd_dm_findf(get_dm(), "DNS"));
+    client_start();
+    relay_start();
 }

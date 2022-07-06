@@ -84,6 +84,7 @@ void _lan_interfaces_changed(const char* const sig_name,
 
 // others
 amxd_object_t* forwarding_template(void);
+void relay_start(void);
 
 #ifdef __cplusplus
 }

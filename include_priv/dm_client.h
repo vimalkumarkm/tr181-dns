@@ -79,6 +79,7 @@ void _server_added(const char* const sig_name,
 // Action handlers
 
 // others
+void client_start(void);
 
 #ifdef __cplusplus
 }

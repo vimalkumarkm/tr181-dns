@@ -67,7 +67,6 @@
 
     import-dbg = true;
     odl = {
-        load-dm-events = true,
         dm-load = true,
         dm-save = true,
         dm-save-on-changed = true,
@@ -103,4 +102,8 @@ include "${name}_definition.odl";
 
 %define {
     entry-point plugin_so.tr181_dns_main;
+}
+
+%populate {
+    //on event "*" call print_event;
 }

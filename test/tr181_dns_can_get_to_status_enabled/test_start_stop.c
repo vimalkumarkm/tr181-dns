@@ -110,6 +110,7 @@ int test_setup(UNUSED void** state) {
     assert_non_null(root);
 
     //events
+    amxo_resolver_ftab_add(parser, "app_start", AMXO_FUNC(_app_start));
     amxo_resolver_ftab_add(parser, "common_cleanup", AMXO_FUNC(_common_cleanup));
     amxo_resolver_ftab_add(parser, "forwarding_added", AMXO_FUNC(_forwarding_added));
     amxo_resolver_ftab_add(parser, "sub_enable_changed", AMXO_FUNC(_sub_enable_changed));
@@ -131,6 +132,9 @@ int test_setup(UNUSED void** state) {
 }
 
 int test_teardown(UNUSED void** state) {
+    amxp_sigmngr_emit_signal(&dm->sigmngr, "app:stop", NULL);
+    handle_events();
+
     test_clean_dummy_dm(dm, parser);
 
     amxo_parser_delete(&parser);
@@ -141,6 +145,9 @@ int test_teardown(UNUSED void** state) {
 
 void test_can_start_plugin(UNUSED void** state) {
     assert_int_equal(_tr181_dns_main(0, dm, parser), 0);
+
+    amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
+    handle_events();
 }
 
 void test_static_relay_with_status_enabled(UNUSED void** state) {

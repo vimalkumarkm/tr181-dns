@@ -648,3 +648,15 @@ static void next_state_handler(common_t* c) {
         set_status(c->obj, "Error");
     }
 }
+
+// Debugging - print events - activate in odl
+void _print_event(const char* const sig_name,
+                  const amxc_var_t* const data,
+                  UNUSED void* const priv) {
+    printf("event received - %s\n", sig_name);
+    if(data != NULL) {
+        printf("Event data = \n");
+        fflush(stdout);
+        amxc_var_dump(data, STDOUT_FILENO);
+    }
+}
