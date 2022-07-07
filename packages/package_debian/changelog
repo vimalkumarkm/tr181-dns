@@ -1,3 +1,9 @@
+tr181-dns (0.5.5) unstable; urgency=medium
+
+  * split top level ODL
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Jul 2022 06:58:54 +0000
+
 tr181-dns (0.5.4) unstable; urgency=medium
 
   * default ODL configures "mod-dns-unbound" but "mod-dns-uci" (dnsmasq) is used
