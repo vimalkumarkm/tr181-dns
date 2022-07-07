@@ -75,12 +75,6 @@
         directory = "${storage-path}/odl"
     };
 
-    modules = {
-        dns-directory = "/usr/lib/amx/tr181-dns/modules",
-        fw-directory = "/usr/lib/amx/modules",
-        failover-controller = ""
-    };
-
     sahtrace = {
         type = "syslog",
         level = 200
@@ -98,6 +92,7 @@ import "mod-dmext.so";
 
 #include "mod_sahtrace.odl";
 include "${name}_definition.odl";
+#include "${name}_amendment.odl";
 #include "${name}_methods.odl";
 
 %define {
