@@ -1,3 +1,9 @@
+tr181-dns (0.5.6) unstable; urgency=medium
+
+  * [CDRouter][TOP 100 IPv6][DNS] Open firewall DNS ports on IPv6 address for Lan interface [FIX]
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 04 Aug 2022 08:03:34 +0000
+
 tr181-dns (0.5.5) unstable; urgency=medium
 
   * split top level ODL

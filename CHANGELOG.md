@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.6 - 2022-08-04(08:03:34 +0000)
+
+### Other
+
+- [CDRouter][TOP 100 IPv6][DNS] Open firewall DNS ports on IPv6 address for Lan interface [FIX]
+
 ## Release v0.5.5 - 2022-07-07(06:58:54 +0000)
 
 ### Changes
