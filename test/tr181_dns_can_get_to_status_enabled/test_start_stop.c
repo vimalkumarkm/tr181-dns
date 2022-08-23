@@ -211,6 +211,8 @@ void test_static_relay_with_status_enabled(UNUSED void** state) {
 void test_dhcpv4_relay_with_status_enabled(UNUSED void** state) {
     amxd_trans_t trans;
     amxd_object_t* dns1 = NULL;
+    amxd_object_t* dns2 = NULL;
+    amxd_object_t* dns3 = NULL;
     const char* dnsserver = NULL;
 
     print_message("step: add 1 instance of 'DNS.Relay.Forwarding.' (Type==DHCPv4)\n");
@@ -226,16 +228,79 @@ void test_dhcpv4_relay_with_status_enabled(UNUSED void** state) {
     dns1 = amxd_dm_findf(dm, "DNS.Relay.Forwarding.dns-1.");
     assert_non_null(dns1);
     wait_until_status_equals(dns1, "Enabled", TEST_TIMEOUT);
-    print_message("expectation part 2: 'DNS.Relay.Forwarding.dns-1.DNSServer' should not be empty\n");
+    print_message("expectation part 2: 'DNS.Relay.Forwarding.dns-1.DNSServer' should have the first DHCPv4 option 6\n");
     handle_events();
     dnsserver = object_da_string(dns1, "DNSServer");
     assert_string_equal(dnsserver, "8.8.8.8");
+
+    print_message("step: add a second instance of 'DNS.Relay.Forwarding.' with the same type and interface\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "dns-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation part 1: the status of 'DNS.Relay.Forwarding.dns-2.' should be 'Enabled'\n");
+    dns2 = amxd_dm_findf(dm, "DNS.Relay.Forwarding.dns-2.");
+    assert_non_null(dns2);
+    wait_until_status_equals(dns2, "Enabled", TEST_TIMEOUT);
+    print_message("expectation part 2: 'DNS.Relay.Forwarding.dns-2.DNSServer' should have the second DHCPv4 option 6\n");
+    handle_events();
+    dnsserver = object_da_string(dns2, "DNSServer");
+    assert_string_equal(dnsserver, "8.8.4.4");
+
+    print_message("step: add a third instance of 'DNS.Relay.Forwarding.' with the same type and interface\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "dns-3");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation part 1: the status of 'DNS.Relay.Forwarding.dns-3.' should be 'Disabled' because there are only 2 addresses in DHCPv4 option 6\n");
+    dns3 = amxd_dm_findf(dm, "DNS.Relay.Forwarding.dns-3.");
+    assert_non_null(dns3);
+    wait_until_status_equals_but_expect_timeout(dns3, "Enabled", TEST_TIMEOUT);
+    status_equals_r(dns3, "Disabled");
+    print_message("expectation part 2: 'DNS.Relay.Forwarding.dns-3.DNSServer' should be empty\n");
+    handle_events();
+    dnsserver = object_da_string(dns3, "DNSServer");
+    assert_string_equal(dnsserver, "");
+
+    print_message("step: remove instance 'DNS.Relay.Forwarding.dns-3.'\n");
+    dns3 = NULL;
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_del_inst(&trans, 0, "dns-3");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation : nothing should change for dns-1 and dns-2\n");
+    dnsserver = object_da_string(dns1, "DNSServer");
+    assert_string_equal(dnsserver, "8.8.8.8");
+    dnsserver = object_da_string(dns2, "DNSServer");
+    assert_string_equal(dnsserver, "8.8.4.4");
 
     print_message("step: remove instance 'DNS.Relay.Forwarding.dns-1.'\n");
     dns1 = NULL;
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
     amxd_trans_del_inst(&trans, 0, "dns-1");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation : nothing should change for dns-2\n");
+    dnsserver = object_da_string(dns2, "DNSServer");
+    assert_string_equal(dnsserver, "8.8.4.4");
+
+    print_message("step: remove instance 'DNS.Relay.Forwarding.dns-2.'\n");
+    dns2 = NULL;
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_del_inst(&trans, 0, "dns-2");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     handle_events();

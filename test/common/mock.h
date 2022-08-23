@@ -82,6 +82,7 @@ void test_clean_dummy_dm(amxd_dm_t* dm, amxo_parser_t* parser);
 
 void handle_events(void);
 void wait_until_status_equals(amxd_object_t* obj, const char* status, int s);
+void wait_until_status_equals_but_expect_timeout(amxd_object_t* obj, const char* status, int seconds);
 bool status_equals_r(amxd_object_t* obj, const char* status);
 
 #endif // __COMMON_MOCK_H__

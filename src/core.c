@@ -129,12 +129,19 @@ exit:
 static void read_handler(UNUSED int fd, void* data) {
     amxc_var_t* var = (amxc_var_t*) data;
     amxc_var_t ret;
+    const char* function = GET_CHAR(var, "handler");
+
+    when_str_empty_trace(function, exit, ERROR, "Module function missing");
 
     amxc_var_init(&ret);
 
-    amxm_execute_function("dns", "dns", GET_CHAR(var, "handler"), var, &ret);
+    SAH_TRACEZ_INFO(ME, "Execute dns' %s", function);
+    amxm_execute_function("dns", "dns", function, var, &ret);
 
     amxc_var_clean(&ret);
+
+exit:
+    return;
 }
 
 // can be called by dns controller
@@ -153,7 +160,7 @@ int event_loop_add_fd(UNUSED const char* function_name,
     var = amxc_var_get_key(&active_fd, key, AMXC_VAR_FLAG_DEFAULT);
     if(NULL != var) {
         int fd_old = amxc_var_constcast(fd_t, GET_ARG(var, "fd"));
-        SAH_TRACEZ_INFO(ME, "Remove fd[%s] from event loop", GET_CHAR(var, "handler"));
+        SAH_TRACEZ_NOTICE(ME, "Remove fd[%s] from event loop", GET_CHAR(var, "handler"));
         amxo_connection_remove(get_parser(), fd_old);
     }
 
@@ -171,7 +178,7 @@ int event_loop_add_fd(UNUSED const char* function_name,
         }
         amxc_var_move(var, args);
 
-        SAH_TRACEZ_INFO(ME, "Add fd[%s] to event loop", key);
+        SAH_TRACEZ_NOTICE(ME, "Add fd[%s] to event loop", key);
 
         amxo_connection_add(get_parser(), fd, read_handler, NULL, type, var);
     }
@@ -185,6 +192,7 @@ int server_failure(UNUSED const char* function_name,
                    amxc_var_t* ret) {
     when_false(supports_failover(), exit);
 
+    SAH_TRACEZ_INFO(ME, "Execute failover's server-failure");
     amxm_execute_function("failover", "failover", "server-failure", args, ret);
 
 exit:

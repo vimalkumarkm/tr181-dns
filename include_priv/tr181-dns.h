@@ -78,6 +78,14 @@ extern "C" {
 
 #define string_empty(X) ((X == NULL) || (*X == '\0'))
 
+typedef enum {
+    DNS_TYPE_ERROR = 0,
+    DNS_STATIC,
+    DNS_DHCPv4,
+    DNS_DHCPv6,
+    DNS_RA,
+} dns_type_t;
+
 typedef struct {
     bool (* config_changed)(amxc_var_t* args);
     bool (* enable_changed)(bool is_enabled);
@@ -130,7 +138,6 @@ void core_cleanup(void);
 
 // common api
 bool common_new(amxd_object_t* obj, dns_handlers_t* handlers);
-int common_netmodel_cleanup(amxd_object_t* object, amxd_object_t* mobject, void* priv);
 void common_status_update(amxd_object_t* obj, const char* status);
 void common_add_firewall_interfaces(amxd_object_t* obj, amxc_llist_t* interfaces);
 void common_remove_firewall_interfaces(amxd_object_t* obj, amxc_llist_t* interfaces);
@@ -141,6 +148,7 @@ void set_status(amxd_object_t* obj, const char* status);
 int set_match_status_to_disabled(amxd_object_t* object, amxd_object_t* mobject, void* priv);
 int set_match_status_to_error(amxd_object_t* object, amxd_object_t* mobject, void* priv);
 bool set_dnsserver(const char* path, const char* server);
+dns_type_t to_type(const char* type);
 
 #ifdef __cplusplus
 }

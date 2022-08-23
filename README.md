@@ -131,3 +131,16 @@ Parameter DNS.Relay.Forwarding.{i}.State is added for failover to report what it
     - key '<name N>' as string ==  the state of 'DNS.Relay.Forwarding.[Alias == name].'
   - [out] ret
 ```
+
+## Debugging tests with gdb
+```
+# to avoid:
+# Program terminated with signal SIGALRM, Alarm clock.
+# The program no longer exists.
+
+# do (once at breakpoint):
+(gdb) handle SIGALRM ignore
+
+# undo:
+(gdb) handle SIGALRM pass
+```

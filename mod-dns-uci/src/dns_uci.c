@@ -108,6 +108,7 @@ static void update_status(const char* status) {
         amxc_var_add_key(cstring_t, subvar, GET_CHAR(var, "name"), status);
     }
 
+    SAH_TRACEZ_INFO(ME, "mod-uci executes core's reconfigure-result");
     amxm_execute_function(NULL, "core", "reconfigure-result", &args, &ret);
 
     amxc_var_clean(&ret);

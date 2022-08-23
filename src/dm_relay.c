@@ -157,6 +157,7 @@ bool relay_configuration_changed(amxc_var_t* args) {
     if(supports_failover()) {
         amxc_var_t ret;
         amxc_var_init(&ret);
+        SAH_TRACEZ_INFO(ME, "Execute failover's reconfigure");
         rv = amxm_execute_function("failover", "failover", "reconfigure", args, &ret);
         amxc_var_clean(&ret);
     } else {

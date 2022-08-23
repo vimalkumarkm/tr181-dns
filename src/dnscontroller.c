@@ -78,6 +78,7 @@ bool configuration_changed(amxc_var_t* args) {
 
     amxc_var_init(&ret);
 
+    SAH_TRACEZ_INFO(ME, "Execute dns' reconfigure");
     rv = amxm_execute_function("dns", "dns", "reconfigure", args, &ret);
 
     amxc_var_clean(&ret);
@@ -94,6 +95,7 @@ bool enable_changed(bool is_enabled) {
 
     amxc_var_set(bool, &args, is_enabled);
 
+    SAH_TRACEZ_INFO(ME, "Execute dns' enable-changed");
     rv = amxm_execute_function("dns", "dns", "enable-changed", &args, &ret);
 
     amxc_var_clean(&args);

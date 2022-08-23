@@ -3,17 +3,32 @@
         object Relay {
             parameter LANInterfaces = "Device.Logical.Interface.2.,Device.Logical.Interface.3.,Device.IP.Interface.5.";
             object Forwarding {
-                instance add("dhcpv4") {
+                instance add("dhcpv4-1") {
                     parameter Type = "DHCPv4";
                     parameter Interface = "Device.Logical.Interface.1.";
                     parameter Enable = true;
                 }
-                instance add("dhcpv6") {
+                instance add("dhcpv4-2") {
+                    parameter Type = "DHCPv4";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+                instance add("dhcpv6-1") {
                     parameter Type = "DHCPv6";
                     parameter Interface = "Device.Logical.Interface.1.";
                     parameter Enable = true;
                 }
-                instance add("ra") {
+                instance add("dhcpv6-2") {
+                    parameter Type = "DHCPv6";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+                instance add("ra-1") {
+                    parameter Type = "RouterAdvertisement";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+                instance add("ra-2") {
                     parameter Type = "RouterAdvertisement";
                     parameter Interface = "Device.Logical.Interface.1.";
                     parameter Enable = true;

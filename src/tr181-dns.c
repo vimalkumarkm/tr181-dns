@@ -67,6 +67,7 @@
 #include "dm_common.h"
 #include "dm_relay.h"
 #include "dm_client.h"
+#include "dnsoptions.h"
 
 #include <amxc/amxc_macros.h>
 #include <amxm/amxm.h>
@@ -198,10 +199,13 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
         SAH_TRACEZ_ERROR(ME, "Failed to initialize fwcontroller");
     }
 
+    dnsoption_init();
+
     return 0;
 }
 
 static int cleanup(void) {
+    dnsoption_cleanup();
     fwcontroller_clean();
     unload_modules();
     core_cleanup();

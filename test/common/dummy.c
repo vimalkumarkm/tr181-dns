@@ -279,7 +279,7 @@ static void el_signal_timers(UNUSED evutil_socket_t fd,
     }
 }
 
-void wait_until_status_equals(amxd_object_t* obj, const char* status, int seconds) {
+static void _wait_until_status_equals(amxd_object_t* obj, const char* status, int seconds, bool expect_timeout) {
     amxp_timer_t* test_timer = NULL;
     struct event* signal_alarm = NULL;
 
@@ -287,6 +287,7 @@ void wait_until_status_equals(amxd_object_t* obj, const char* status, int second
         char* path = amxd_object_get_path(obj, AMXD_OBJECT_NAMED);
         print_message("%s already has status %s (%s:%d)\n", path, status, __func__, __LINE__);
         free(path);
+        assert_int_equal(expect_timeout, 0);
         return;
     }
 
@@ -312,5 +313,13 @@ void wait_until_status_equals(amxd_object_t* obj, const char* status, int second
     base = NULL;
     free(signal_alarm);
 
-    assert_int_equal(timeout, 0);
+    assert_int_equal(timeout, expect_timeout);
+}
+
+void wait_until_status_equals(amxd_object_t* obj, const char* status, int seconds) {
+    _wait_until_status_equals(obj, status, seconds, false);
+}
+
+void wait_until_status_equals_but_expect_timeout(amxd_object_t* obj, const char* status, int seconds) {
+    _wait_until_status_equals(obj, status, seconds, true);
 }

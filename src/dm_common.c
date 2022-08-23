@@ -65,13 +65,13 @@
 
 #include "tr181-dns.h"
 #include "dm_common.h"
+#include "dm_relay.h"
+#include "dnsoptions.h"
 
 #include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
 
 #define ME "dns"
-#define DNS_RA_RECURSIVE_DNS_SERVER_OPTION 25
-#define DNS_DHCP_DOMAIN_SERVER_OPTION 6
 
 typedef enum {
     DNS_INIT = 0,
@@ -84,23 +84,15 @@ typedef enum {
     DNS_ERROR,
 } dns_states_t;
 
-typedef enum {
-    DNS_TYPE_ERROR = 0,
-    DNS_STATIC,
-    DNS_DHCPv4,
-    DNS_DHCPv6,
-    DNS_RA,
-} dns_type_t;
-
 typedef struct {
     char* name;
     dns_states_t state;
     dns_type_t type;
+    dns_option_t* dnsopt;
     amxc_string_t netdevname;
     dns_handlers_t* cb;
     amxd_object_t* obj;
     netmodel_query_t* netdevname_query;
-    netmodel_query_t* option_query;
 } common_t;
 
 static void next_state_handler(common_t* c);
@@ -109,10 +101,6 @@ static void _common_netmodel_cleanup(common_t* c) {
     if(c->netdevname_query != NULL) {
         netmodel_closeQuery(c->netdevname_query);
         c->netdevname_query = NULL;
-    }
-    if(c->option_query != NULL) {
-        netmodel_closeQuery(c->option_query);
-        c->option_query = NULL;
     }
 }
 
@@ -146,27 +134,6 @@ static const char* to_state(dns_states_t s) {
         break;
     }
     return state;
-}
-
-static dns_type_t to_type(common_t* c) {
-    dns_type_t type = DNS_TYPE_ERROR;
-    const char* type_str = object_da_string(c->obj, "Type");
-
-    when_null_trace(type_str, exit, ERROR, "Object[%s] has empty type", c->name);
-
-    if(strcmp(type_str, "Static") == 0) {
-        type = DNS_STATIC;
-    } else if(strcmp(type_str, "DHCPv4") == 0) {
-        type = DNS_DHCPv4;
-    } else if(strcmp(type_str, "DHCPv6") == 0) {
-        type = DNS_DHCPv6;
-    } else if(strcmp(type_str, "RouterAdvertisement") == 0) {
-        type = DNS_RA;
-    } else {
-        SAH_TRACEZ_WARNING(ME, "Object[%s] type[%s] is not supported", c->name, type_str);
-    }
-exit:
-    return type;
 }
 
 static void next_state(common_t* c) {
@@ -245,12 +212,13 @@ static int add_matches(UNUSED amxd_object_t* object, amxd_object_t* mobject, voi
     const char* server = object_da_string(mobject, "DNSServer");
     const char* netdevname = "";
     bool interface_is_required = !string_empty(interface);
+    bool enable = amxd_object_get_value(bool, mobject, "Enable", NULL);
 
     amxc_var_init(&var);
     amxc_var_set_type(&var, AMXC_VAR_ID_HTABLE);
 
-    when_null_trace(c, exit, ERROR, "Object[%s] should have private data", amxd_object_get_name(mobject, AMXD_OBJECT_NAMED));
-    when_true(c->state != DNS_ENABLED, exit);
+    when_null_trace(c, exit, INFO, "Object[%s] excluded because no private data", amxd_object_get_name(mobject, AMXD_OBJECT_NAMED));
+    when_false_trace(c->state == DNS_ENABLED, exit, INFO, "Object[%s] excluded because not yet enabled (state=%s)", c->name, to_state(c->state));
 
     if(interface_is_required) {
         netdevname = amxc_string_get(&c->netdevname, 0);
@@ -264,18 +232,20 @@ static int add_matches(UNUSED amxd_object_t* object, amxd_object_t* mobject, voi
     amxc_var_add_key(cstring_t, &var, "name", amxd_object_get_name(mobject, AMXD_OBJECT_NAMED));
     amxc_var_add_key(cstring_t, &var, "server", server);
     amxc_var_add_key(cstring_t, &var, "interface", netdevname);
-    amxc_var_add_key(bool, &var, "enable", amxd_object_get_value(bool, mobject, "Enable", NULL));
+    amxc_var_add_key(bool, &var, "enable", enable);
     c->cb->add_extra_info(mobject, &var);
 
     subvar = amxc_var_add_new_key(htable, server);
     amxc_var_move(subvar, &var);
+
+    SAH_TRACEZ_INFO(ME, "Configuration added server[%s] intf[%s]", server, netdevname);
 
 exit:
     amxc_var_clean(&var);
     return 0;
 }
 
-static void push_new_config(common_t* c) {
+static void push_new_config(dns_handlers_t* cb) {
     amxd_object_t* templ = NULL;
     amxd_object_t* parent = NULL;
     amxc_var_t args;
@@ -286,7 +256,7 @@ static void push_new_config(common_t* c) {
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
-    templ = c->cb->get_template();
+    templ = cb->get_template();
     parent = amxd_object_get_parent(templ);
 
     amxc_var_add_key(bool, &args, "debug", amxd_object_get_value(bool, parent, "Debug", NULL));
@@ -296,11 +266,15 @@ static void push_new_config(common_t* c) {
 
     amxd_object_for_all(templ, search_path, add_matches, subvar);
 
-    rv = c->cb->config_changed(&args); // an empty list is also a valid reason to reconfigure
+    if(amxc_var_get_first(subvar) == NULL) {
+        SAH_TRACEZ_WARNING(ME, "Reconfigure empty list");
+    }
+
+    rv = cb->config_changed(&args); // an empty list is also a valid reason to reconfigure
     if(!rv) {
         amxd_trans_t trans;
 
-        SAH_TRACEZ_WARNING(ME, "Object[%s] failed to push the latest configuration changes", c->name);
+        SAH_TRACEZ_WARNING(ME, "Failed to push the latest configuration changes");
 
         amxd_trans_init(&trans);
         amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
@@ -326,12 +300,13 @@ static void common_disable(common_t* c) {
     amxc_string_set(&c->netdevname, "");
 
     _common_netmodel_cleanup(c);
+    dnsoption_close(&c->dnsopt);
 
     c->state = DNS_DISABLED;
 
     if(was_enabled) {
         c->cb->close_firewall(c->obj);
-        push_new_config(c);
+        push_new_config(c->cb);
     }
 
     set_status(c->obj, "Disabled");
@@ -341,12 +316,15 @@ exit:
 
 static void common_enable(common_t* c) {
     bool is_enabled = amxd_object_get_value(bool, c->obj, "Enable", NULL);
+    const char* type = object_da_string(c->obj, "Type");
 
     when_false(is_enabled, exit);
 
     SAH_TRACEZ_INFO(ME, "Object[%s] is about to be enabled", c->name);
 
-    c->type = to_type(c);
+    c->type = to_type(type);
+    when_false_trace(c->type != DNS_TYPE_ERROR, exit, ERROR, "Object[%s] failed to set type[%s]", c->name, type);
+
     if(c->type != DNS_STATIC) {
         set_dnsserver(c->name, ""); // otherwise the query callbacks can ignore a value because DNSServer is persistent
     }
@@ -378,7 +356,7 @@ static void netdevname_cb(UNUSED const char* sig_name, const amxc_var_t* result,
     amxc_string_set(&c->netdevname, netdevname_to);
 
     if(c->state > DNS_NETDEVNAME_QUERY) {
-        push_new_config(c);
+        push_new_config(c->cb);
     } else {
         next_state(c);
     }
@@ -396,65 +374,40 @@ exit:
     return rv;
 }
 
-static void dhcp_cb(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
-    common_t* c = (common_t*) priv;
-    const char* ipaddress = "";
-    const char* dnsserver = object_da_string(c->obj, "DNSServer");
-
-    amxc_var_for_each(var, result) {
-        ipaddress = amxc_var_constcast(cstring_t, var);
-        break; // only use the first until it is clear how to handle multiple tag6 servers in tr181
-    }
-
-    SAH_TRACEZ_INFO(ME, "Object[%s] req option update: '%s' -> '%s'", c->name, dnsserver, ipaddress);
-
-    if((!string_empty(dnsserver) && !string_empty(ipaddress) && (strcmp(dnsserver, ipaddress) == 0)) ||
-       (string_empty(dnsserver) && string_empty(ipaddress))) {
-        goto exit; // nothing changed
-    }
-
-    when_false(set_dnsserver(c->name, ipaddress), exit);
-
-    if(c->state > DNS_OPTION_QUERY) {
-        push_new_config(c);
-    } else {
-        next_state(c);
-    }
-
-exit:
-    return;
-}
-
-static void ra_cb(UNUSED const char* sig_name, UNUSED const amxc_var_t* result, UNUSED void* priv) {
-    SAH_TRACEZ_WARNING(ME, "RDNSS option updates are not supported!");
-}
-
 static bool open_option_query(common_t* c) {
     bool rv = false;
-    const char* interface = object_da_string(c->obj, "Interface");
-    const char* type_str = object_da_string(c->obj, "Type");
 
     switch(c->type) {
     case DNS_STATIC:
-        next_state(c);
-        rv = true;
         break;
     case DNS_DHCPv4:
-        c->option_query = netmodel_openQuery_getDHCPOption(interface, "DNS", "req", DNS_DHCP_DOMAIN_SERVER_OPTION, netmodel_traverse_down, dhcp_cb, c);
-        rv = NULL != c->option_query;
-        break;
+    // fallthrough
     case DNS_DHCPv6:
-        c->option_query = netmodel_openQuery_getDHCPOption(interface, "DNS", "req6", DNS_DHCP_DOMAIN_SERVER_OPTION, netmodel_traverse_down, dhcp_cb, c);
-        rv = NULL != c->option_query;
-        break;
-    case DNS_RA:
-        c->option_query = netmodel_openQuery_getDHCPOption(interface, "DNS", "ra", DNS_RA_RECURSIVE_DNS_SERVER_OPTION, netmodel_traverse_down, ra_cb, c);
-        rv = NULL != c->option_query;
-        break;
+    // fallthrough
+    case DNS_RA: {
+        amxd_trans_t trans;
+
+        c->dnsopt = dnsoption_open(c->obj);
+        when_null_trace(c->dnsopt, exit, ERROR, "Object[%s] failed to handle type[%d]", c->name, c->type);
+
+        amxd_trans_init(&trans);
+        amxd_trans_select_object(&trans, c->obj);
+        amxd_trans_set_value(cstring_t, &trans, "DNSServer", dnsoption_next(c->dnsopt));
+        if(amxd_trans_apply(&trans, get_dm()) != amxd_status_ok) {
+            SAH_TRACEZ_WARNING(ME, "Object[%s] transaction failed", c->name);
+        }
+        amxd_trans_clean(&trans);
+    }
+    break;
     default:
-        SAH_TRACEZ_WARNING(ME, "Object[%s] type[%s(%d)] is not supported!", c->name, type_str, c->type);
+        SAH_TRACEZ_WARNING(ME, "Object[%s] type[%d] is not supported!", c->name, c->type);
+        goto exit;
     }
 
+    next_state(c);
+    rv = true;
+
+exit:
     return rv;
 }
 
@@ -477,25 +430,11 @@ exit:
     return c != NULL;
 }
 
-int common_netmodel_cleanup(UNUSED amxd_object_t* object, amxd_object_t* mobject, UNUSED void* priv) {
-    common_t* c = (common_t*) mobject->priv;
-
-    when_false(amxd_object_get_type(mobject) == amxd_object_instance, exit); // templates don't have common_t as private data
-    when_null(c, exit);
-
-    _common_netmodel_cleanup(c);
-
-exit:
-    return 0;
-}
-
 static void common_destroy(common_t** c) {
     when_null(c, exit);
     when_null(*c, exit);
 
     common_disable(*c);
-
-    _common_netmodel_cleanup(*c);
 
     amxc_string_clean(&(*c)->netdevname);
 
@@ -532,6 +471,39 @@ amxd_status_t _common_cleanup(amxd_object_t* obj,
     status = amxd_status_ok;
 exit:
     return status;
+}
+
+void dnsoption_update(dns_option_t* opt) {
+    amxd_trans_t trans;
+    dns_handlers_t* remember_to_update_config = NULL;
+
+    amxd_trans_init(&trans);
+
+    amxd_object_for_each(instance, it, forwarding_template()) {
+        amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        common_t* c = obj->priv;
+
+        if((c == NULL) ||
+           (c->dnsopt != opt)) {
+            continue;
+        }
+
+        amxd_trans_select_object(&trans, c->obj);
+        amxd_trans_set_value(cstring_t, &trans, "DNSServer", dnsoption_next(opt));
+
+        if((remember_to_update_config == NULL) &&
+           (c->state == DNS_ENABLED)) {
+            remember_to_update_config = c->cb;
+        }
+    }
+
+    when_false_trace(amxd_trans_apply(&trans, get_dm()) == amxd_status_ok, exit, WARNING, "Transaction failed");
+
+    if(remember_to_update_config != NULL) {
+        push_new_config(remember_to_update_config);
+    }
+exit:
+    amxd_trans_clean(&trans);
 }
 
 void _interface_changed(UNUSED const char* const sig_name,
@@ -635,7 +607,7 @@ static void next_state_handler(common_t* c) {
         }
         break;
     case DNS_ENABLED:
-        push_new_config(c);
+        push_new_config(c->cb);
         ret = true;
         break;
     default:

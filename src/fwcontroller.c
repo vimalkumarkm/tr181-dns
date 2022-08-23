@@ -167,6 +167,7 @@ bool open_firewall(const char* interface) {
     amxc_var_add_key(uint32_t, &args, "ipversion", 0);
     amxc_var_add_key(bool, &args, "enable", true);
 
+    SAH_TRACEZ_INFO(ME, "Execute fw's set_service");
     rv = amxm_execute_function("fw", "fw", "set_service", &args, &ret);
     if(rv != 0) {
         SAH_TRACEZ_WARNING(ME, "Firewall[%s] failed to add service", interface);
@@ -175,7 +176,7 @@ bool open_firewall(const char* interface) {
 
     service->id = amxc_var_take(cstring_t, GET_ARG(&ret, "id"));
 
-    SAH_TRACEZ_INFO(ME, "Firewall[%s] service[%s] added", interface, service->id);
+    SAH_TRACEZ_NOTICE(ME, "Firewall[%s] service[%s] added", interface, service->id);
 
     amxc_htable_it_init(&service->it);
     amxc_htable_insert(services, interface, &service->it);
@@ -205,13 +206,14 @@ static bool _close_firewall(service_t** service) {
     amxc_var_push(cstring_t, var, (*service)->id);
     (*service)->id = NULL;
 
+    SAH_TRACEZ_INFO(ME, "Execute fw's delete_service");
     rv = amxm_execute_function("fw", "fw", "delete_service", &args, &ret);
     if(rv != 0) {
         SAH_TRACEZ_WARNING(ME, "Firewall[%s] service[%s] could not be removed", amxc_htable_it_get_key(&(*service)->it), GET_CHAR(&args, "id"));
         goto exit;
     }
 
-    SAH_TRACEZ_INFO(ME, "Firewall[%s] service[%s] removed", amxc_htable_it_get_key(&(*service)->it), GET_CHAR(&args, "id"));
+    SAH_TRACEZ_NOTICE(ME, "Firewall[%s] service[%s] removed", amxc_htable_it_get_key(&(*service)->it), GET_CHAR(&args, "id"));
 
 exit:
     amxc_htable_it_clean(&(*service)->it, NULL);

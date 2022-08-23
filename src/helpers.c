@@ -124,3 +124,23 @@ exit:
     amxd_trans_clean(&trans);
     return rv;
 }
+
+dns_type_t to_type(const char* type) {
+    dns_type_t t = DNS_TYPE_ERROR;
+
+    when_str_empty_trace(type, exit, ERROR, "Type is empty");
+
+    if(strcmp(type, "Static") == 0) {
+        t = DNS_STATIC;
+    } else if(strcmp(type, "DHCPv4") == 0) {
+        t = DNS_DHCPv4;
+    } else if(strcmp(type, "DHCPv6") == 0) {
+        t = DNS_DHCPv6;
+    } else if(strcmp(type, "RouterAdvertisement") == 0) {
+        t = DNS_RA;
+    } else {
+        SAH_TRACEZ_WARNING(ME, "Type[%s] is not supported", type);
+    }
+exit:
+    return t;
+}
