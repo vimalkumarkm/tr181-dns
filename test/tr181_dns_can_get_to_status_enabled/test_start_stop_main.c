@@ -72,6 +72,7 @@ int main(void) {
         cmocka_unit_test(test_can_start_plugin),
         cmocka_unit_test(test_static_relay_with_status_enabled),
         cmocka_unit_test(test_dhcpv4_relay_with_status_enabled),
+        cmocka_unit_test(test_ppp_relay_with_status_enabled),
         cmocka_unit_test(test_relay_change_lan_interfaces),
         cmocka_unit_test(test_can_stop_plugin),
     };

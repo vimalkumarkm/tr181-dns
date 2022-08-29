@@ -88,6 +88,7 @@ typedef struct {
     char* subscriber;
     char* method;
     char* path;
+    char* name;
 } dummy_query_t;
 
 static amxd_dm_t* dummy_dm = NULL;
@@ -142,7 +143,11 @@ static amxd_status_t _getResult(amxd_object_t* object,
     assert_non_null(q);
 
     if(strcmp(q->method, "getFirstParameter") == 0) {
-        amxc_var_set(cstring_t, ret, "eth0");
+        if(strcmp(q->name, "NetDevName") == 0) {
+            amxc_var_set(cstring_t, ret, "eth0");
+        } else if(strcmp(q->name, "DNSServers") == 0) {
+            amxc_var_set(cstring_t, ret, "1.2.3.4,5.6.7.8");
+        }
     } else if(strcmp(q->method, "getDHCPOption") == 0) {
         amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
         amxc_var_add(cstring_t, ret, "8.8.8.8");
@@ -168,6 +173,9 @@ static amxd_status_t _openQuery(UNUSED amxd_object_t* object,
     q = calloc(1, sizeof(*q));
     q->subscriber = strdup(GETP_CHAR(args, "subscriber"));
     q->method = strdup(GETP_CHAR(args, "class"));
+    if(GETP_CHAR(args, "name") != NULL) {
+        q->name = strdup(GETP_CHAR(args, "name"));
+    }
     path = amxd_object_get_path(object, AMXD_OBJECT_NAMED);
     amxc_htable_insert(query_table, path, &q->it);
 
@@ -193,6 +201,7 @@ static amxd_status_t _closeQuery(amxd_object_t* object,
     free(q->subscriber);
     free(q->path);
     free(q->method);
+    free(q->name);
     free(q);
 
     if(amxc_htable_is_empty(query_table)) {

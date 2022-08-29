@@ -69,6 +69,7 @@ int test_teardown(void** state);
 void test_can_start_plugin(void** state);
 void test_static_relay_with_status_enabled(void** state);
 void test_dhcpv4_relay_with_status_enabled(void** state);
+void test_ppp_relay_with_status_enabled(void** state);
 void test_relay_change_lan_interfaces(void** state);
 void test_can_stop_plugin(void** state);
 

@@ -306,6 +306,104 @@ void test_dhcpv4_relay_with_status_enabled(UNUSED void** state) {
     handle_events();
 }
 
+void test_ppp_relay_with_status_enabled(UNUSED void** state) {
+    amxd_trans_t trans;
+    amxd_object_t* dns1 = NULL;
+    amxd_object_t* dns2 = NULL;
+    amxd_object_t* dns3 = NULL;
+    const char* dnsserver = NULL;
+
+    print_message("step: add 1 instance of 'DNS.Relay.Forwarding.' (Type==IPCP)\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "ppp-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "IPCP");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation part 1: the status of 'DNS.Relay.Forwarding.ppp-1.' should be 'Enabled'\n");
+    dns1 = amxd_dm_findf(dm, "DNS.Relay.Forwarding.ppp-1.");
+    assert_non_null(dns1);
+    wait_until_status_equals(dns1, "Enabled", TEST_TIMEOUT);
+    print_message("expectation part 2: 'DNS.Relay.Forwarding.dns-1.DNSServer' should have the first DHCPv4 option 6\n");
+    handle_events();
+    dnsserver = object_da_string(dns1, "DNSServer");
+    assert_string_equal(dnsserver, "1.2.3.4");
+
+    print_message("step: add a second instance of 'DNS.Relay.Forwarding.' with the same type and interface\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "ppp-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "IPCP");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation part 1: the status of 'DNS.Relay.Forwarding.ppp-2.' should be 'Enabled'\n");
+    dns2 = amxd_dm_findf(dm, "DNS.Relay.Forwarding.ppp-2.");
+    assert_non_null(dns2);
+    wait_until_status_equals(dns2, "Enabled", TEST_TIMEOUT);
+    print_message("expectation part 2: 'DNS.Relay.Forwarding.ppp-2.DNSServer' should have the second dns server\n");
+    handle_events();
+    dnsserver = object_da_string(dns2, "DNSServer");
+    assert_string_equal(dnsserver, "5.6.7.8");
+
+    print_message("step: add a third instance of 'DNS.Relay.Forwarding.' with the same type and interface\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "ppp-3");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "IPCP");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation part 1: the status of 'DNS.Relay.Forwarding.ppp-3.' should be 'Disabled' because there are only 2 dns servers\n");
+    dns3 = amxd_dm_findf(dm, "DNS.Relay.Forwarding.ppp-3.");
+    assert_non_null(dns3);
+    wait_until_status_equals_but_expect_timeout(dns3, "Enabled", TEST_TIMEOUT);
+    status_equals_r(dns3, "Disabled");
+    print_message("expectation part 2: 'DNS.Relay.Forwarding.ppp-3.DNSServer' should be empty\n");
+    handle_events();
+    dnsserver = object_da_string(dns3, "DNSServer");
+    assert_string_equal(dnsserver, "");
+
+    print_message("step: remove instance 'DNS.Relay.Forwarding.ppp-3.'\n");
+    dns3 = NULL;
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_del_inst(&trans, 0, "ppp-3");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation : nothing should change for ppp-1 and ppp-2\n");
+    dnsserver = object_da_string(dns1, "DNSServer");
+    assert_string_equal(dnsserver, "1.2.3.4");
+    dnsserver = object_da_string(dns2, "DNSServer");
+    assert_string_equal(dnsserver, "5.6.7.8");
+
+    print_message("step: remove instance 'DNS.Relay.Forwarding.ppp-1.'\n");
+    dns1 = NULL;
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_del_inst(&trans, 0, "ppp-1");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+    print_message("expectation : nothing should change for ppp-2\n");
+    dnsserver = object_da_string(dns2, "DNSServer");
+    assert_string_equal(dnsserver, "5.6.7.8");
+
+    print_message("step: remove instance 'DNS.Relay.Forwarding.ppp-2.'\n");
+    dns2 = NULL;
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_del_inst(&trans, 0, "ppp-2");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+}
+
 static amxc_var_t* get_service_args(bool set) {
     amxc_var_t args;
     amxc_var_t* ret;

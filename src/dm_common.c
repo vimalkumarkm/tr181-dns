@@ -381,9 +381,11 @@ static bool open_option_query(common_t* c) {
     case DNS_STATIC:
         break;
     case DNS_DHCPv4:
-    // fallthrough
+    // fall through
     case DNS_DHCPv6:
-    // fallthrough
+    // fall through
+    case DNS_IPCP:
+    // fall through
     case DNS_RA: {
         amxd_trans_t trans;
 

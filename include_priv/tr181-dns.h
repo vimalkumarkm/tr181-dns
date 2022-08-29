@@ -84,6 +84,7 @@ typedef enum {
     DNS_DHCPv4,
     DNS_DHCPv6,
     DNS_RA,
+    DNS_IPCP,
 } dns_type_t;
 
 typedef struct {

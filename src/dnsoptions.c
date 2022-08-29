@@ -133,8 +133,8 @@ const char* dnsoption_next(dns_option_t* opt) {
     return next(opt->iter);
 }
 
-static void move(iterator_t* iter, const amxc_var_t* dns_servers) { // TODO fix const "lie"
-    amxc_var_move(&iter->dns_servers, (amxc_var_t*) dns_servers);
+static void move(iterator_t* iter, amxc_var_t* dns_servers) {
+    amxc_var_move(&iter->dns_servers, dns_servers);
     first(iter);
 }
 
@@ -214,22 +214,51 @@ exit:
     return opt;
 }
 
-static void query_callback(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
+static void dhcp_options_query_cb(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     dns_option_t* opt = (dns_option_t*) priv;
     iterator_t* iter = opt->iter;
+    amxc_var_t copy;
+
+    amxc_var_init(&copy);
 
     when_true(equals(iter, result), exit);
 
     SAH_TRACEZ_INFO(ME, "Query result update");
-    move(iter, result);
+    amxc_var_copy(&copy, result);
+    move(iter, &copy);
 
     dnsoption_update(opt);
 exit:
+    amxc_var_clean(&copy);
+}
+
+static void dns_servers_query_cb(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
+    dns_option_t* opt = (dns_option_t*) priv;
+    iterator_t* iter = opt->iter;
+    amxc_string_t dnsservers;
+    amxc_var_t var;
+
+    amxc_var_init(&var);
+    amxc_string_init(&dnsservers, 0);
+
+    amxc_string_set(&dnsservers, GET_CHAR(result, NULL));
+    amxc_string_csv_to_var(&dnsservers, &var, NULL);
+
+    when_true(equals(iter, &var), exit);
+
+    SAH_TRACEZ_INFO(ME, "Query result update");
+
+    move(iter, &var);
+
+    dnsoption_update(opt);
+exit:
+    amxc_string_clean(&dnsservers);
+    amxc_var_clean(&var);
     return;
 }
 
 static inline netmodel_query_t* open_query(const char* intf, const char* type, uint16_t tag, void* priv) {
-    return netmodel_openQuery_getDHCPOption(intf, "DNS", type, tag, netmodel_traverse_down, query_callback, priv);
+    return netmodel_openQuery_getDHCPOption(intf, "DNS", type, tag, netmodel_traverse_down, dhcp_options_query_cb, priv);
 }
 
 dns_option_t* dnsoption_open(amxd_object_t* forwarding_instance) {
@@ -252,6 +281,9 @@ dns_option_t* dnsoption_open(amxd_object_t* forwarding_instance) {
             break;
         case DNS_RA:
             opt->query = open_query(intf, "ra", DNS_RA_RECURSIVE_DNS_SERVER_OPTION, opt);
+            break;
+        case DNS_IPCP:
+            opt->query = netmodel_openQuery_getFirstParameter(intf, "DNS", "DNSServers", "ppp-up", netmodel_traverse_down, dns_servers_query_cb, opt);
             break;
         default:
             SAH_TRACEZ_WARNING(ME, "Type[%s] is not supported", type);

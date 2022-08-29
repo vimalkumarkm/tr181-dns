@@ -152,19 +152,21 @@ void _lan_interfaces_changed(UNUSED const char* const sig_name,
 }
 
 bool relay_configuration_changed(amxc_var_t* args) {
-    int rv = -1;
+    bool rv = false;
 
     if(supports_failover()) {
         amxc_var_t ret;
+        int result = -1;
         amxc_var_init(&ret);
         SAH_TRACEZ_INFO(ME, "Execute failover's reconfigure");
-        rv = amxm_execute_function("failover", "failover", "reconfigure", args, &ret);
+        result = amxm_execute_function("failover", "failover", "reconfigure", args, &ret);
         amxc_var_clean(&ret);
+        rv = result == 0;
     } else {
         rv = configuration_changed(args);
     }
 
-    return rv == 0;
+    return rv;
 }
 
 static bool _open_or_close_firewall(bool open) {

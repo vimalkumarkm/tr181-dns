@@ -138,6 +138,8 @@ dns_type_t to_type(const char* type) {
         t = DNS_DHCPv6;
     } else if(strcmp(type, "RouterAdvertisement") == 0) {
         t = DNS_RA;
+    } else if(strcmp(type, "IPCP") == 0) {
+        t = DNS_IPCP;
     } else {
         SAH_TRACEZ_WARNING(ME, "Type[%s] is not supported", type);
     }
