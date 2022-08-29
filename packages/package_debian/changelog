@@ -1,3 +1,9 @@
+tr181-dns (0.6.0) unstable; urgency=medium
+
+  * Dynamic handling of network events (PPP)
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 29 Aug 2022 16:06:01 +0000
+
 tr181-dns (0.5.7) unstable; urgency=medium
 
   * support multiple servers of DHCP/ppp/router-advertisement
