@@ -27,12 +27,11 @@ all:
 clean:
 	$(MAKE) -C src clean
 	$(MAKE) -C test clean
-	$(MAKE) -C doc clean
 	$(MAKE) -C mod-dns-uci/src clean
 	$(MAKE) -C mod-dns-methods/src clean
 
 install: all
-	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0664 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-uci.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-methods.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-methods.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
@@ -48,7 +47,7 @@ install: all
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
-	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0664 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-uci.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-methods.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-methods.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
@@ -69,21 +68,19 @@ changelog:
 	$(call create_changelog)
 
 doc:
-	$(MAKE) -C doc doc
-
 	$(eval ODLFILES += odl/$(COMPONENT).odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_definition.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_methods.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_amendment.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_client.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_relay.odl)
-	# expand/substitute source wildcard instead of using destination directory: the destination directory can contain files from another artifact not intended for pcb_docgen use
-	$(eval ODLFILES += $(wildcard odl/defaults.d/*.odl))
 
 	mkdir -p output/xml
 	mkdir -p output/html
+	mkdir -p output/confluence
 	amxo-cg -Gxml,output/xml/$(COMPONENT).xml $(or $(ODLFILES), "")
 	amxo-xml-to -x html -o output-dir=output/html -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
+	amxo-xml-to -x confluence -o output-dir=output/confluence -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
 
 test:
 	$(MAKE) -C test run
