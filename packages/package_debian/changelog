@@ -1,3 +1,9 @@
+tr181-dns (0.6.1) unstable; urgency=medium
+
+  * enable doc-check
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 12 Sep 2022 06:11:08 +0000
+
 tr181-dns (0.6.0) unstable; urgency=medium
 
   * Dynamic handling of network events (PPP)
