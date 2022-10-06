@@ -65,7 +65,7 @@
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
 
-    import-dbg = true;
+    import-dbg = false;
     odl = {
         dm-load = true,
         dm-save = true,
