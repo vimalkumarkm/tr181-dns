@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.3 - 2022-11-10(11:26:34 +0000)
+
+### Fixes
+
+- PPP DNS servers are not configured
+
 ## Release v0.6.2 - 2022-10-06(08:04:00 +0000)
 
 ### Other
