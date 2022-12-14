@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.5 - 2022-12-14(08:14:42 +0000)
+
+### Fixes
+
+- Use correct option tag when fetching IPv6 DNS server addresses
+
 ## Release v0.6.4 - 2022-12-09(09:21:04 +0000)
 
 ### Fixes
