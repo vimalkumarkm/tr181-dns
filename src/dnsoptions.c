@@ -74,6 +74,7 @@
 
 #define DNS_RA_RECURSIVE_DNS_SERVER_OPTION 25
 #define DNS_DHCP_DOMAIN_SERVER_OPTION 6
+#define DNS_DHCPv6_OPTION_DNS_SERVERS 23
 
 typedef struct {
     amxc_var_t dns_servers;
@@ -277,7 +278,7 @@ dns_option_t* dnsoption_open(amxd_object_t* forwarding_instance) {
             opt->query = open_query(intf, "req", DNS_DHCP_DOMAIN_SERVER_OPTION, opt);
             break;
         case DNS_DHCPv6:
-            opt->query = open_query(intf, "req6", DNS_DHCP_DOMAIN_SERVER_OPTION, opt);
+            opt->query = open_query(intf, "req6", DNS_DHCPv6_OPTION_DNS_SERVERS, opt);
             break;
         case DNS_RA:
             opt->query = open_query(intf, "ra", DNS_RA_RECURSIVE_DNS_SERVER_OPTION, opt);
