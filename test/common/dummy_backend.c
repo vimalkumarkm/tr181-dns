@@ -60,8 +60,22 @@
 **
 ****************************************************************************/
 #include <stdlib.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
+#include <string.h>
 
-#include "mock.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxo/amxo.h>
+#include <amxb/amxb_register.h>
+#include <amxb/amxb_be.h>
+#include <amxb/amxb_connect.h>
+
+#include "dummy_backend.h"
 
 typedef struct _dummy_ctx {
     int fd;
@@ -139,14 +153,22 @@ amxb_be_info_t amxb_dummy_be_info = {
     .funcs = &amxb_dummy_impl,
 };
 
-int test_register_dummy_be(void) {
-    return amxb_be_register(&amxb_dummy_impl);
-}
-
-int test_unregister_dummy_be(void) {
-    return amxb_be_unregister(&amxb_dummy_impl);
-}
-
-void connection_read(UNUSED int fd, UNUSED void* priv) {
+static void connection_read(UNUSED int fd, UNUSED void* priv) {
     // Do nothing
+}
+
+void dummy_backend_init(amxd_dm_t* dm, amxo_parser_t* parser) {
+    amxb_bus_ctx_t* bus_ctx = NULL;
+
+    amxb_be_register(&amxb_dummy_impl);
+
+    // Create dummy/fake bus connections
+    assert_int_equal(amxb_connect(&bus_ctx, "dummy:/tmp/dummy.sock"), 0);
+    assert_int_equal(amxo_connection_add(parser, amxb_get_fd(bus_ctx), connection_read, "dummy:/tmp/dummy.sock", AMXO_BUS, bus_ctx), 0);
+    // Register data model
+    assert_int_equal(amxb_register(bus_ctx, dm), 0);
+}
+
+void dummy_backend_clean(void) {
+    amxb_be_unregister(&amxb_dummy_impl);
 }

@@ -65,6 +65,7 @@
 
 #include "tr181-dns.h"
 #include "dm_client.h"
+#include "dhcpoption.h"
 
 #include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
@@ -73,20 +74,18 @@
 #define RESOLV_CONF "/etc/resolv.conf"
 #define TMP_RESOLV_CONF "/tmp/resolv.conf"
 
-static bool client_config_changed(amxc_var_t* args);
-static bool dummy_enable_changed(bool is_enabled);
 static amxd_object_t* server_template(void);
-static bool client_open_firewall(amxd_object_t* obj);
-static void client_close_firewall(amxd_object_t* obj);
-static void dummy_add_extra_info(amxd_object_t* obj, amxc_var_t* data);
+static bool client_enable(amxd_object_t* obj);
+static void client_disable(amxd_object_t* obj);
+static bool dummy_enable_changed(bool is_enabled);
 
 static dns_handlers_t client_handlers = {
-    .config_changed = client_config_changed,
+    .enable = client_enable,
+    .disable = client_disable,
     .enable_changed = dummy_enable_changed,
     .get_template = server_template,
-    .open_firewall = client_open_firewall,
-    .close_firewall = client_close_firewall,
-    .add_extra_info = dummy_add_extra_info,
+    .take_dnsserver_from_pool = take_dnsserver_from_client_pool,
+    .push_dnsserver_to_pool = push_dnsserver_to_client_pool,
 };
 
 static amxd_object_t* server_template(void) {
@@ -114,92 +113,83 @@ void client_start(void) {
     }
 }
 
-static void update_client_status(amxc_var_t* args, const char* status) {
+typedef struct {
+    FILE* file;
+    uint32_t count;
     amxd_trans_t trans;
-    amxd_status_t rv = amxd_status_unknown_error;
-    amxd_object_t* templ = server_template();
-    amxd_object_t* root = amxd_dm_get_root(get_dm());
-    amxc_string_t alias_str;
+} ccc_t;
 
-    amxc_string_init(&alias_str, 0);
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+static int client_config_status_disabled_cb(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
+    amxd_trans_t* trans = (amxd_trans_t*) priv;
 
-    amxc_var_for_each(var, GET_ARG(args, "servers")) {
-        amxd_object_t* obj = NULL;
-        const char* alias = GET_CHAR(var, "name");
-        const char* path = "";
-
-        amxc_string_setf(&alias_str, "DNS.Client.Server.%s.", alias);
-        path = amxc_string_get(&alias_str, 0);
-
-        rv = amxd_trans_select_pathf(&trans, "%s", path);
-        if(amxd_status_ok != rv) {
-            SAH_TRACEZ_WARNING(ME, "Failed to update %sStatus to %s", path, status);
-            continue;
-        }
-
-        amxd_trans_set_value(cstring_t, &trans, "Status", status);
-
-        obj = amxd_object_findf(root, "%s", path);
-        common_status_update(obj, status);
-    }
-
-    amxd_object_for_all(templ, "[Enable == false].", set_match_status_to_disabled, &trans);
-
-    rv = amxd_trans_apply(&trans, get_dm());
-    when_false_trace(amxd_status_ok == rv, exit, WARNING, "Failed to update status");
-
-exit:
-    amxd_trans_clean(&trans);
-    amxc_string_clean(&alias_str);
+    amxd_trans_select_object(trans, mobject);
+    amxd_trans_set_value(cstring_t, trans, "Status", "Disabled");
+    return 0;
 }
 
-static bool client_config_changed(amxc_var_t* args) {
-    FILE* resolv_conf = NULL;
-    int count = 0;
+static int client_config_cb(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
+    ccc_t* ctx = (ccc_t*) priv;
+    const char* nameserver = object_da_string(mobject, "DNSServer");
+
+    fprintf(ctx->file, "nameserver %s\n", nameserver);
+
+    amxd_trans_select_object(&ctx->trans, mobject);
+    amxd_trans_set_value(cstring_t, &ctx->trans, "Status", "Enabled");
+
+    ctx->count++;
+
+    return 0;
+}
+
+static bool client_config_changed(void) {
+    ccc_t ctx;
+    amxd_status_t trans_rv = amxd_status_unknown_error;
+    amxd_object_t* templ = server_template();
+    amxc_string_t expr;
     bool rv = false;
+
+    memset(&ctx, 0, sizeof(ccc_t));
+    amxd_trans_init(&ctx.trans);
+    amxd_trans_set_attr(&ctx.trans, amxd_tattr_change_ro, true);
 
     unlink(TMP_RESOLV_CONF);
 
-    resolv_conf = fopen(TMP_RESOLV_CONF, "w+");
-    when_null_trace(resolv_conf, exit, ERROR, "Failed to open file[%s]", TMP_RESOLV_CONF);
+    ctx.file = fopen(TMP_RESOLV_CONF, "w+");
+    when_null_trace(ctx.file, exit, ERROR, "Failed to open file[%s]", TMP_RESOLV_CONF);
 
-    amxc_var_for_each(var, GET_ARG(args, "servers")) {
-        const char* nameserver = GET_CHAR(var, "server");
-        if(string_empty(nameserver)) {
-            continue;
-        }
-        fprintf(resolv_conf, "nameserver %s\n", nameserver);
-        count++;
-    }
+    amxc_string_init(&expr, 0);
+    amxc_string_set(&expr, "[Enable==true && DNSServer!=''].");
+    amxd_object_for_all(templ, amxc_string_get(&expr, 0), client_config_cb, &ctx);
+    amxc_string_clean(&expr);
 
-    fflush(resolv_conf);
-    fclose(resolv_conf);
+    fflush(ctx.file);
+    fclose(ctx.file);
+    ctx.file = NULL;
 
-    when_false_trace(count > 0, exit, WARNING, "No nameservers written to file[%s]", RESOLV_CONF);
+    when_false_trace(ctx.count > 0, exit, WARNING, "No nameservers written to file[%s]", RESOLV_CONF);
 
     rename(TMP_RESOLV_CONF, RESOLV_CONF);
-    SAH_TRACEZ_INFO(ME, "Updated file[%s] with %d nameserver(s)", RESOLV_CONF, count);
+    SAH_TRACEZ_INFO(ME, "Updated file[%s] with %d nameserver(s)", RESOLV_CONF, ctx.count);
 
     rv = true;
 
 exit:
-    update_client_status(args, rv ? "Enabled" : "Error");
+    amxd_object_for_all(templ, "[Enable==false].", client_config_status_disabled_cb, &ctx.trans);
+    trans_rv = amxd_trans_apply(&ctx.trans, get_dm());
+    when_false_trace(trans_rv == amxd_status_ok, exit, WARNING, "Transaction failed: %d", trans_rv);
+    amxd_trans_clean(&ctx.trans);
     return rv;
 }
 
 static bool dummy_enable_changed(UNUSED bool is_enabled) {
-    SAH_TRACEZ_WARNING(ME, "DNS.Client's 'enable_changed' is not implemented!");
+    SAH_TRACEZ_ERROR(ME, "Not implemented");
     return true;
 }
 
-static bool client_open_firewall(UNUSED amxd_object_t* obj) {
-    return true;
+static bool client_enable(UNUSED amxd_object_t* obj) {
+    return client_config_changed();
 }
 
-static void client_close_firewall(UNUSED amxd_object_t* obj) {
-}
-
-static void dummy_add_extra_info(UNUSED amxd_object_t* obj, UNUSED amxc_var_t* data) {
+static void client_disable(UNUSED amxd_object_t* obj) {
+    client_config_changed();
 }

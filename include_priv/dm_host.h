@@ -59,24 +59,60 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#ifndef __DNSOPTIONS_H__
-#define __DNSOPTIONS_H__
+#ifndef __DM_HOST_H__
+#define __DM_HOST_H__
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-typedef struct dns_option dns_option_t;
+#include "tr181-dns.h"
 
-bool dnsoption_init(void);
-void dnsoption_cleanup(void);
-void dnsoption_update(dns_option_t* opt);
-const char* dnsoption_next(dns_option_t* opt);
-dns_option_t* dnsoption_open(amxd_object_t* forwarding_instance);
-void dnsoption_close(dns_option_t** opt);
+// Datamodel functions
+
+// Event handlers
+void _host_added(const char* const sig_name,
+                 const amxc_var_t* const data,
+                 void* const priv);
+
+void _host_removed(const char* const sig_name,
+                   const amxc_var_t* const data,
+                   void* const priv);
+
+void _host_name_changed(const char* const sig_name,
+                        const amxc_var_t* const data,
+                        void* const priv);
+
+void _host_interface_changed(const char* const sig_name,
+                             const amxc_var_t* const data,
+                             void* const priv);
+
+void _host_enable_changed(const char* const sig_name,
+                          const amxc_var_t* const data,
+                          void* const priv);
+
+void _host_address_added(const char* const sig_name,
+                         const amxc_var_t* const data,
+                         void* const priv);
+
+void _host_address_removed(const char* const sig_name,
+                           const amxc_var_t* const data,
+                           void* const priv);
+
+void _host_address_changed(const char* const sig_name,
+                           const amxc_var_t* const data,
+                           void* const priv);
+
+void _host_netdevname_changed(const char* const sig_name,
+                              const amxc_var_t* const data,
+                              void* const priv);
+// Action handlers
+
+// others
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __DNSOPTIONS_H__
+#endif // __DM_HOST_H__

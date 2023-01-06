@@ -59,18 +59,82 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdlib.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
+#include <string.h>
 
-#ifndef __TEST_START_STOP_H__
-#define __TEST_START_STOP_H__
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_path.h>
+#include <amxo/amxo.h>
+#include <amxb/amxb.h>
+#include <amxm/amxm.h>
 
-int test_setup(void** state);
-int test_teardown(void** state);
+#include "mock.h"
+#include "dummy_backend.h"
+#include "mock_dns.h"
 
-void test_can_start_plugin(void** state);
-void test_static_relay_with_status_enabled(void** state);
-void test_dhcpv4_relay_with_status_enabled(void** state);
-void test_ppp_relay_with_status_enabled(void** state);
-void test_relay_change_lan_interfaces(void** state);
-void test_can_stop_plugin(void** state);
+static amxd_dm_t* g_dm = NULL;
+static amxo_parser_t* g_parser = NULL;
 
-#endif // __TEST_START_STOP_H__
+void handle_events(void) {
+    while(amxp_signal_read() == 0) {
+    }
+}
+
+void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser) {
+    amxd_object_t* root = NULL;
+    int retval = 0;
+    const char* odl =
+        "%config {"
+        "    import-dbg=true;"
+        "    prefix_ = \"\";"
+        "    import-dirs = ["
+        "        \"" MOD_DIR "\""
+        "    ];"
+        "}"
+        "import \"mod-dns-methods.so\" as dns_methods;"
+        "%define {"
+        "    entry-point dns_methods.dns_methods_main;"
+        "}"
+        "%populate {"
+        "}";
+
+    assert_int_equal(amxd_dm_new(&g_dm), amxd_status_ok);
+    assert_int_equal(amxo_parser_new(&g_parser), 0);
+
+    root = amxd_dm_get_root(g_dm);
+    assert_non_null(root);
+
+    retval = amxo_parser_parse_string(g_parser, odl, root);
+    printf("PARSER MESSAGE = %s\n", amxc_string_get(&g_parser->msg, 0));
+    assert_int_equal(retval, 0);
+
+    mock_dns_init(g_dm, g_parser, root);
+
+    dummy_backend_init(g_dm, g_parser);
+
+    retval = amxo_parser_invoke_entry_points(g_parser, g_dm, AMXO_START); // for dns_methods_main
+    assert_int_equal(retval, 0);
+
+    handle_events();
+
+    *dm = g_dm;
+    *parser = g_parser;
+}
+
+void dns_unit_test_teardown(void) {
+    dummy_backend_clean();
+
+    amxo_resolver_import_close_all();
+
+    amxo_parser_delete(&g_parser);
+    amxd_dm_delete(&g_dm);
+}

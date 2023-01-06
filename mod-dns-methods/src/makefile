@@ -1,7 +1,7 @@
 include ../../makefile.inc
 
 # build destination directories
-OBJDIR = ../../output/$(MACHINE)
+OBJDIR ?= ../../output/$(MACHINE)
 
 # TARGETS
 MODULE = mod-dns-methods

@@ -67,7 +67,8 @@
 #include "dm_common.h"
 #include "dm_relay.h"
 #include "dm_client.h"
-#include "dnsoptions.h"
+#include "netdevname.h"
+#include "dhcpoption.h"
 
 #include <amxc/amxc_macros.h>
 #include <amxm/amxm.h>
@@ -101,6 +102,11 @@ amxc_var_t* get_config(void) {
         config = &(dns.parser->config);
     }
     return config;
+}
+
+const char* get_prefix(void) {
+    amxc_var_t* prefix = amxo_parser_get_config(get_parser(), "prefix_");
+    return GET_CHAR(prefix, NULL);
 }
 
 static bool load_module(const char* dir, const char* module, const char* controller) {
@@ -166,9 +172,11 @@ static bool load_modules(amxd_object_t* obj) {
     amxm_module_register(&mod, NULL, "core");
     amxm_module_add_function(mod, "reconfigure-result", update_forwarding_status);
     amxm_module_add_function(mod, "event-loop-add-fd", event_loop_add_fd);
+    amxm_module_add_function(mod, "event-loop-remove-fd", event_loop_remove_fd);
     amxm_module_add_function(mod, "server-failure", server_failure);
-    amxm_module_add_function(mod, "reconfigure", reconfigure);
     amxm_module_add_function(mod, "server-state-changed", update_forwarding_state);
+    amxm_module_add_function(mod, "add-server", core_add_server);
+    amxm_module_add_function(mod, "remove-server", core_remove_server);
 
     rv &= load_dns_module(obj);
     rv &= load_firewall_module(obj);
@@ -189,26 +197,22 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     if(!netmodel_initialize()) {
         SAH_TRACEZ_ERROR(ME, "Failed to initialize libnetmodel!");
+        goto exit;
     }
 
-    if(!core_init()) {
-        SAH_TRACEZ_ERROR(ME, "Failed to initialize core");
-    }
+    initialize_firewall();
+    initialize_netdevname();
+    initialize_dhcpoption();
 
-    if(!fwcontroller_init()) {
-        SAH_TRACEZ_ERROR(ME, "Failed to initialize fwcontroller");
-    }
-
-    dnsoption_init();
-
+exit:
     return 0;
 }
 
 static int cleanup(void) {
-    dnsoption_cleanup();
-    fwcontroller_clean();
+    clean_firewall();
+    clean_netdevname();
+    clean_dhcpoption();
     unload_modules();
-    core_cleanup();
     netmodel_cleanup();
 
     dns.dm = NULL;
@@ -238,6 +242,9 @@ void _app_start(UNUSED const char* const sig_name,
                 UNUSED void* const priv) {
     SAH_TRACEZ_INFO(ME, "app-start");
     load_modules(amxd_dm_findf(get_dm(), "DNS"));
+
+    lan_interface_start();
+    hosts_start();
     client_start();
     relay_start();
 }

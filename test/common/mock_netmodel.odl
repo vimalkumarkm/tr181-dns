@@ -6,6 +6,8 @@ object NetModel {
             %read-only string ResultString;
 
             variant getResult();
+
+            event "query";
         }
 
         uint32 openQuery(%in %mandatory string subscriber,
@@ -14,18 +16,24 @@ object NetModel {
 
         void closeQuery(%in %mandatory string subscriber,
                         %in %mandatory string class);
+
+        list resolvePath(%in %mandatory string path);
     }
 }
 
 %populate {
     object NetModel.Intf {
-        // Because DNS.Relay.Forwarding.dns-1.Interface is empty, libnetmodel uses 'lo' by default.
-        // (to support parameter Interface in tests, add resolvePath to dummy backend)
+        instance add("resolver") {
+        }
         instance add("lo") {
-            object Query {
-                instance add(1){
-                }
-            }
+        }
+        instance add("ip-wan") {
+        }
+        instance add("lan") {
+        }
+        instance add("guest") {
+        }
+        instance add("dslite") {
         }
     }
 }

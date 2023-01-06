@@ -34,7 +34,7 @@ else
 endif
 
 LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC
-LDFLAGS += -lamxb -lamxc -lamxd -lamxo -lamxp -lamxm -lsahtrace -lnetmodel
+LDFLAGS += -lamxb -lamxc -lamxd -lamxo -lamxp -lamxm -lsahtrace -lnetmodel -lipat
 
 # targets
 all: $(TARGET_SO) $(TARGET_A)

@@ -1,0 +1,80 @@
+object DNS {
+    object Client {
+        object Server[] {
+            bool Enable;
+            %unique %key string Alias;
+            string Interface;
+            string Type;
+            string DNSServer;
+        }   
+    }
+
+    object Relay {
+        object Forwarding[] {
+            bool Enable;
+            %unique %key string Alias;
+            string Interface;
+            string Type;
+            string DNSServer;
+        }   
+    }
+
+    object Host[] {
+        %unique %key string Alias;
+        bool Enable;
+        string Name;
+        string Origin;
+        string Interface;
+        object IPAddress[] {
+            string IPAddress;
+        }
+    }
+
+    string SetForwarding(%in string Alias, %in bool Enable, %in string DNSServer, %in string Interface, %in string Type, %in bool AddInstance);
+    void DeleteForwarding(%in %mandatory string Alias);
+
+    string SetServer(%in bool Enable, %in string Alias, %in string DNSServer, %in string Interface, %in string Type, %in bool AddInstance);
+    void DeleteServer(%in %mandatory string Alias);
+
+    string SetHost(%in string Alias, %in string Name, %in string Origin, %in bool Enable, %in string Interface, %in csv_string IPAddresses, %in bool Exclusive);
+    void RemoveHost(%in %mandatory string Alias);
+    void RemoveIPFromHost(%in %mandatory string Alias, %in csv_string IPAddresses);
+}
+
+%populate {
+    on event "dm:instance-added" call unit_test_server_added
+        filter 'path matches "DNS\.Client\.Server\.$"';
+
+    on event "dm:object-changed" call unit_test_server_changed
+        filter 'path matches "DNS\.Client\.Server\.[0-9]+\.$"';
+
+    on event "dm:instance-removed" call unit_test_server_removed
+        filter 'path matches "DNS\.Client\.Server\.$"';    
+
+    on event "dm:instance-added" call unit_test_forwarding_added
+        filter 'path matches "DNS\.Relay\.Forwarding\.$"';
+
+    on event "dm:object-changed" call unit_test_forwarding_changed
+        filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+\.$"';
+
+    on event "dm:instance-removed" call unit_test_forwarding_removed
+        filter 'path matches "DNS\.Relay\.Forwarding\.$"';
+
+    on event "dm:instance-added" call unit_test_host_added
+        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.$"';
+
+    on event "dm:instance-removed" call unit_test_host_removed
+        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.$"';
+
+    on event "dm:object-changed" call unit_test_host_changed
+        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.$"';
+
+    on event "dm:instance-added" call unit_test_host_address_added
+        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.IPAddress\.$"';
+
+    on event "dm:instance-removed" call unit_test_host_address_removed
+        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.IPAddress\.$"';
+
+    on event "dm:object-changed" call unit_test_host_address_changed
+        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.IPAddress\.[0-9]*\.$"';
+}

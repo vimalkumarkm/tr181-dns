@@ -1,7 +1,18 @@
 %populate {
     object DNS {
         object Relay {
-            parameter LANInterfaces = "Device.Logical.Interface.2.,Device.Logical.Interface.3.,Device.IP.Interface.5.";
+            object LANInterface {
+                instance add("lan") {
+                    parameter Interface = "Device.Logical.Interface.2.";
+                }
+                instance add("guest") {
+                    parameter Interface = "Device.Logical.Interface.3.";
+                }
+                instance add("lcm") {
+                    parameter Interface = "Device.IP.Interface.5.";
+                }
+            }
+
             object Forwarding {
                 instance add("dhcpv4-1") {
                     parameter Type = "DHCPv4";

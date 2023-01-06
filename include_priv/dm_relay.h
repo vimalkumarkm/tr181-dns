@@ -76,9 +76,25 @@ void _forwarding_added(const char* const sig_name,
                        const amxc_var_t* const data,
                        void* const priv);
 
-void _lan_interfaces_changed(const char* const sig_name,
-                             const amxc_var_t* const data,
-                             void* const priv);
+void _lan_interface_added(const char* const sig_name,
+                          const amxc_var_t* const data,
+                          void* const priv);
+
+void _lan_interface_changed(const char* const sig_name,
+                            const amxc_var_t* const data,
+                            void* const priv);
+
+void _lan_interface_removed(const char* const sig_name,
+                            const amxc_var_t* const data,
+                            void* const priv);
+
+void _lan_interface_netdevname_changed(const char* const sig_name,
+                                       const amxc_var_t* const data,
+                                       void* const priv);
+
+void _debug_changed(const char* const sig_name,
+                    const amxc_var_t* const data,
+                    void* const priv);
 
 // Action handlers
 

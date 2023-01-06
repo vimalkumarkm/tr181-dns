@@ -70,25 +70,40 @@ extern "C"
 
 int _dns_methods_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
-amxd_status_t _setForwarding(amxd_object_t* object,
+amxd_status_t _SetForwarding(amxd_object_t* object,
                              amxd_function_t* func,
                              amxc_var_t* args,
                              amxc_var_t* ret);
 
-amxd_status_t _deleteForwarding(amxd_object_t* object,
+amxd_status_t _DeleteForwarding(amxd_object_t* object,
                                 amxd_function_t* func,
                                 amxc_var_t* args,
                                 amxc_var_t* ret);
 
-amxd_status_t _setServer(amxd_object_t* object,
+amxd_status_t _SetServer(amxd_object_t* object,
                          amxd_function_t* func,
                          amxc_var_t* args,
                          amxc_var_t* ret);
 
-amxd_status_t _deleteServer(amxd_object_t* object,
+amxd_status_t _DeleteServer(amxd_object_t* object,
                             amxd_function_t* func,
                             amxc_var_t* args,
                             amxc_var_t* ret);
+
+amxd_status_t _SetHost(amxd_object_t* object,
+                       amxd_function_t* func,
+                       amxc_var_t* args,
+                       amxc_var_t* ret);
+
+amxd_status_t _RemoveHost(amxd_object_t* object,
+                          amxd_function_t* func,
+                          amxc_var_t* args,
+                          amxc_var_t* ret);
+
+amxd_status_t _RemoveIPFromHost(amxd_object_t* object,
+                                amxd_function_t* func,
+                                amxc_var_t* args,
+                                amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

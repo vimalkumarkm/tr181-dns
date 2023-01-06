@@ -59,22 +59,66 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
+#include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
 
-#include "test_start_stop.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+#include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_can_start_plugin),
-        cmocka_unit_test(test_static_relay_with_status_enabled),
-        cmocka_unit_test(test_dhcpv4_relay_with_status_enabled),
-        cmocka_unit_test(test_ppp_relay_with_status_enabled),
-        cmocka_unit_test(test_relay_change_lan_interfaces),
-        cmocka_unit_test(test_can_stop_plugin),
-    };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+#include "tr181-dns.h"
+#include "test_dns_relay_failover.h"
+#include "common_test_dns_relay.h"
+#include "mock.h"
+
+static amxd_dm_t* dm = NULL;
+static amxo_parser_t* parser = NULL;
+
+int test_setup(UNUSED void** state) {
+    const char* odl =
+        "%config {"
+        "    include-dirs = ["
+        "        \"../../odl/\""
+        "    ];"
+        "    modules = {"
+        "        dns-directory = \"../common/modules/\","
+        "        fw-directory = \"../common/modules/\","
+        "        failover-controller = \"mod-failover-dummy\""
+        "    };"
+        "}"
+        "include \"tr181-dns_definition.odl\";"
+        "%define {"
+        "}"
+        "%populate {"
+        "    object DNS {"
+        "        parameter SupportedDNSControllers = \"mod-dns-dummy\";"
+        "        parameter DNSController = \"mod-dns-dummy\";"
+        "    }"
+        "}";
+
+    dns_unit_test_setup(&dm, &parser, odl);
+
+    assert_int_equal(_tr181_dns_main(0, dm, parser), 0);
+
+    amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
+    handle_events();
+
+    return 0;
+}
+
+int test_teardown(UNUSED void** state) {
+    assert_int_equal(_tr181_dns_main(1, dm, parser), 0);
+
+    dns_unit_test_teardown();
+
+    return 0;
 }

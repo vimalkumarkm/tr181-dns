@@ -63,26 +63,66 @@
 #ifndef __COMMON_MOCK_H__
 #define __COMMON_MOCK_H__
 
-#include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
-#include <amxo/amxo.h>
-#include <amxb/amxb_register.h>
-#include <amxb/amxb_be.h>
-#include <amxb/amxb_connect.h>
+typedef struct {
+    const char* id;
+    const char* interface;
+    const char* protocol;
+    bool enable;
+    uint32_t ipversion;
+    uint32_t destination_port;
+} nss_t;
 
-// dummy backend functions
-int test_register_dummy_be(void);
-int test_unregister_dummy_be(void);
-void connection_read(UNUSED int fd, UNUSED void* priv);
+typedef struct {
+    bool enable;
+    const char* interface;
+    const char* name;
+    const char* server;
+} nas_t;
 
-void test_init_dummy_dm(amxd_dm_t* dm, amxo_parser_t* parser);
-void test_clean_dummy_dm(amxd_dm_t* dm, amxo_parser_t* parser);
+typedef struct {
+    const char* name;
+    const char* interface;
+    const char* ipv4_addresses;
+    const char* ipv6_addresses;
+} nah_t;
 
+typedef struct {
+    const char* name;
+    const char* interface;
+} nrh_t;
+
+void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl);
+void dns_unit_test_teardown(void);
 void handle_events(void);
-void wait_until_status_equals(amxd_object_t* obj, const char* status, int s);
-void wait_until_status_equals_but_expect_timeout(amxd_object_t* obj, const char* status, int seconds);
-bool status_equals_r(amxd_object_t* obj, const char* status);
+amxd_dm_t* unit_tests_dm(void);
+
+void change_netdevname(const char* tr181_interface, const char* netdevname);
+void change_dhcp_option(const char* tr181_interface, const char* dnsservers);
+void change_dnsservers(const char* tr181_interface, const char* dnsservers);
+
+int service_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
+int server_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
+int interface_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
+int host_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
+int enable_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
+
+int unit_tests_set_service(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_delete_service(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_add_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_remove_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_set_interface(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_remove_interface(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_add_host(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_remove_host(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_remove_host_address(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_enable_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+
+amxc_var_t* new_set_service(nss_t* ctx);
+amxc_var_t* new_delete_service(const char* id);
+amxc_var_t* new_add_server(nas_t* ctx);
+amxc_var_t* new_remove_server(const char* name);
+amxc_var_t* new_set_interface(const char* interface);
+amxc_var_t* new_add_host(nah_t* ctx);
+amxc_var_t* new_remove_host(nrh_t* ctx);
 
 #endif // __COMMON_MOCK_H__

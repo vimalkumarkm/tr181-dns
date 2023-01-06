@@ -88,9 +88,6 @@
     on event regexp("dm:object-changed") call dnsserver_changed
         filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && contains("parameters.DNSServer")';
 
-    on event regexp("dm:object-changed") call type_changed
-        filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && contains("parameters.Type")';
-
     on event regexp("dm:object-changed") call enable_changed
         filter 'path matches "DNS\.Client\.$" && contains("parameters.Enable")';
 }

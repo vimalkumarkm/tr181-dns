@@ -78,6 +78,11 @@ extern "C" {
 
 #define string_empty(X) ((X == NULL) || (*X == '\0'))
 
+#define FREE(X) do { \
+        free(X); \
+        X = NULL; \
+} while(0);
+
 typedef enum {
     DNS_TYPE_ERROR = 0,
     DNS_STATIC,
@@ -88,18 +93,19 @@ typedef enum {
 } dns_type_t;
 
 typedef struct {
-    bool (* config_changed)(amxc_var_t* args);
+    bool (* enable)(amxd_object_t* obj);
+    void (* disable)(amxd_object_t* obj);
     bool (* enable_changed)(bool is_enabled);
     amxd_object_t* (*get_template)(void);
-    bool (* open_firewall)(amxd_object_t* obj);
-    void (* close_firewall)(amxd_object_t* obj);
-    void (* add_extra_info)(amxd_object_t* obj, amxc_var_t* data);
+    char* (*take_dnsserver_from_pool)(const char* tr181_interface, const char* type);
+    void (* push_dnsserver_to_pool)(const char* tr181_interface, const char* type, const char* dnsserver);
 } dns_handlers_t;
 
 int _tr181_dns_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 amxd_dm_t* get_dm(void);
 amxo_parser_t* get_parser(void);
 amxc_var_t* get_config(void);
+const char* get_prefix(void);
 bool supports_failover(void);
 
 // module 'core' handlers
@@ -111,37 +117,39 @@ int event_loop_add_fd(const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret);
 
+int event_loop_remove_fd(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+
 int server_failure(const char* function_name,
                    amxc_var_t* args,
                    amxc_var_t* ret);
-
-int reconfigure(const char* function_name,
-                amxc_var_t* args,
-                amxc_var_t* ret);
 
 int update_forwarding_state(const char* function_name,
                             amxc_var_t* args,
                             amxc_var_t* ret);
 
+int core_add_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int core_remove_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+
 // module 'dns' handlers
-bool configuration_changed(amxc_var_t* args);
 bool enable_changed(bool is_enabled);
+int add_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover);
+int remove_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover);
+int add_host(amxc_var_t* args, amxc_var_t* ret);
+int remove_host(amxc_var_t* args, amxc_var_t* ret);
+int remove_host_address(amxc_var_t* args, amxc_var_t* ret);
+int set_debug(bool debug);
+void add_lan_interface(const char* interface);
+void remove_lan_interface(const char* interface);
 
 // module 'fw' handlers
 bool open_firewall(const char* interface);
 bool close_firewall(const char* interface);
-bool fwcontroller_init(void);
-void fwcontroller_clean(void);
-
-// module 'core'
-bool core_init(void);
-void core_cleanup(void);
+void clean_firewall(void);
+void initialize_firewall(void);
 
 // common api
 bool common_new(amxd_object_t* obj, dns_handlers_t* handlers);
 void common_status_update(amxd_object_t* obj, const char* status);
-void common_add_firewall_interfaces(amxd_object_t* obj, amxc_llist_t* interfaces);
-void common_remove_firewall_interfaces(amxd_object_t* obj, amxc_llist_t* interfaces);
 
 // helpers
 const char* object_da_string(amxd_object_t* obj, const char* name);
@@ -150,6 +158,8 @@ int set_match_status_to_disabled(amxd_object_t* object, amxd_object_t* mobject, 
 int set_match_status_to_error(amxd_object_t* object, amxd_object_t* mobject, void* priv);
 bool set_dnsserver(const char* path, const char* server);
 dns_type_t to_type(const char* type);
+void lan_interface_start(void);
+void hosts_start(void);
 
 #ifdef __cplusplus
 }

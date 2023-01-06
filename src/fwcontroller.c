@@ -78,7 +78,7 @@ typedef struct {
     char* id;
 } service_t;
 
-static amxc_htable_t* services = NULL;
+static amxc_htable_t services;
 
 static const char* skip_prefix(const char* path) {
     const char* prefix = "Device.";
@@ -143,10 +143,10 @@ bool open_firewall(const char* interface) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
 
-    it = amxc_htable_get(services, interface);
+    it = amxc_htable_get(&services, interface);
     if(it != NULL) {
         service = amxc_container_of(it, service_t, it);
-        SAH_TRACEZ_WARNING(ME, "Firewall[%s] service[%s] already exists", interface, service->id);
+        SAH_TRACEZ_INFO(ME, "Firewall[%s] service[%s] already exists", interface, service->id);
         rv = 0;
         goto exit;
     }
@@ -179,7 +179,7 @@ bool open_firewall(const char* interface) {
     SAH_TRACEZ_NOTICE(ME, "Firewall[%s] service[%s] added", interface, service->id);
 
     amxc_htable_it_init(&service->it);
-    amxc_htable_insert(services, interface, &service->it);
+    amxc_htable_insert(&services, interface, &service->it);
 
 exit:
     if(rv != 0) {
@@ -233,9 +233,7 @@ bool close_firewall(const char* interface) {
     service_t* service = NULL;
     int rv = -1;
 
-    when_null(services, exit);
-
-    it = amxc_htable_get(services, interface);
+    it = amxc_htable_get(&services, interface);
     when_null(it, exit);
 
     service = amxc_container_of(it, service_t, it);
@@ -246,15 +244,15 @@ exit:
     return rv == 0;
 }
 
-bool fwcontroller_init(void) {
-    return 0 == amxc_htable_new(&services, 5);
-}
-
 static void service_delete(UNUSED const char* key, amxc_htable_it_t* it) {
     service_t* service = amxc_container_of(it, service_t, it);
     _close_firewall(&service);
 }
 
-void fwcontroller_clean(void) {
-    amxc_htable_delete(&services, service_delete);
+void clean_firewall(void) {
+    amxc_htable_clean(&services, service_delete);
+}
+
+void initialize_firewall(void) {
+    amxc_htable_init(&services, 5);
 }

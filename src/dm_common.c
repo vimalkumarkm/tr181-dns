@@ -66,7 +66,8 @@
 #include "tr181-dns.h"
 #include "dm_common.h"
 #include "dm_relay.h"
-#include "dnsoptions.h"
+#include "dhcpoption.h"
+#include "netdevname.h"
 
 #include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
@@ -75,216 +76,26 @@
 
 typedef enum {
     DNS_INIT = 0,
-    DNS_OPTION_QUERY,
-    DNS_NETDEVNAME_QUERY,
-    DNS_OPEN_FIREWALL,
+    DNS_DISABLED,
     DNS_ENABLED,
     DNS_ENABLED_ERROR,
-    DNS_DISABLED,
     DNS_ERROR,
 } dns_states_t;
 
 typedef struct {
     char* name;
+    char* old_tr181_interface;
     dns_states_t state;
     dns_type_t type;
-    dns_option_t* dnsopt;
-    amxc_string_t netdevname;
     dns_handlers_t* cb;
     amxd_object_t* obj;
-    netmodel_query_t* netdevname_query;
 } common_t;
-
-static void next_state_handler(common_t* c);
-
-static void _common_netmodel_cleanup(common_t* c) {
-    if(c->netdevname_query != NULL) {
-        netmodel_closeQuery(c->netdevname_query);
-        c->netdevname_query = NULL;
-    }
-}
-
-static const char* to_state(dns_states_t s) {
-    const char* state = "Unknown";
-
-    switch(s) {
-    case DNS_INIT:
-        state = "dns_init";
-        break;
-    case DNS_NETDEVNAME_QUERY:
-        state = "wait_for_netdevname";
-        break;
-    case DNS_OPTION_QUERY:
-        state = "wait_for_dns_server";
-        break;
-    case DNS_OPEN_FIREWALL:
-        state = "open_firewall";
-        break;
-    case DNS_ENABLED:
-        state = "enabled";
-        break;
-    case DNS_DISABLED:
-        state = "disabled";
-        break;
-    case DNS_ERROR:
-        state = "error";
-        break;
-    case DNS_ENABLED_ERROR:
-        state = "error_after_enabled";
-        break;
-    }
-    return state;
-}
-
-static void next_state(common_t* c) {
-    when_true(c->state == DNS_ERROR, exit);
-
-    c->state++;
-    next_state_handler(c);
-
-exit:
-    return;
-}
 
 void common_status_update(amxd_object_t* obj, const char* status) {
     if(strcmp(status, "Error") == 0) { // feedback from dns controller
         common_t* c = (common_t*) obj->priv;
         c->state = DNS_ENABLED_ERROR;
     }
-}
-
-static int _common_add_firewall_interfaces(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
-    amxc_llist_t* interfaces = (amxc_llist_t*) priv;
-    common_t* c = (common_t*) mobject;
-
-    when_null(c, exit);
-
-    if((c->state == DNS_ENABLED) || (c->state == DNS_ENABLED_ERROR)) {
-        amxc_llist_for_each(lit, interfaces) {
-            const char* interface = amxc_string_get(amxc_container_of(lit, amxc_string_t, it), 0);
-            open_firewall(interface);
-        }
-    }
-exit:
-    return 0;
-}
-
-static int _common_remove_firewall_interfaces(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
-    amxc_llist_t* interfaces = (amxc_llist_t*) priv;
-    common_t* c = (common_t*) mobject->priv;
-
-    when_null(c, exit);
-
-    if((c->state == DNS_ENABLED) || (c->state == DNS_ENABLED_ERROR)) {
-        amxc_llist_for_each(lit, interfaces) {
-            const char* interface = amxc_string_get(amxc_container_of(lit, amxc_string_t, it), 0);
-            close_firewall(interface);
-        }
-    }
-exit:
-    return 0;
-}
-
-void common_add_firewall_interfaces(amxd_object_t* obj, amxc_llist_t* interfaces) {
-    when_true(amxc_llist_is_empty(interfaces), exit);
-
-    amxd_object_for_all(obj, "[Alias != ''].", _common_add_firewall_interfaces, interfaces);
-
-exit:
-    return;
-}
-
-void common_remove_firewall_interfaces(amxd_object_t* obj, amxc_llist_t* interfaces) {
-    when_true(amxc_llist_is_empty(interfaces), exit);
-
-    amxd_object_for_all(obj, "[Alias != ''].", _common_remove_firewall_interfaces, interfaces);
-
-exit:
-    return;
-}
-
-static int add_matches(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
-    amxc_var_t var;
-    amxc_var_t* subvar = NULL;
-    amxc_var_t* htable = (amxc_var_t*) priv;
-    common_t* c = mobject->priv;
-    const char* interface = object_da_string(mobject, "Interface");
-    const char* server = object_da_string(mobject, "DNSServer");
-    const char* netdevname = "";
-    bool interface_is_required = !string_empty(interface);
-    bool enable = amxd_object_get_value(bool, mobject, "Enable", NULL);
-
-    amxc_var_init(&var);
-    amxc_var_set_type(&var, AMXC_VAR_ID_HTABLE);
-
-    when_null_trace(c, exit, INFO, "Object[%s] excluded because no private data", amxd_object_get_name(mobject, AMXD_OBJECT_NAMED));
-    when_false_trace(c->state == DNS_ENABLED, exit, INFO, "Object[%s] excluded because not yet enabled (state=%s)", c->name, to_state(c->state));
-
-    if(interface_is_required) {
-        netdevname = amxc_string_get(&c->netdevname, 0);
-
-        if(string_empty(netdevname)) {
-            SAH_TRACEZ_INFO(ME, "Object[%s] excluded because netdevname is empty", c->name);
-            goto exit;
-        }
-    }
-
-    amxc_var_add_key(cstring_t, &var, "name", amxd_object_get_name(mobject, AMXD_OBJECT_NAMED));
-    amxc_var_add_key(cstring_t, &var, "server", server);
-    amxc_var_add_key(cstring_t, &var, "interface", netdevname);
-    amxc_var_add_key(bool, &var, "enable", enable);
-    c->cb->add_extra_info(mobject, &var);
-
-    subvar = amxc_var_add_new_key(htable, server);
-    amxc_var_move(subvar, &var);
-
-    SAH_TRACEZ_INFO(ME, "Configuration added server[%s] intf[%s]", server, netdevname);
-
-exit:
-    amxc_var_clean(&var);
-    return 0;
-}
-
-static void push_new_config(dns_handlers_t* cb) {
-    amxd_object_t* templ = NULL;
-    amxd_object_t* parent = NULL;
-    amxc_var_t args;
-    amxc_var_t* subvar = NULL;
-    const char* search_path = "[Enable == true && DNSServer != ''].";
-    bool rv = false;
-
-    amxc_var_init(&args);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-
-    templ = cb->get_template();
-    parent = amxd_object_get_parent(templ);
-
-    amxc_var_add_key(bool, &args, "debug", amxd_object_get_value(bool, parent, "Debug", NULL));
-
-    subvar = amxc_var_add_new_key(&args, "servers");
-    amxc_var_set_type(subvar, AMXC_VAR_ID_HTABLE);
-
-    amxd_object_for_all(templ, search_path, add_matches, subvar);
-
-    if(amxc_var_get_first(subvar) == NULL) {
-        SAH_TRACEZ_WARNING(ME, "Reconfigure empty list");
-    }
-
-    rv = cb->config_changed(&args); // an empty list is also a valid reason to reconfigure
-    if(!rv) {
-        amxd_trans_t trans;
-
-        SAH_TRACEZ_WARNING(ME, "Failed to push the latest configuration changes");
-
-        amxd_trans_init(&trans);
-        amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-        amxd_object_for_all(templ, search_path, set_match_status_to_error, &trans);
-        amxd_trans_apply(&trans, get_dm());
-        amxd_trans_clean(&trans);
-    }
-
-    amxc_var_clean(&args);
-    return;
 }
 
 static void common_disable(common_t* c) {
@@ -295,21 +106,26 @@ static void common_disable(common_t* c) {
     SAH_TRACEZ_INFO(ME, "Object[%s] is about to be disabled", c->name);
 
     if(c->type != DNS_STATIC) {
-        set_dnsserver(c->name, "");
-    }
-    amxc_string_set(&c->netdevname, "");
+        const char* dnsserver = object_da_string(c->obj, "DNSServer");
+        const char* type = object_da_string(c->obj, "Type");
 
-    _common_netmodel_cleanup(c);
-    dnsoption_close(&c->dnsopt);
+        if(!string_empty(dnsserver)) {
+            c->cb->push_dnsserver_to_pool(c->old_tr181_interface, type, dnsserver);
+            set_dnsserver(c->name, "");
+        }
+        close_query_dnsservers(c->old_tr181_interface, type);
+    }
+
+    close_query_netdevname(c->old_tr181_interface);
 
     c->state = DNS_DISABLED;
 
     if(was_enabled) {
-        c->cb->close_firewall(c->obj);
-        push_new_config(c->cb);
+        c->cb->disable(c->obj);
     }
 
     set_status(c->obj, "Disabled");
+    FREE(c->old_tr181_interface);
 exit:
     return;
 }
@@ -318,6 +134,9 @@ static void common_enable(common_t* c) {
     bool is_enabled = amxd_object_get_value(bool, c->obj, "Enable", NULL);
     const char* type = object_da_string(c->obj, "Type");
 
+    FREE(c->old_tr181_interface);
+    c->old_tr181_interface = amxd_object_get_value(cstring_t, c->obj, "Interface", NULL); // must be a copy, can't use memory of data model, otherwise we close the wrong queries in common_disable
+
     when_false(is_enabled, exit);
 
     SAH_TRACEZ_INFO(ME, "Object[%s] is about to be enabled", c->name);
@@ -325,12 +144,25 @@ static void common_enable(common_t* c) {
     c->type = to_type(type);
     when_false_trace(c->type != DNS_TYPE_ERROR, exit, ERROR, "Object[%s] failed to set type[%s]", c->name, type);
 
-    if(c->type != DNS_STATIC) {
-        set_dnsserver(c->name, ""); // otherwise the query callbacks can ignore a value because DNSServer is persistent
+    when_str_empty_trace(c->old_tr181_interface, exit, INFO, "Object[%s] is waiting for Interface to be enabled", c->name);
+
+    if(c->type == DNS_STATIC) {
+        const char* server = object_da_string(c->obj, "DNSServer");
+        when_str_empty_trace(server, exit, INFO, "Object[%s] is waiting for DNSServer to be enabled", c->name);
     }
 
-    c->state = DNS_INIT;
-    next_state(c);
+    query_netdevname(c->old_tr181_interface, NULL);
+
+    if(c->type != DNS_STATIC) {
+        char* dnsserver = NULL;
+        query_dnsservers(c->old_tr181_interface, type);
+        dnsserver = c->cb->take_dnsserver_from_pool(c->old_tr181_interface, type);
+        set_dnsserver(c->name, dnsserver == NULL ? "" : dnsserver);
+        free(dnsserver);
+    }
+
+    c->cb->enable(c->obj);
+    c->state = DNS_ENABLED;
 
 exit:
     return;
@@ -341,76 +173,82 @@ static void common_restart(common_t* c) {
     common_enable(c);
 }
 
-static void netdevname_cb(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
-    common_t* c = (common_t*) priv;
-    const char* netdevname_to = GET_CHAR(result, NULL);
-    const char* netdevname_from = amxc_string_get(&c->netdevname, 0);
+static int common_dnsservers_cb(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
+    common_t* c = (common_t*) mobject->priv;
+    const amxc_var_t* const data = (const amxc_var_t* const) priv;
+    const char* tr181_interface = GET_CHAR(data, "tr181_interface");
+    const char* type = GET_CHAR(data, "type");
+    const char* from = object_da_string(mobject, "DNSServer");
+    const char* to = NULL;
+    char* dnsserver = NULL;
 
-    SAH_TRACEZ_INFO(ME, "Object[%s] NetDevName update: '%s' -> '%s'", c->name, netdevname_from, netdevname_to);
+    when_null(c, exit);
 
-    if((!string_empty(netdevname_from) && !string_empty(netdevname_to) && (strcmp(netdevname_from, netdevname_to) == 0)) ||
-       (string_empty(netdevname_from) && string_empty(netdevname_to))) {
-        return; // nothing changed
+    when_false(c->state >= DNS_ENABLED, exit); // still in common_enable()
+
+    dnsserver = c->cb->take_dnsserver_from_pool(tr181_interface, type);
+    to = (dnsserver == NULL) ? "" : dnsserver;
+
+    when_false_trace(strcmp(to, from) != 0, exit, INFO, "Nothing changed");
+
+    if(!string_empty(from)) {
+        c->cb->disable(c->obj);
     }
 
-    amxc_string_set(&c->netdevname, netdevname_to);
+    set_dnsserver(c->name, to);
 
-    if(c->state > DNS_NETDEVNAME_QUERY) {
-        push_new_config(c->cb);
-    } else {
-        next_state(c);
+    if(!string_empty(to)) {
+        c->cb->enable(c->obj);
     }
-}
-
-static bool open_netdev_query(common_t* c) {
-    bool rv = false;
-    const char* interface = object_da_string(c->obj, "Interface");
-
-    c->netdevname_query = netmodel_openQuery_getFirstParameter(interface, "DNS", "NetDevName", "netdev-up", netmodel_traverse_down, netdevname_cb, c);
-    when_null_trace(c->netdevname_query, exit, WARNING, "Object[%s] failed to open NetDevName query", c->name);
-
-    rv = true;
-exit:
-    return rv;
-}
-
-static bool open_option_query(common_t* c) {
-    bool rv = false;
-
-    switch(c->type) {
-    case DNS_STATIC:
-        break;
-    case DNS_DHCPv4:
-    // fall through
-    case DNS_DHCPv6:
-    // fall through
-    case DNS_IPCP:
-    // fall through
-    case DNS_RA: {
-        amxd_trans_t trans;
-
-        c->dnsopt = dnsoption_open(c->obj);
-        when_null_trace(c->dnsopt, exit, ERROR, "Object[%s] failed to handle type[%d]", c->name, c->type);
-
-        amxd_trans_init(&trans);
-        amxd_trans_select_object(&trans, c->obj);
-        amxd_trans_set_value(cstring_t, &trans, "DNSServer", dnsoption_next(c->dnsopt));
-        if(amxd_trans_apply(&trans, get_dm()) != amxd_status_ok) {
-            SAH_TRACEZ_WARNING(ME, "Object[%s] transaction failed", c->name);
-        }
-        amxd_trans_clean(&trans);
-    }
-    break;
-    default:
-        SAH_TRACEZ_WARNING(ME, "Object[%s] type[%d] is not supported!", c->name, c->type);
-        goto exit;
-    }
-
-    next_state(c);
-    rv = true;
 
 exit:
-    return rv;
+    free(dnsserver);
+    return 0;
+}
+
+void _common_dnsservers_changed(UNUSED const char* const sig_name,
+                                const amxc_var_t* const data,
+                                UNUSED void* const priv) {
+    amxc_string_t expr;
+    const char* tr181_interface = GET_CHAR(data, "tr181_interface");
+    const char* type = GET_CHAR(data, "type");
+
+    amxc_string_init(&expr, 0);
+    amxc_string_setf(&expr, "[Enable==true && Interface=='%s' && Type=='%s'].", tr181_interface, type);
+    amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding."), amxc_string_get(&expr, 0), common_dnsservers_cb, (void*) data);
+    amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.Client.Server."), amxc_string_get(&expr, 0), common_dnsservers_cb, (void*) data);
+    amxc_string_clean(&expr);
+}
+
+static int common_netdevname_cb(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
+    common_t* c = (common_t*) mobject->priv;
+    const amxc_var_t* const data = (const amxc_var_t* const) priv;
+
+    when_null(c, exit);
+    when_false(c->state >= DNS_ENABLED, exit); // still in common_enable()
+
+    if(!string_empty(GET_CHAR(data, "from"))) {
+        c->cb->disable(c->obj);
+    }
+    if(!string_empty(GET_CHAR(data, "to"))) {
+        c->cb->enable(c->obj);
+    }
+
+exit:
+    return 0;
+}
+
+void _common_netdevname_changed(UNUSED const char* const sig_name,
+                                const amxc_var_t* const data,
+                                UNUSED void* const priv) {
+    amxc_string_t expr;
+    const char* tr181_interface = GET_CHAR(data, "tr181_interface");
+
+    amxc_string_init(&expr, 0);
+    amxc_string_setf(&expr, "[Enable==true && Interface=='%s'].", tr181_interface);
+    amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding."), amxc_string_get(&expr, 0), common_netdevname_cb, (void*) data);
+    amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.Client.Server."), amxc_string_get(&expr, 0), common_netdevname_cb, (void*) data);
+    amxc_string_clean(&expr);
 }
 
 bool common_new(amxd_object_t* obj, dns_handlers_t* handlers) {
@@ -422,8 +260,6 @@ bool common_new(amxd_object_t* obj, dns_handlers_t* handlers) {
     c->obj = obj;
     c->cb = handlers;
     c->name = amxd_object_get_path(obj, AMXD_OBJECT_NAMED);
-    amxc_string_init(&c->netdevname, 0);
-
     obj->priv = c;
 
     common_enable(c);
@@ -437,8 +273,6 @@ static void common_destroy(common_t** c) {
     when_null(*c, exit);
 
     common_disable(*c);
-
-    amxc_string_clean(&(*c)->netdevname);
 
     free((*c)->name);
     free(*c);
@@ -473,39 +307,6 @@ amxd_status_t _common_cleanup(amxd_object_t* obj,
     status = amxd_status_ok;
 exit:
     return status;
-}
-
-void dnsoption_update(dns_option_t* opt) {
-    amxd_trans_t trans;
-    dns_handlers_t* remember_to_update_config = NULL;
-
-    amxd_trans_init(&trans);
-
-    amxd_object_for_each(instance, it, forwarding_template()) {
-        amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
-        common_t* c = obj->priv;
-
-        if((c == NULL) ||
-           (c->dnsopt != opt)) {
-            continue;
-        }
-
-        amxd_trans_select_object(&trans, c->obj);
-        amxd_trans_set_value(cstring_t, &trans, "DNSServer", dnsoption_next(opt));
-
-        if((remember_to_update_config == NULL) &&
-           (c->state == DNS_ENABLED)) {
-            remember_to_update_config = c->cb;
-        }
-    }
-
-    when_false_trace(amxd_trans_apply(&trans, get_dm()) == amxd_status_ok, exit, WARNING, "Transaction failed");
-
-    if(remember_to_update_config != NULL) {
-        push_new_config(remember_to_update_config);
-    }
-exit:
-    amxd_trans_clean(&trans);
 }
 
 void _interface_changed(UNUSED const char* const sig_name,
@@ -576,61 +377,10 @@ exit:
     return;
 }
 
-void _type_changed(UNUSED const char* const sig_name,
-                   const amxc_var_t* const data,
-                   UNUSED void* const priv) {
-    amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
-    common_t* c = (common_t*) obj->priv;
-
-    when_null_trace(c, exit, ERROR, "Object[%s] should have private data", amxd_object_get_name(obj, AMXD_OBJECT_NAMED));
-
-    common_restart(c);
-
-exit:
-    return;
-}
-
-static void next_state_handler(common_t* c) {
-    bool ret = false;
-
-    SAH_TRACEZ_NOTICE(ME, "Object[%s] is in state[%s(%d)]", c->name, to_state(c->state), c->state);
-
-    switch(c->state) {
-    case DNS_NETDEVNAME_QUERY:
-        ret = open_netdev_query(c);
-        break;
-    case DNS_OPTION_QUERY:
-        ret = open_option_query(c);
-        break;
-    case DNS_OPEN_FIREWALL:
-        ret = c->cb->open_firewall(c->obj);
-        if(ret) {
-            next_state(c);
-        }
-        break;
-    case DNS_ENABLED:
-        push_new_config(c->cb);
-        ret = true;
-        break;
-    default:
-        SAH_TRACEZ_ERROR(ME, "Unknown state %d to execute", c->state);
-        break;
-    }
-
-    if(!ret) {
-        c->state = DNS_ERROR;
-        set_status(c->obj, "Error");
-    }
-}
-
 // Debugging - print events - activate in odl
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
                   UNUSED void* const priv) {
-    printf("event received - %s\n", sig_name);
-    if(data != NULL) {
-        printf("Event data = \n");
-        fflush(stdout);
-        amxc_var_dump(data, STDOUT_FILENO);
-    }
+    SAH_TRACEZ_WARNING(ME, "event received - %s", sig_name);
+    amxc_var_log(data);
 }

@@ -1,146 +1,66 @@
+[[_TOC_]]
+
 # tr181-dns
 
-To see the many private parameters with ubus-cli do:
-```
-ubus-cli
-> private = true
-```
+The DNS manager with tr181 data model. Supports different DNS resolvers with the Ambiorix libamxm library.
 
 ## configuration
 
+>>>
+Most of these configuration will require a restart of the plugin to be applied. Keep in mind the reboot persistency file located at `/etc/config/tr181-dns/odl/tr181-dns.odl`.
+>>>
+
+### Prefix for non standardized tr181 data model objects/parameters
+Public non standardized objects and parameters must have a vondor prefix. This prefix is configurable in ODL:
+```
+%config {
+    prefix_ = "X_PRPL-COM_";
+}
+```
+
+All other non standardized objects and parameters will have ODL attribute `%protected`. They will be hidden and can be viewed with ubus-cli like this:
+```
+ubus-cli
+> protected
+> DNS.?
+```
+
 ### DNS Controller
 
-By default mod-dns-uci is used. This means tr181-dns will use OpenWRT's UCI to configure Dnsmasq as DNS daemon.
-
-#### Dnsmasq
-
-This is the default, no configuration needed. Module mod-dns-uci does not support failover!
-
-#### Other
-
-To use another DNS controller, modify the definition ODL files to have this:
-
+By default `mod-dns-uci` is used. [README](mod-dns-uci/README.md)<br>
+<br>
+The DNS controller is configurable in ODL:
 ```
 DNS.SupportedDNSControllers = "mod-dns-uci,<name of other module>";
 DNS.DNSController = "<name of other module>";
 ```
 
-Stop tr181-dns, remove the persistent ODL file, start tr181-dns.
-
 ### Failover Controller
 
-A failover controller is optional. The DNS controller needs to be able to detect server failures and report them with the core's "server_failure()". With this information the module can call the core's "reconfigure()" to use other DNS servers for a while.
-
-To support failover, modify the definition ODL files to have this:
+A failover controller is optional. The DNS controller needs to be able to detect and report server failures. The failover controller can be configured in ODL:
 
 ```
 %config {
     modules.failover-controller = "mod-dns-failover";
 }
-
-# optional parameter Tag can give the failover algorithm extra information about the instance
-DNS.Relay.Forwarding.{i}.Tag = "";
 ```
 
-Parameter DNS.Relay.Forwarding.{i}.State is added for failover to report what it is doing with the instances. E.g. Used, Error, Standby.
+Parameter `DNS.Relay.Forwarding.i.Tag` can give the failover algorithm extra information about the server.<br>
+<br>
+Parameter `DNS.Relay.Forwarding.i.State` can be used by the failover algorithm to report what it is doing with the server. E.g. Used, Error, Standby.
 
-## module contracts
+### Firewall controller
 
-### DNSController
+The plugin uses `mod-fw-amx` to open and close DNS ports.
+
+## compile + (unit)tests + install 
 ```
-# the core calls this method when the server configuration has changed
-- reconfigure()
-  - [in] args as htable
-    - key 'debug' as bool
-    - key 'servers' as htable
-      - key '<server N>' as htable
-          - name
-          - server
-          - interface
-          - enable
-          - <extra optional instance info>
-  - [out] ret
+# compile
+make
 
-# the core calls this method when the 'DNS.Relay.Enable' changes
-- enable-changed()
-  - [in] args as bool
-  - [out] ret
+# run tests
+make test
 
-# optional read handlers, see the core's event-loop-add-fd()
-- <read handler name>()
-  - [in] args as htable
-    - key 'fd' as fd_t
-    - key 'handler' as string == the function that will be called when the fd is ready for reading
-  - [out] ret
-```
-
-### FailoverController
-```
-# the core calls this method when the 'DNS.Relay.Forwarding.' data model changes
- - reconfigure()
-  - [in] args as htable
-    - key 'debug' as bool
-    - key 'servers' as htable
-      - key '<server N>' as htable
-          - name
-          - server
-          - interface
-          - enable
-          - tag
-  - [out] ret
-
-# the core calls this method when the DNS controller reports a server failure
-- server-failure()
-  - [in] args
-  - [out] ret
-```
-
-### core (self)
-```
-# the DNSController should use this method to report status updates
-- reconfigure-result()
-  - [in] args as htable
-    - key 'server' as string (Enable / Disable / Error) == the status of 'DNS.Relay.'
-    - key 'servers' as htable
-      - key '<name N>' as string (Enable / Disable / Error) == the status of 'DNS.Relay.Forwarding.[Alias == name].'
-  - [out] ret
-
-# the DNSController should use this method to report server failures
-- server-failure()
-  - [in] args
-  - [out] ret
-
-# the DNSController should use this method to add a file descriptor to tr181-dns's event loop.
-- event-loop-add-fd()
-  - [in] args as htable
-    - key 'fd' as fd_t
-    - key 'handler' as string == the function that will be called when the fd is ready for reading
-  - [out] ret
-
-# the FailoverController should use this method when a different server configuration is needed
-- reconfigure()
-  - [in] args as htable
-    - key 'server' as string (Enable / Disable / Error) == the status of 'DNS.Relay.'
-    - key 'servers' as htable
-      - key '<name N>' as string (Enable / Disable / Error) == the status of 'DNS.Relay.Forwarding.[Alias == name].'
-  - [out] ret
-
-# the FailoverController should use this method to update the State parameter
-- server-state-changed()
-  - [in] args as htable
-    - key '<name N>' as string ==  the state of 'DNS.Relay.Forwarding.[Alias == name].'
-  - [out] ret
-```
-
-## Debugging tests with gdb
-```
-# to avoid:
-# Program terminated with signal SIGALRM, Alarm clock.
-# The program no longer exists.
-
-# do (once at breakpoint):
-(gdb) handle SIGALRM ignore
-
-# undo:
-(gdb) handle SIGALRM pass
+# install
+sudo make install
 ```

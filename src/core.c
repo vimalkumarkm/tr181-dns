@@ -73,7 +73,7 @@
 
 #define ME "relay"
 
-static amxc_var_t active_fd;
+static amxc_var_t fd_handlers;
 
 // can be called by dns controller
 int update_forwarding_status(UNUSED const char* function_name,
@@ -144,45 +144,53 @@ exit:
     return;
 }
 
+static const char* get_key(int fd) {
+    static char key[20] = "";
+    snprintf(key, sizeof(key), "%d", fd);
+    return key;
+}
+
 // can be called by dns controller
 int event_loop_add_fd(UNUSED const char* function_name,
                       amxc_var_t* args,
                       UNUSED amxc_var_t* ret) {
     amxc_var_t* var = NULL;
-    const char* key = GET_CHAR(args, "handler");
+    amxc_var_t* type_arg = GET_ARG(args, "type");
+    amxo_con_type_t type = type_arg != NULL ? GET_UINT32(type_arg, NULL) : AMXO_CUSTOM;
     int fd = amxc_var_constcast(fd_t, GET_ARG(args, "fd"));
+    const char* key = get_key(fd);
+    bool connection_add = false;
 
-    if(string_empty(key)) {
-        SAH_TRACEZ_WARNING(ME, "Cannot add fd to event loop without 'handler'");
-        return -1;
+    var = amxc_var_get_key(&fd_handlers, key, AMXC_VAR_FLAG_DEFAULT);
+    if(NULL == var) {
+        var = amxc_var_add_new_key(&fd_handlers, key);
+        connection_add = true;
     }
 
-    var = amxc_var_get_key(&active_fd, key, AMXC_VAR_FLAG_DEFAULT);
-    if(NULL != var) {
-        int fd_old = amxc_var_constcast(fd_t, GET_ARG(var, "fd"));
-        SAH_TRACEZ_NOTICE(ME, "Remove fd[%s] from event loop", GET_CHAR(var, "handler"));
-        amxo_connection_remove(get_parser(), fd_old);
-    }
+    amxc_var_copy(var, args);
 
-    if(fd > 0) {
-        amxo_con_type_t type = AMXO_CUSTOM;
-        amxc_var_t* type_arg = NULL;
-
-        type_arg = GET_ARG(args, "type");
-        if(NULL != type_arg) {
-            type = amxc_var_constcast(uint32_t, type_arg);
-        }
-
-        if(NULL == var) {
-            var = amxc_var_add_new_key(&active_fd, key);
-        }
-        amxc_var_move(var, args);
-
+    if(connection_add) {
         SAH_TRACEZ_NOTICE(ME, "Add fd[%s] to event loop", key);
-
         amxo_connection_add(get_parser(), fd, read_handler, NULL, type, var);
     }
 
+    return 0;
+}
+
+// can be called by dns controller
+int event_loop_remove_fd(UNUSED const char* function_name,
+                         amxc_var_t* args,
+                         UNUSED amxc_var_t* ret) {
+    amxc_var_t* var = NULL;
+    int fd = amxc_var_constcast(fd_t, args);
+    const char* key = get_key(fd);
+
+    var = amxc_var_get_key(&fd_handlers, key, AMXC_VAR_FLAG_DEFAULT);
+    when_null_trace(var, exit, ERROR, "No fd[%s] to remove", key);
+    amxo_connection_remove(get_parser(), fd);
+    amxc_var_delete(&var);
+    SAH_TRACEZ_NOTICE(ME, "Removed fd[%s] from event loop", key);
+exit:
     return 0;
 }
 
@@ -197,17 +205,6 @@ int server_failure(UNUSED const char* function_name,
 
 exit:
     return 0;
-}
-
-// can be called by failover controller
-int reconfigure(UNUSED const char* function_name,
-                amxc_var_t* args,
-                UNUSED amxc_var_t* ret) {
-    bool rv = false;
-
-    rv = configuration_changed(args);
-
-    return rv ? 0 : -1;
 }
 
 // can be called by failover controller
@@ -249,13 +246,25 @@ exit:
     return 0;
 }
 
-bool core_init(void) {
-    amxc_var_init(&active_fd);
-    amxc_var_set_type(&active_fd, AMXC_VAR_ID_HTABLE);
-
-    return true;
+// can be called by failover controller
+int core_add_server(UNUSED const char* function_name,
+                    amxc_var_t* args,
+                    amxc_var_t* ret) {
+    return add_server(args, ret, false);
 }
 
-void core_cleanup(void) {
-    amxc_var_clean(&active_fd);
+// can be called by failover controller
+int core_remove_server(UNUSED const char* function_name,
+                       amxc_var_t* args,
+                       amxc_var_t* ret) {
+    return remove_server(args, ret, false);
+}
+
+DESTRUCTOR static void clean_core(void) {
+    amxc_var_clean(&fd_handlers);
+}
+
+CONSTRUCTOR static void initialize_core(void) {
+    amxc_var_init(&fd_handlers);
+    amxc_var_set_type(&fd_handlers, AMXC_VAR_ID_HTABLE);
 }

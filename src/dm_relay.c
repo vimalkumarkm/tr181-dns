@@ -65,24 +65,25 @@
 
 #include "tr181-dns.h"
 #include "dm_relay.h"
+#include "netdevname.h"
+#include "dhcpoption.h"
 
 #include <amxm/amxm.h>
 #include <amxd/amxd_transaction.h>
+#include <debug/sahtrace_macros.h>
 
 #define ME "relay"
 
-static bool relay_configuration_changed(amxc_var_t* args);
-static bool relay_open_firewall(amxd_object_t* obj);
-static void relay_close_firewall(amxd_object_t* obj);
-static void relay_add_extra_info(amxd_object_t* obj, amxc_var_t* data);
+static bool relay_enable(amxd_object_t* obj);
+static void relay_disable(amxd_object_t* obj);
 
 static dns_handlers_t relay_handlers = {
-    .config_changed = relay_configuration_changed,
+    .enable = relay_enable,
+    .disable = relay_disable,
     .enable_changed = enable_changed,
     .get_template = forwarding_template,
-    .open_firewall = relay_open_firewall,
-    .close_firewall = relay_close_firewall,
-    .add_extra_info = relay_add_extra_info,
+    .take_dnsserver_from_pool = take_dnsserver_from_relay_pool,
+    .push_dnsserver_to_pool = push_dnsserver_to_relay_pool,
 };
 
 amxd_object_t* forwarding_template(void) {
@@ -101,6 +102,11 @@ void _forwarding_added(UNUSED const char* const sig_name,
 void relay_start(void) {
     amxd_object_t* forwarding = forwarding_template();
     amxd_object_t* pp = amxd_object_get_parent(forwarding);
+    bool debug_is_enabled = amxd_object_get_value(bool, pp, "Debug", NULL);
+
+    if(debug_is_enabled) {
+        set_debug(true);
+    }
 
     pp->priv = &relay_handlers; // for DNS.Relay.Enable on-change event handler
 
@@ -110,101 +116,99 @@ void relay_start(void) {
     }
 }
 
-void _lan_interfaces_changed(UNUSED const char* const sig_name,
-                             const amxc_var_t* const data,
-                             UNUSED void* const priv) {
-    amxc_string_t str_to;
-    amxc_string_t str_from;
-    amxc_llist_t list_to;
-    amxc_llist_t list_from;
-    amxc_var_t* var = GETP_ARG(data, "parameters.LANInterfaces");
+static void set_status_error(amxd_object_t* obj) {
+    amxd_trans_t trans;
+    amxd_status_t trans_rv = amxd_status_unknown_error;
 
-    amxc_string_init(&str_to, 0);
-    amxc_string_init(&str_from, 0);
-    amxc_llist_init(&list_to);
-    amxc_llist_init(&list_from);
-    amxc_string_set(&str_to, GET_CHAR(var, "to"));
-    amxc_string_set(&str_from, GET_CHAR(var, "from"));
-    amxc_string_split_to_llist(&str_to, &list_to, ',');
-    amxc_string_split_to_llist(&str_from, &list_from, ',');
-
-    amxc_llist_for_each(lit_from, &list_from) {
-        const char* from = amxc_string_get(amxc_container_of(lit_from, amxc_string_t, it), 0);
-
-        amxc_llist_for_each(lit_to, &list_to) {
-            const char* to = amxc_string_get(amxc_container_of(lit_to, amxc_string_t, it), 0);
-            if(strcmp(to, from) == 0) {
-                amxc_llist_it_take(lit_to);
-                amxc_string_list_it_free(lit_to);
-                amxc_llist_it_take(lit_from);
-                amxc_string_list_it_free(lit_from);
-            }
-        }
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_value(cstring_t, &trans, "Status", "Error");
+    trans_rv = amxd_trans_apply(&trans, get_dm());
+    amxd_trans_clean(&trans);
+    if(trans_rv != amxd_status_ok) {
+        SAH_TRACEZ_ERROR(ME, "Transaction failed: %d", trans_rv);
     }
-
-    common_remove_firewall_interfaces(forwarding_template(), &list_from);
-    common_add_firewall_interfaces(forwarding_template(), &list_to);
-
-    amxc_string_clean(&str_to);
-    amxc_string_clean(&str_from);
-    amxc_llist_clean(&list_to, amxc_string_list_it_free);
-    amxc_llist_clean(&list_from, amxc_string_list_it_free);
 }
 
-bool relay_configuration_changed(amxc_var_t* args) {
+static bool relay_enable(amxd_object_t* obj) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t params;
+    amxd_status_t status = amxd_status_unknown_error;
+    const char* server = NULL;
+    const char* tag = NULL;
+    const char* netdevname = "";
+    const char* tr181_interface = NULL;
+    int amxm_rv = -1;
     bool rv = false;
 
-    if(supports_failover()) {
-        amxc_var_t ret;
-        int result = -1;
-        amxc_var_init(&ret);
-        SAH_TRACEZ_INFO(ME, "Execute failover's reconfigure");
-        result = amxm_execute_function("failover", "failover", "reconfigure", args, &ret);
-        amxc_var_clean(&ret);
-        rv = result == 0;
-    } else {
-        rv = configuration_changed(args);
+    amxc_var_init(&params);
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    status = amxd_object_get_params(obj, &params, amxd_dm_access_protected);
+    when_false_trace(status == amxd_status_ok, exit, ERROR, "Failed to access parameters: %d", status);
+
+    tr181_interface = GET_CHAR(&params, "Interface");
+    if(!string_empty(tr181_interface)) {
+        netdevname = get_netdevname(tr181_interface);
+        when_str_empty_trace(netdevname, exit, INFO, "Wait for netdevname");
     }
 
+    server = GET_CHAR(&params, "DNSServer");
+    when_str_empty_trace(server, exit, INFO, "Wait for DNSServer");
+
+    amxc_var_add_key(cstring_t, &args, "name", amxd_object_get_name(obj, AMXD_OBJECT_NAMED));
+    amxc_var_add_key(cstring_t, &args, "server", server);
+    amxc_var_add_key(cstring_t, &args, "interface", netdevname);
+    tag = GET_CHAR(&params, "Tag");
+    amxc_var_add_key(cstring_t, &args, "tag", string_empty(tag) ? "" : tag);
+    amxc_var_add_key(bool, &args, "enable", GET_BOOL(&params, "Enable"));
+
+    amxm_rv = add_server(&args, &ret, true);
+    if(amxm_rv != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to add server '%s'", server);
+        set_status_error(obj);
+        goto exit;
+    }
+
+    rv = true;
+
+exit:
+    amxc_var_clean(&params);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
     return rv;
 }
 
-static bool _open_or_close_firewall(bool open) {
-    amxd_object_t* obj = amxd_dm_findf(get_dm(), "DNS.Relay.");
-    amxc_string_t str;
-    amxc_llist_t list;
-    const char* interfaces = object_da_string(obj, "LANInterfaces");
-    bool rv = true;
+static void relay_disable(amxd_object_t* obj) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    bool rv = false;
+    const char* name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
 
-    amxc_string_init(&str, 0);
-    amxc_llist_init(&list);
-    amxc_string_set(&str, interfaces);
-    amxc_string_split_to_llist(&str, &list, ',');
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
-    amxc_llist_for_each(lit, &list) {
-        const char* interface = amxc_string_get(amxc_container_of(lit, amxc_string_t, it), 0);
-        if(open) {
-            rv &= open_firewall(interface);
-        } else {
-            close_firewall(interface);
-        }
+    amxc_var_add_key(cstring_t, &args, "name", name);
+
+    rv = remove_server(&args, &ret, true);
+    if(rv != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to disable '%s'", name);
+        set_status_error(obj);
     }
 
-    amxc_string_clean(&str);
-    amxc_llist_clean(&list, amxc_string_list_it_free);
-    return rv;
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return;
 }
 
-static bool relay_open_firewall(UNUSED amxd_object_t* obj) {
-    return _open_or_close_firewall(true);
-}
-
-static void relay_close_firewall(UNUSED amxd_object_t* obj) {
-    _open_or_close_firewall(false);
-}
-
-static void relay_add_extra_info(amxd_object_t* obj, amxc_var_t* data) {
-    const char* tag = object_da_string(obj, "Tag");
-
-    amxc_var_add_key(cstring_t, data, "tag", string_empty(tag) ? "" : tag);
+void _debug_changed(UNUSED const char* const sig_name,
+                    const amxc_var_t* const data,
+                    UNUSED void* const priv) {
+    bool debug = GETP_BOOL(data, "parameters.Debug.to");
+    set_debug(debug);
 }

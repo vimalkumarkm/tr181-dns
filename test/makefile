@@ -5,7 +5,7 @@ MODDIRS := $(wildcard common/mod-*)
 OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
 
-run: $(OBJDIR)/ | mod-dns-uci
+run: $(OBJDIR)/
 	@for dir in $(MODDIRS); do make -C $$dir || exit -1; done
 	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
 	@rm -rf $(OBJDIR)/test* $(OBJDIR)/dummy* $(OBJDIR)/common* $(OBJDIR)/mock*
@@ -31,8 +31,5 @@ $(OBJDIR)/:
 
 $(OBJDIR)/$(COVERREPORT)/:
 	mkdir -p $@
-
-mod-dns-uci:
-	make -C ../mod-dns-uci/src all
 
 .PHONY: run clean coverage

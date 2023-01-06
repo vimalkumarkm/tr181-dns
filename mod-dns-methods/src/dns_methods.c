@@ -85,13 +85,13 @@ static struct {
     amxo_parser_t* parser;
 } dns;
 
-static amxd_object_t* find_by_alias(amxd_object_t* templ, const char* alias) {
-    amxd_object_t* obj = NULL;
+static const char* get_prefix(void) {
+    amxc_var_t* prefix = amxo_parser_get_config(dns.parser, "prefix_");
+    return GET_CHAR(prefix, NULL);
+}
 
-    when_str_empty(alias, exit);
-    obj = amxd_object_findf(templ, "[Alias=='%s'].", alias);
-exit:
-    return obj;
+static amxd_object_t* host_template(void) {
+    return amxd_dm_findf(dns.dm, "DNS.%sHost.", get_prefix());
 }
 
 static inline amxd_object_t* forwarding_template(void) {
@@ -106,20 +106,20 @@ static amxd_status_t common_set_instance(amxd_object_t* templ, amxc_var_t* args,
     amxd_trans_t trans;
     amxd_status_t status = amxd_status_unknown_error;
     amxd_object_t* instance = NULL;
-    amxc_var_t* interface_arg = GET_ARG(args, "interface");
+    amxc_var_t* interface_arg = GET_ARG(args, "Interface");
     amxc_var_t* dnsserver_arg = GET_ARG(args, "DNSServer");
-    amxc_var_t* type_arg = GET_ARG(args, "type");
-    amxc_var_t* enable = GET_ARG(args, "enable");
-    const char* alias = GET_CHAR(args, "alias");
+    amxc_var_t* type_arg = GET_ARG(args, "Type");
+    amxc_var_t* enable = GET_ARG(args, "Enable");
+    const char* alias = GET_CHAR(args, "Alias");
     const char* type = GET_CHAR(type_arg, NULL);
     const char* interface = GET_CHAR(interface_arg, NULL);
     const char* dnsserver = GET_CHAR(dnsserver_arg, NULL);
-    bool add_instance = GET_BOOL(args, "addInstance");
+    bool add_instance = GET_BOOL(args, "AddInstance");
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true); // Type is read-only
 
-    instance = find_by_alias(templ, alias);
+    instance = amxd_object_findf(templ, "[Alias=='%s'].", alias);
 
     if(!add_instance && (instance == NULL)) {
         status = amxd_status_object_not_found;
@@ -129,10 +129,6 @@ static amxd_status_t common_set_instance(amxd_object_t* templ, amxc_var_t* args,
     if(instance == NULL) {
         amxd_trans_select_object(&trans, templ);
         amxd_trans_add_inst(&trans, 0, string_empty(alias) ? NULL : alias);
-
-        if(!string_empty(alias)) {
-            amxd_trans_set_value(cstring_t, &trans, "Alias", alias);
-        }
     } else {
         amxd_trans_select_object(&trans, instance);
     }
@@ -174,53 +170,221 @@ exit:
     return status;
 }
 
-static amxd_status_t common_delete_instance(amxd_object_t* templ, amxc_var_t* args) {
-    amxd_status_t status = amxd_status_object_not_found;
+static amxd_status_t common_delete_instance(amxd_object_t* templ, amxc_var_t* args, const char* templ_name) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_status_t trans_rv = amxd_status_unknown_error;
     amxd_trans_t trans;
-    const char* alias = GETP_CHAR(args, "alias");
-
-    when_str_empty(alias, exit);
-    when_null(find_by_alias(templ, alias), exit);
+    amxd_object_t* obj = NULL;
+    const char* alias = GETP_CHAR(args, "Alias");
 
     amxd_trans_init(&trans);
+
+    obj = amxd_object_findf(templ, "[Alias=='%s'].", alias);
+    if(obj == NULL) {
+        SAH_TRACEZ_ERROR(ME, "No %s instance with alias '%s' to remove", templ_name, alias);
+        status = amxd_status_object_not_found;
+        goto exit;
+    }
+
     amxd_trans_select_object(&trans, templ);
     amxd_trans_del_inst(&trans, 0, alias);
-    when_false_trace(amxd_status_ok == amxd_trans_apply(&trans, dns.dm), clean_exit, ERROR, "Object[%s] could not be removed", alias);
+    trans_rv = amxd_trans_apply(&trans, dns.dm);
+    when_false_trace(trans_rv == amxd_status_ok, exit, ERROR, "Transaction failed: %d", trans_rv);
 
     status = amxd_status_ok;
-
-clean_exit:
-    amxd_trans_clean(&trans);
 exit:
+    amxd_trans_clean(&trans);
     return status;
 }
 
-amxd_status_t _setForwarding(UNUSED amxd_object_t* object,
+amxd_status_t _SetForwarding(UNUSED amxd_object_t* object,
                              UNUSED amxd_function_t* func,
                              amxc_var_t* args,
                              amxc_var_t* ret) {
     return common_set_instance(forwarding_template(), args, ret);
 }
 
-amxd_status_t _deleteForwarding(UNUSED amxd_object_t* object,
+amxd_status_t _DeleteForwarding(UNUSED amxd_object_t* object,
                                 UNUSED amxd_function_t* func,
                                 amxc_var_t* args,
                                 UNUSED amxc_var_t* ret) {
-    return common_delete_instance(forwarding_template(), args);
+    return common_delete_instance(forwarding_template(), args, "Forwarding");
 }
 
-amxd_status_t _setServer(UNUSED amxd_object_t* object,
+amxd_status_t _SetServer(UNUSED amxd_object_t* object,
                          UNUSED amxd_function_t* func,
                          amxc_var_t* args,
                          amxc_var_t* ret) {
     return common_set_instance(server_template(), args, ret);
 }
 
-amxd_status_t _deleteServer(UNUSED amxd_object_t* object,
+amxd_status_t _DeleteServer(UNUSED amxd_object_t* object,
                             UNUSED amxd_function_t* func,
                             amxc_var_t* args,
                             UNUSED amxc_var_t* ret) {
-    return common_delete_instance(server_template(), args);
+    return common_delete_instance(server_template(), args, "Server");
+}
+
+static void set_host_add_optional_args(amxd_trans_t* trans, amxc_var_t* args) {
+    amxc_var_t* var = NULL;
+
+    var = GET_ARG(args, "Interface");
+    if(var != NULL) {
+        amxd_trans_set_value(cstring_t, trans, "Interface", GET_CHAR(var, NULL));
+    }
+    var = GET_ARG(args, "Name");
+    if(var != NULL) {
+        amxd_trans_set_value(cstring_t, trans, "Name", GET_CHAR(var, NULL));
+    }
+    var = GET_ARG(args, "Origin");
+    if(var != NULL) {
+        amxd_trans_set_value(cstring_t, trans, "Origin", GET_CHAR(var, NULL));
+    }
+    var = GET_ARG(args, "Enable");
+    if(var != NULL) {
+        amxd_trans_set_value(bool, trans, "Enable", GET_BOOL(var, NULL));
+    }
+}
+
+amxd_status_t _SetHost(UNUSED amxd_object_t* object,
+                       UNUSED amxd_function_t* func,
+                       amxc_var_t* args,
+                       UNUSED amxc_var_t* ret) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_status_t trans_rv = amxd_status_unknown_error;
+    amxd_object_t* templ = host_template();
+    amxd_object_t* host = NULL;
+    amxd_trans_t trans;
+    amxc_var_t* ip_addresses = GET_ARG(args, "IPAddresses");
+    const char* alias = GET_CHAR(args, "Alias");
+    bool exclusive = GET_BOOL(args, "Exclusive");
+
+    amxd_trans_init(&trans);
+
+    amxc_var_cast(ip_addresses, AMXC_VAR_ID_LIST);
+
+    if(!string_empty(alias)) {
+        host = amxd_object_findf(templ, "[Alias=='%s'].", alias);
+    }
+    if(host == NULL) {
+        amxd_trans_select_object(&trans, templ);
+        amxd_trans_add_inst(&trans, 0, alias);
+
+        set_host_add_optional_args(&trans, args);
+
+        amxd_trans_select_pathf(&trans, ".IPAddress.");
+        amxc_var_for_each(ip_address, ip_addresses) {
+            amxd_trans_add_inst(&trans, 0, NULL);
+            amxd_trans_set_value(cstring_t, &trans, "IPAddress", GET_CHAR(ip_address, NULL));
+            amxd_trans_select_pathf(&trans, ".^");
+        }
+
+        trans_rv = amxd_trans_apply(&trans, dns.dm);
+        when_false_trace(trans_rv == amxd_status_ok, exit, ERROR, "Transaction failed: %d", trans_rv);
+
+        if(string_empty(alias)) {
+            amxc_var_for_each(var, (&trans.retvals)) {
+                alias = GETP_CHAR(var, "name");
+                if(!string_empty(alias)) { // is there a better way?
+                    break;
+                }
+            }
+        }
+    } else {
+        amxd_trans_select_object(&trans, host);
+
+        set_host_add_optional_args(&trans, args);
+
+        amxd_trans_select_pathf(&trans, ".IPAddress.");
+
+        if(exclusive) {
+            amxd_object_for_each(instance, it, amxd_object_findf(host, ".%s.", "IPAddress")) {
+                amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+                amxd_trans_del_inst(&trans, 0, amxd_object_get_name(obj, AMXD_OBJECT_NAMED));
+            }
+            amxc_var_for_each(ip_address, ip_addresses) {
+                amxd_trans_add_inst(&trans, 0, NULL);
+                amxd_trans_set_value(cstring_t, &trans, "IPAddress", GET_CHAR(ip_address, NULL));
+                amxd_trans_select_pathf(&trans, ".^");
+            }
+            trans_rv = amxd_trans_apply(&trans, dns.dm);
+            when_false_trace(trans_rv == amxd_status_ok, exit, ERROR, "Transaction failed: %d", trans_rv);
+        } else {
+            amxc_var_for_each(ip_address, ip_addresses) {
+                const char* buf = GET_CHAR(ip_address, NULL);
+                if(NULL == amxd_object_findf(host, "IPAddress.[IPAddress == '%s']", buf)) {
+                    amxd_trans_add_inst(&trans, 0, NULL);
+                    amxd_trans_set_value(cstring_t, &trans, "IPAddress", buf);
+                    amxd_trans_select_pathf(&trans, ".^");
+                }
+            }
+            trans_rv = amxd_trans_apply(&trans, dns.dm);
+            when_false_trace(trans_rv == amxd_status_ok, exit, ERROR, "Transaction failed: %d", trans_rv);
+        }
+    }
+
+    amxc_var_set(cstring_t, ret, alias);
+
+    status = amxd_status_ok;
+exit:
+    amxd_trans_clean(&trans);
+    return status;
+}
+
+amxd_status_t _RemoveHost(UNUSED amxd_object_t* object,
+                          UNUSED amxd_function_t* func,
+                          amxc_var_t* args,
+                          UNUSED amxc_var_t* ret) {
+    return common_delete_instance(host_template(), args, "Host");
+}
+
+amxd_status_t _RemoveIPFromHost(UNUSED amxd_object_t* object,
+                                UNUSED amxd_function_t* func,
+                                amxc_var_t* args,
+                                UNUSED amxc_var_t* ret) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_status_t trans_rv = amxd_status_unknown_error;
+    amxd_trans_t trans;
+    amxd_object_t* host = NULL;
+    amxc_var_t* ip_addresses = GET_ARG(args, "IPAddresses");
+    const char* alias = GET_CHAR(args, "Alias");
+    uint32_t count = 0;
+
+    amxd_trans_init(&trans);
+    amxc_var_cast(ip_addresses, AMXC_VAR_ID_LIST);
+
+    host = amxd_object_findf(host_template(), "[Alias=='%s'].", alias);
+    if(host == NULL) {
+        SAH_TRACEZ_ERROR(ME, "No Host instance with alias '%s' to remove", alias);
+        status = amxd_status_object_not_found;
+        goto exit;
+    }
+
+    amxd_trans_select_object(&trans, host);
+    amxd_trans_select_pathf(&trans, ".IPAddress.");
+
+    amxc_var_for_each(ip_address, ip_addresses) {
+        const char* ip_address_str = GET_CHAR(ip_address, NULL);
+        amxd_object_t* obj = amxd_object_findf(host, "IPAddress.[IPAddress == '%s']", ip_address_str);
+        if(obj != NULL) {
+            amxd_trans_del_inst(&trans, 0, amxd_object_get_name(obj, AMXD_OBJECT_NAMED));
+            count++;
+        }
+    }
+
+    if(count == 0) {
+        SAH_TRACEZ_ERROR(ME, "No Host instance with alias '%s' and '%s' to remove", alias, GET_CHAR(args, "IPAddresses"));
+        status = amxd_status_object_not_found;
+        goto exit;
+    }
+
+    trans_rv = amxd_trans_apply(&trans, dns.dm); // allowed to fail if instance with alias doesn't exist?
+    when_false_trace(trans_rv == amxd_status_ok, exit, ERROR, "Transaction failed: %d", trans_rv);
+
+    status = amxd_status_ok;
+exit:
+    amxd_trans_clean(&trans);
+    return status;
 }
 
 int _dns_methods_main(int reason,
