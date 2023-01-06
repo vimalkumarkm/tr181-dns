@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.0 - 2023-01-06(14:05:21 +0000)
+
+### Breaking
+
+- Hosts, HostName and DomainName configuration
+
 ## Release v0.6.5 - 2022-12-14(08:14:42 +0000)
 
 ### Fixes
