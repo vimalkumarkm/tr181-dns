@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.1 - 2023-01-12(11:17:39 +0000)
+
+### Fixes
+
+- no DNS: router advertisement option RDNSS parsing is wrong
+
 ## Release v1.0.0 - 2023-01-06(14:05:21 +0000)
 
 ### Breaking

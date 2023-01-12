@@ -1,3 +1,9 @@
+tr181-dns (1.0.1) unstable; urgency=medium
+
+  * no DNS: router advertisement option RDNSS parsing is wrong
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 12 Jan 2023 11:17:40 +0000
+
 tr181-dns (1.0.0) unstable; urgency=medium
 
   * Hosts, HostName and DomainName configuration
