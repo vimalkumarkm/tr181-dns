@@ -101,3 +101,37 @@ int test_teardown(UNUSED void** state) {
 
     return 0;
 }
+
+void test_relay_type_router_advertisement_add(UNUSED void** state) {
+    amxd_trans_t trans;
+    nas_t server[] = {
+        {.enable = true, .interface = "eth0", .name = "dns-1", .server = "2a02:1802:94:4200::10"},
+    };
+    amxc_var_t* s1 = new_add_server(&server[0]);
+    amxc_var_t* s1_b = new_remove_server("dns-1");
+
+    print_message("step: add 1 instance of 'DNS.Relay.Forwarding.' (Type==RouterAdvertisement)\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "dns-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "RouterAdvertisement");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
+    amxd_trans_clean(&trans);
+    print_message("expectation: 'DNS.Relay.Forwarding.dns-1.DNSServer' should have the first RDNSS option\n");
+    expect_check(unit_tests_add_server, args, server_equal_check, s1);
+    handle_events();
+
+    print_message("step: remove instance 'DNS.Relay.Forwarding.dns-1.'\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_del_inst(&trans, 0, "dns-1");
+    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b); // before amxd_trans_apply because server is removed by destroy-action handler
+    assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+
+    amxc_var_delete(&s1);
+    amxc_var_delete(&s1_b);
+}

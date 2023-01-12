@@ -64,28 +64,8 @@
 #define __TEST_START_STOP_H__
 
 int test_setup(void** state);
-int test_setup_failover(void** state);
 int test_teardown(void** state);
 
-void test_relay_change_enable(void** state);
-
-void test_relay_type_static_add(void** state);
-void test_relay_type_static_change_enable(void** state);
-void test_relay_type_static_change_dnsserver(void** state);
-void test_relay_type_static_remove(void** state);
-
-void test_relay_type_dhcpv4_add(void** state);
-void test_relay_type_dhcpv4_add_second(void** state);
-void test_relay_type_dhcpv4_add_third(void** state);
-void test_relay_type_dhcpv4_remove(void** state);
-void test_relay_type_dhcpv4_change_interface(void** state);
-void test_relay_type_dhcpv4_change_netdevname(void** state);
-void test_relay_type_dhcpv4_change_dhcp_option(void** state);
-
-void test_relay_type_ppp_add(void** state);
-void test_relay_type_ppp_add_second(void** state);
-void test_relay_type_ppp_add_third(void** state);
-void test_relay_type_ppp_remove(void** state);
-void test_relay_type_ppp_change_query_result_dnsserver(void** state);
+void test_relay_type_router_advertisement_add(void** state);
 
 #endif // __TEST_START_STOP_H__

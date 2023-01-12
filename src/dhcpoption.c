@@ -148,12 +148,17 @@ char* take_dnsserver_from_relay_pool(const char* tr181_interface, const char* ty
 static void query_cb(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     interface_t* interface = (interface_t*) priv;
     amxc_var_t args;
+    amxc_var_t* servers = NULL;
     amxc_var_t* from = NULL;
     amxc_var_t* to = NULL;
     amxc_var_t result_csv;
 
     amxc_var_init(&args);
     amxc_var_init(&result_csv);
+    servers = GET_ARG(result, "Servers"); // In case of RouterAdvertisement
+    if(servers != NULL) {
+        result = servers;
+    }
     amxc_var_convert(&result_csv, result, AMXC_VAR_ID_CSV_STRING);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);

@@ -119,9 +119,21 @@ void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret) {
             amxc_var_set(cstring_t, ret, "1.2.3.4,5.6.7.8");
         }
     } else if(strcmp(class, "getDHCPOption") == 0) {
-        amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
-        amxc_var_add(cstring_t, ret, "8.8.8.8");
-        amxc_var_add(cstring_t, ret, "8.8.4.4");
+        uint32_t tag = GET_UINT32(args, "tag");
+        const char* type = GET_CHAR(args, "type");
+        if((tag == 6) && (strcmp(type, "req") == 0)) {
+            amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+            amxc_var_add(cstring_t, ret, "8.8.8.8");
+            amxc_var_add(cstring_t, ret, "8.8.4.4");
+        } else if((tag == 25) && (strcmp(type, "ra") == 0)) {
+            amxc_var_t* servers = NULL;
+            amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
+            amxc_var_add_key(uint32_t, ret, "Lifetime", 120);
+            servers = amxc_var_add_key(amxc_llist_t, ret, "Servers", NULL);
+            amxc_var_add(cstring_t, servers, "2a02:1802:94:4200::10");
+        } else {
+            assert_non_null(NULL); // unsupported type or tag ?
+        }
     }
 }
 
