@@ -71,7 +71,7 @@
 #define ME "dns"
 
 inline const char* object_da_string(amxd_object_t* object, const char* name) {
-    return amxc_var_constcast(cstring_t, amxd_object_get_param_value(object, name));
+    return GET_CHAR(amxd_object_get_param_value(object, name), NULL);
 }
 
 void set_status(amxd_object_t* obj, const char* status) {

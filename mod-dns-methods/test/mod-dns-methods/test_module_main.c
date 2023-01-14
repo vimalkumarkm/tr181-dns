@@ -82,6 +82,9 @@ int main(void) {
         cmocka_unit_test(test_set_host_to_change_address_exclusive),
         cmocka_unit_test(test_set_host_add_ip_address),
         cmocka_unit_test(test_remove_host),
+        cmocka_unit_test(test_set_mode),
+        cmocka_unit_test(test_set_mode_with_dnsservers),
+        cmocka_unit_test(test_delete_forwardings),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

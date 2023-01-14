@@ -80,6 +80,11 @@ amxd_status_t _DeleteForwarding(amxd_object_t* object,
                                 amxc_var_t* args,
                                 amxc_var_t* ret);
 
+amxd_status_t _DeleteForwardings(amxd_object_t* object,
+                                 amxd_function_t* func,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
+
 amxd_status_t _SetServer(amxd_object_t* object,
                          amxd_function_t* func,
                          amxc_var_t* args,
@@ -104,6 +109,11 @@ amxd_status_t _RemoveIPFromHost(amxd_object_t* object,
                                 amxd_function_t* func,
                                 amxc_var_t* args,
                                 amxc_var_t* ret);
+
+amxd_status_t _SetMode(amxd_object_t* object,
+                       amxd_function_t* func,
+                       amxc_var_t* args,
+                       amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

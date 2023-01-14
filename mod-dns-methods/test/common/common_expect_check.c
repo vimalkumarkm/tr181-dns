@@ -123,12 +123,16 @@ static amxc_var_t* new_change(const char* object, nc_t* ctx) {
     amxc_var_set_type(server, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, server, "object", object);
     parameters = amxc_var_add_key(amxc_htable_t, server, "parameters", NULL);
-    var = amxc_var_add_key(amxc_htable_t, parameters, "DNSServer", NULL);
-    amxc_var_add_key(cstring_t, var, "to", ctx->dnsserver);
-    amxc_var_add_key(cstring_t, var, "from", "");
-    var = amxc_var_add_key(amxc_htable_t, parameters, "Interface", NULL);
-    amxc_var_add_key(cstring_t, var, "to", ctx->interface);
-    amxc_var_add_key(cstring_t, var, "from", "");
+    if(ctx->dnsserver[0] != '\0') {
+        var = amxc_var_add_key(amxc_htable_t, parameters, "DNSServer", NULL);
+        amxc_var_add_key(cstring_t, var, "to", ctx->dnsserver);
+        amxc_var_add_key(cstring_t, var, "from", "");
+    }
+    if(ctx->interface[0] != '\0') {
+        var = amxc_var_add_key(amxc_htable_t, parameters, "Interface", NULL);
+        amxc_var_add_key(cstring_t, var, "to", ctx->interface);
+        amxc_var_add_key(cstring_t, var, "from", "");
+    }
     var = amxc_var_add_key(amxc_htable_t, parameters, "Enable", NULL);
     amxc_var_add_key(bool, var, "to", ctx->enable);
     amxc_var_add_key(bool, var, "from", !ctx->enable);

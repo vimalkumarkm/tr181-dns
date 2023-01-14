@@ -77,5 +77,8 @@ void test_remove_ip_from_host(void** state);
 void test_set_host_to_change_address_exclusive(void** state);
 void test_set_host_add_ip_address(void** state);
 void test_remove_host(void** state);
+void test_set_mode(void** state);
+void test_set_mode_with_dnsservers(void** state);
+void test_delete_forwardings(void** state);
 
 #endif // __TEST_MODULE_H__

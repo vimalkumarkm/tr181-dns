@@ -211,6 +211,75 @@ amxd_status_t _DeleteForwarding(UNUSED amxd_object_t* object,
     return common_delete_instance(forwarding_template(), args, "Forwarding");
 }
 
+static const char* convert_type[] = {
+    "Static",
+    "DHCPv4",
+    "DHCPv6",
+    "IPCP",
+    "RouterAdvertisement",
+};
+
+amxd_status_t _DeleteForwardings(UNUSED amxd_object_t* object,
+                                 UNUSED amxd_function_t* func,
+                                 amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_status_t trans_rv = amxd_status_unknown_error;
+    amxd_object_t* templ = forwarding_template();
+    amxd_trans_t trans;
+    const char* type = GET_CHAR(args, "Type");
+    uint32_t count_servers = 0;
+    uint32_t count_deletions = 0;
+
+    amxd_trans_init(&trans);
+
+    if(string_empty(type)) {
+        type = "Static";
+    } else {
+        const char* type_check = NULL;
+        for(size_t i = 0; i < sizeof(convert_type) / sizeof(convert_type[0]); i++) {
+            if(strcmp(convert_type[i], type) == 0) {
+                type_check = type;
+                break;
+            }
+        }
+        if(type_check == NULL) {
+            SAH_TRACEZ_ERROR(ME, "Unknown type '%s'", type);
+            status = amxd_status_invalid_function_argument;
+            goto exit;
+        }
+    }
+
+    amxd_trans_select_object(&trans, templ);
+
+    amxc_var_for_each(var, GET_ARG(args, "DNSServers")) {
+        const char* interface = amxc_var_key(var);
+        amxc_var_for_each(subvar, var) {
+            const char* dnsserver = GET_CHAR(subvar, NULL);
+            amxd_object_t* obj = amxd_object_findf(templ, "[Interface=='%s' && Type=='%s' && DNSServer=='%s'].", interface, type, dnsserver);
+            count_servers++;
+            if(obj == NULL) {
+                continue;
+            }
+            count_deletions++;
+            amxd_trans_del_inst(&trans, amxd_object_get_index(obj), NULL);
+        }
+    }
+
+    trans_rv = amxd_trans_apply(&trans, dns.dm);
+    when_false_trace(trans_rv == amxd_status_ok, exit, ERROR, "Transaction failed: %d", trans_rv);
+
+    if(count_servers != count_deletions) {
+        SAH_TRACEZ_WARNING(ME, "Deletion count %u != servers-in-DNSServers count %u", count_deletions, count_servers);
+    }
+
+    status = amxd_status_ok;
+
+exit:
+    amxd_trans_clean(&trans);
+    return status;
+}
+
 amxd_status_t _SetServer(UNUSED amxd_object_t* object,
                          UNUSED amxd_function_t* func,
                          amxc_var_t* args,
@@ -384,6 +453,82 @@ amxd_status_t _RemoveIPFromHost(UNUSED amxd_object_t* object,
     status = amxd_status_ok;
 exit:
     amxd_trans_clean(&trans);
+    return status;
+}
+
+static bool compare_type(const char* mode, const char* type) {
+    return (type != NULL) && (strcmp(mode, type) == 0);
+}
+
+static bool compare_dynamic(UNUSED const char* mode, const char* type) {
+    return (type != NULL) && (strcmp(type, "Static") != 0);
+}
+
+static bool compare_any(UNUSED const char* mode, UNUSED const char* type) {
+    return true;
+}
+
+amxd_status_t _SetMode(UNUSED amxd_object_t* object,
+                       UNUSED amxd_function_t* func,
+                       amxc_var_t* args,
+                       UNUSED amxc_var_t* ret) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_status_t trans_rv = amxd_status_unknown_error;
+    amxd_trans_t trans;
+    amxd_object_t* templ = forwarding_template();
+    const char* mode = GET_CHAR(args, "Mode");
+    bool (* compare)(const char*, const char*) = NULL;
+    bool enable = false;
+
+    when_str_empty_trace(mode, exit, ERROR, "Missing mode");
+
+    if(strcmp(mode, "Any") == 0) {
+        compare = compare_any;
+    } else if(strcmp(mode, "Dynamic") == 0) {
+        compare = compare_dynamic;
+    } else {
+        compare = compare_type;
+    }
+
+    amxd_trans_init(&trans);
+
+    enable = compare_type(mode, "Static");
+    amxc_var_for_each(var, GET_ARG(args, "DNSServers")) {
+        const char* interface = amxc_var_key(var);
+        amxc_var_for_each(subvar, var) {
+            const char* dnsserver = GET_CHAR(subvar, NULL);
+            amxd_object_t* obj = amxd_object_findf(templ, "[Type=='Static' && DNSServer=='%s' && Interface=='%s'].", dnsserver, interface);
+            if(obj != NULL) {
+                continue;
+            }
+            amxd_trans_select_object(&trans, templ);
+            amxd_trans_add_inst(&trans, 0, NULL);
+            amxd_trans_set_value(cstring_t, &trans, "Interface", interface);
+            amxd_trans_set_value(cstring_t, &trans, "DNSServer", dnsserver);
+            amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+            amxd_trans_set_value(bool, &trans, "Enable", enable);
+        }
+    }
+
+    amxd_object_for_each(instance, it, forwarding_template()) {
+        amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        const char* type = GET_CHAR(amxd_object_get_param_value(obj, "Type"), NULL);
+        const char* tag = GET_CHAR(amxd_object_get_param_value(obj, "Tag"), NULL);
+        if((tag != NULL) && (strcmp(tag, "Failover") == 0)) {
+            continue; // should the failover servers also be enabled/disabled?
+        }
+
+        amxd_trans_select_object(&trans, obj);
+        amxd_trans_set_value(bool, &trans, "Enable", compare(mode, type));
+    }
+
+    trans_rv = amxd_trans_apply(&trans, dns.dm);
+    amxd_trans_clean(&trans);
+    when_false_trace(trans_rv == amxd_status_ok, exit, ERROR, "Transaction failed: %d", trans_rv);
+
+    status = amxd_status_ok;
+
+exit:
     return status;
 }
 

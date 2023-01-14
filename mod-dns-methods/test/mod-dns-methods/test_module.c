@@ -461,3 +461,555 @@ void test_remove_host(UNUSED void** state) {
     amxc_var_delete(&ip_addresses);
     amxc_var_delete(&h1);
 }
+
+void test_set_mode(UNUSED void** state) {
+    amxb_bus_ctx_t* bus = amxb_be_who_has("DNS.");
+    amxc_var_t args;
+    amxc_var_t ret;
+    int rv = -1;
+    amxd_trans_t trans;
+    amxc_var_t* f[10];
+
+    assert_non_null(bus);
+
+    amxd_trans_init(&trans);
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "Any");
+
+    print_message("Call SetMode(Mode=Any) without forwarding instances\n");
+    rv = amxb_call(bus, "DNS.", "SetMode", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    handle_events();
+
+    na_t forwarding1[] = {
+        { .alias = "static-1", .dnsserver = "", .interface = "", .type = "Static", .enable = true},
+        { .alias = "static-2", .dnsserver = "", .interface = "", .type = "Static", .enable = true},
+        { .alias = "dhcpv4-1", .dnsserver = "", .interface = "", .type = "DHCPv4", .enable = true},
+        { .alias = "dhcpv4-2", .dnsserver = "", .interface = "", .type = "DHCPv4", .enable = true},
+        { .alias = "dhcpv6-1", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = true},
+        { .alias = "dhcpv6-2", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = true},
+        { .alias = "ppp-1", .dnsserver = "", .interface = "", .type = "IPCP", .enable = true},
+        { .alias = "ppp-2", .dnsserver = "", .interface = "", .type = "IPCP", .enable = true},
+        { .alias = "ra-1", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = true},
+        { .alias = "ra-2", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding1[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding1[i]);
+    }
+
+    print_message("For each type add forwarding instances\n");
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    for(int i = 0; forwarding1[i].alias != NULL; i++) {
+        amxd_trans_add_inst(&trans, 0, forwarding1[i].alias);
+        amxd_trans_set_value(cstring_t, &trans, "Type", forwarding1[i].type);
+        amxd_trans_set_value(bool, &trans, "Enable", true);
+        amxd_trans_select_pathf(&trans, ".^");
+        expect_check(_unit_test_forwarding_added, data, data_equal_check, f[i]);
+    }
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+
+    for(int i = 0; forwarding1[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding2[] = {
+        { .alias = "static-1", .dnsserver = "", .interface = "", .type = "Static", .enable = false},
+        { .alias = "static-2", .dnsserver = "", .interface = "", .type = "Static", .enable = false},
+        { .alias = "dhcpv6-1", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = false},
+        { .alias = "dhcpv6-2", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = false},
+        { .alias = "ppp-1", .dnsserver = "", .interface = "", .type = "IPCP", .enable = false},
+        { .alias = "ppp-2", .dnsserver = "", .interface = "", .type = "IPCP", .enable = false},
+        { .alias = "ra-1", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = false},
+        { .alias = "ra-2", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = false},
+        {}
+    };
+
+    for(int i = 0; forwarding2[i].alias; i++) {
+        f[i] = new_change_forwarding(&forwarding2[i]);
+    }
+
+    print_message("Call SetMode(Mode=DHCPv4)\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "DHCPv4");
+    rv = amxb_call(bus, "DNS.", "SetMode", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding2[i].alias; i++) {
+        expect_check(_unit_test_forwarding_changed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding2[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding3[] = {
+        { .alias = "dhcpv4-1", .dnsserver = "", .interface = "", .type = "DHCPv4", .enable = false},
+        { .alias = "dhcpv4-2", .dnsserver = "", .interface = "", .type = "DHCPv4", .enable = false},
+        { .alias = "dhcpv6-1", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = true},
+        { .alias = "dhcpv6-2", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding3[i].alias; i++) {
+        f[i] = new_change_forwarding(&forwarding3[i]);
+    }
+
+    print_message("Call SetMode(Mode=DHCPv6)\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "DHCPv6");
+    rv = amxb_call(bus, "DNS.", "SetMode", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding3[i].alias; i++) {
+        expect_check(_unit_test_forwarding_changed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding3[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding4[] = {
+        { .alias = "dhcpv6-1", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = false},
+        { .alias = "dhcpv6-2", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = false},
+        { .alias = "ppp-1", .dnsserver = "", .interface = "", .type = "IPCP", .enable = true},
+        { .alias = "ppp-2", .dnsserver = "", .interface = "", .type = "IPCP", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding4[i].alias; i++) {
+        f[i] = new_change_forwarding(&forwarding4[i]);
+    }
+
+    print_message("Call SetMode(Mode=IPCP)\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "IPCP");
+    rv = amxb_call(bus, "DNS.", "SetMode", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding4[i].alias; i++) {
+        expect_check(_unit_test_forwarding_changed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding4[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding5[] = {
+        { .alias = "ppp-1", .dnsserver = "", .interface = "", .type = "IPCP", .enable = false},
+        { .alias = "ppp-2", .dnsserver = "", .interface = "", .type = "IPCP", .enable = false},
+        { .alias = "ra-1", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = true},
+        { .alias = "ra-2", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding5[i].alias; i++) {
+        f[i] = new_change_forwarding(&forwarding5[i]);
+    }
+
+    print_message("Call SetMode(Mode=RouterAdvertisement)\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "RouterAdvertisement");
+    rv = amxb_call(bus, "DNS.", "SetMode", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding5[i].alias; i++) {
+        expect_check(_unit_test_forwarding_changed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding5[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding6[] = {
+        { .alias = "static-1", .dnsserver = "", .interface = "", .type = "Static", .enable = true},
+        { .alias = "static-2", .dnsserver = "", .interface = "", .type = "Static", .enable = true},
+        { .alias = "ra-1", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = false},
+        { .alias = "ra-2", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = false},
+        {}
+    };
+
+    for(int i = 0; forwarding6[i].alias; i++) {
+        f[i] = new_change_forwarding(&forwarding6[i]);
+    }
+
+    print_message("Call SetMode(Mode=Static)\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "Static");
+    rv = amxb_call(bus, "DNS.", "SetMode", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding6[i].alias; i++) {
+        expect_check(_unit_test_forwarding_changed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding6[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding7[] = {
+        { .alias = "dhcpv4-1", .dnsserver = "", .interface = "", .type = "DHCPv4", .enable = true},
+        { .alias = "dhcpv4-2", .dnsserver = "", .interface = "", .type = "DHCPv4", .enable = true},
+        { .alias = "dhcpv6-1", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = true},
+        { .alias = "dhcpv6-2", .dnsserver = "", .interface = "", .type = "DHCPv6", .enable = true},
+        { .alias = "ppp-1", .dnsserver = "", .interface = "", .type = "IPCP", .enable = true},
+        { .alias = "ppp-2", .dnsserver = "", .interface = "", .type = "IPCP", .enable = true},
+        { .alias = "ra-1", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = true},
+        { .alias = "ra-2", .dnsserver = "", .interface = "", .type = "RouterAdvertisement", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding7[i].alias; i++) {
+        f[i] = new_change_forwarding(&forwarding7[i]);
+    }
+
+    print_message("Call SetMode(Mode=Any)\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "Any");
+    rv = amxb_call(bus, "DNS.", "SetMode", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding7[i].alias; i++) {
+        expect_check(_unit_test_forwarding_changed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding7[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    for(int i = 0; forwarding1[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding1[i]);
+    }
+
+    print_message("Remove all forwarding instances\n");
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    for(int i = 0; forwarding1[i].alias != NULL; i++) {
+        amxd_trans_del_inst(&trans, 0, forwarding1[i].alias);
+        expect_check(_unit_test_forwarding_removed, data, data_equal_check, f[i]);
+    }
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+
+    for(int i = 0; forwarding1[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
+
+void test_set_mode_with_dnsservers(UNUSED void** state) {
+    amxb_bus_ctx_t* bus = amxb_be_who_has("DNS.");
+    amxc_var_t args;
+    amxc_var_t ret;
+    int rv = -1;
+    amxd_trans_t trans;
+    amxc_var_t* f[10];
+    amxc_var_t* f2[10];
+    amxc_var_t* dnsservers = NULL;
+    amxc_var_t* list = NULL;
+
+    assert_non_null(bus);
+
+    amxd_trans_init(&trans);
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "Any");
+
+    na_t forwarding1[] = {
+        { .alias = "static-1", .dnsserver = "1.1.1.1", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = false},
+        { .alias = "static-2", .dnsserver = "1.1.4.4", .interface = "Device.Logical.Interface.3.", .type = "Static", .enable = false},
+        { .alias = "dhcpv4-1", .dnsserver = "8.8.8.8", .interface = "Device.Logical.Interface.2.", .type = "DHCPv4", .enable = true},
+        { .alias = "dhcpv4-2", .dnsserver = "8.8.4.4", .interface = "Device.Logical.Interface.2.", .type = "DHCPv4", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding1[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding1[i]);
+    }
+
+    print_message("For each type add forwarding instances\n");
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    for(int i = 0; forwarding1[i].alias != NULL; i++) {
+        amxd_trans_add_inst(&trans, 0, forwarding1[i].alias);
+        amxd_trans_set_value(cstring_t, &trans, "Type", forwarding1[i].type);
+        amxd_trans_set_value(cstring_t, &trans, "DNSServer", forwarding1[i].dnsserver);
+        amxd_trans_set_value(cstring_t, &trans, "Interface", forwarding1[i].interface);
+        amxd_trans_set_value(bool, &trans, "Enable", forwarding1[i].enable);
+        amxd_trans_select_pathf(&trans, ".^");
+        expect_check(_unit_test_forwarding_added, data, data_equal_check, f[i]);
+    }
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+
+    for(int i = 0; forwarding1[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding2[] = {
+        { .alias = "cpe-Forwarding-16", .dnsserver = "3.3.3.3", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = true},
+        { .alias = "cpe-Forwarding-17", .dnsserver = "4.4.4.4", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = true},
+        { .alias = "cpe-Forwarding-18", .dnsserver = "5.5.5.5", .interface = "Device.Logical.Interface.5.", .type = "Static", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding2[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding2[i]);
+    }
+
+    na_t forwarding3[] = {
+        // dnsserver and interface are empty so that the unit tests (new_change_forwarding) don't add those parameters to the event data to be compared
+        { .alias = "static-1", .dnsserver = "", .interface = "", .type = "Static", .enable = true},
+        { .alias = "static-2", .dnsserver = "", .interface = "", .type = "Static", .enable = true},
+        { .alias = "dhcpv4-1", .dnsserver = "", .interface = "", .type = "DHCPv4", .enable = false},
+        { .alias = "dhcpv4-2", .dnsserver = "", .interface = "", .type = "DHCPv4", .enable = false},
+        {}
+    };
+
+    for(int i = 0; forwarding3[i].alias; i++) {
+        f2[i] = new_change_forwarding(&forwarding3[i]);
+    }
+
+    print_message("Call SetMode(Mode=Static, DNSServers={\"Device.Logical.Interface.2.\":[\"3.3.3.3\",\"4.4.4.4\"], \"Device.Logical.Interface.5.\":[\"5.5.5.5\"]})\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Mode", "Static");
+    dnsservers = amxc_var_add_key(amxc_htable_t, &args, "DNSServers", NULL);
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.2.", NULL);
+    amxc_var_add(cstring_t, list, "3.3.3.3");
+    amxc_var_add(cstring_t, list, "4.4.4.4");
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.5.", NULL);
+    amxc_var_add(cstring_t, list, "5.5.5.5");
+    rv = amxb_call(bus, "DNS.", "SetMode", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding2[i].alias; i++) {
+        expect_check(_unit_test_forwarding_added, data, data_equal_check, f[i]);
+    }
+    for(int i = 0; forwarding3[i].alias; i++) {
+        expect_check(_unit_test_forwarding_changed, data, data_equal_check, f2[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding2[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+    for(int i = 0; forwarding3[i].alias; i++) {
+        amxc_var_delete(&f2[i]);
+    }
+
+    na_t forwarding4[] = {
+        { .alias = "static-1", .dnsserver = "1.1.1.1", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = true},
+        { .alias = "static-2", .dnsserver = "1.1.4.4", .interface = "Device.Logical.Interface.3.", .type = "Static", .enable = true},
+        { .alias = "dhcpv4-1", .dnsserver = "8.8.8.8", .interface = "Device.Logical.Interface.2.", .type = "DHCPv4", .enable = false},
+        { .alias = "dhcpv4-2", .dnsserver = "8.8.4.4", .interface = "Device.Logical.Interface.2.", .type = "DHCPv4", .enable = false},
+        { .alias = "cpe-Forwarding-16", .dnsserver = "3.3.3.3", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = true},
+        { .alias = "cpe-Forwarding-17", .dnsserver = "4.4.4.4", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = true},
+        { .alias = "cpe-Forwarding-18", .dnsserver = "5.5.5.5", .interface = "Device.Logical.Interface.5.", .type = "Static", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding4[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding4[i]);
+    }
+
+    print_message("Remove all forwarding instances\n");
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    for(int i = 0; forwarding4[i].alias != NULL; i++) {
+        amxd_trans_del_inst(&trans, 0, forwarding4[i].alias);
+        expect_check(_unit_test_forwarding_removed, data, data_equal_check, f[i]);
+    }
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+
+    for(int i = 0; forwarding4[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
+
+void test_delete_forwardings(UNUSED void** state) {
+    amxb_bus_ctx_t* bus = amxb_be_who_has("DNS.");
+    amxc_var_t args;
+    amxc_var_t ret;
+    int rv = -1;
+    amxd_trans_t trans;
+    amxc_var_t* f[10];
+    amxc_var_t* dnsservers = NULL;
+    amxc_var_t* list = NULL;
+
+    assert_non_null(bus);
+
+    amxd_trans_init(&trans);
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    na_t forwarding1[] = {
+        { .alias = "static-1", .dnsserver = "1.1.1.1", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = true},
+        { .alias = "static-2", .dnsserver = "1.1.4.4", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = false},
+        { .alias = "static-3", .dnsserver = "2.2.2.2", .interface = "Device.Logical.Interface.3.", .type = "Static", .enable = true},
+        { .alias = "static-4", .dnsserver = "2.2.4.4", .interface = "Device.Logical.Interface.3.", .type = "Static", .enable = true},
+        { .alias = "dhcpv4-2", .dnsserver = "8.8.4.4", .interface = "Device.Logical.Interface.2.", .type = "DHCPv4", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding1[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding1[i]);
+    }
+
+    print_message("Add forwarding instances\n");
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    for(int i = 0; forwarding1[i].alias != NULL; i++) {
+        amxd_trans_add_inst(&trans, 0, forwarding1[i].alias);
+        amxd_trans_set_value(cstring_t, &trans, "Type", forwarding1[i].type);
+        amxd_trans_set_value(cstring_t, &trans, "DNSServer", forwarding1[i].dnsserver);
+        amxd_trans_set_value(cstring_t, &trans, "Interface", forwarding1[i].interface);
+        amxd_trans_set_value(bool, &trans, "Enable", forwarding1[i].enable);
+        amxd_trans_select_pathf(&trans, ".^");
+        expect_check(_unit_test_forwarding_added, data, data_equal_check, f[i]);
+    }
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    handle_events();
+
+    for(int i = 0; forwarding1[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    print_message("Call DeleteForwardings with type that is not supported\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Type", "TypeDoesNotExist");
+    dnsservers = amxc_var_add_key(amxc_htable_t, &args, "DNSServers", NULL);
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.2.", NULL);
+    amxc_var_add(cstring_t, list, "1.1.1.1");
+    amxc_var_add(cstring_t, list, "1.1.4.4");
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.3.", NULL);
+    amxc_var_add(cstring_t, list, "2.2.2.2");
+    rv = amxb_call(bus, "DNS.", "DeleteForwardings", &args, &ret, 1);
+    assert_int_not_equal(rv, AMXB_STATUS_OK);
+    handle_events();
+
+    print_message("Call DeleteForwardings with interface that does not exist\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    dnsservers = amxc_var_add_key(amxc_htable_t, &args, "DNSServers", NULL);
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.200.", NULL);
+    amxc_var_add(cstring_t, list, "1.1.1.1");
+    amxc_var_add(cstring_t, list, "1.1.4.4");
+    rv = amxb_call(bus, "DNS.", "DeleteForwardings", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    handle_events();
+
+    print_message("Call DeleteForwardings with empty list of dnsservers\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    dnsservers = amxc_var_add_key(amxc_htable_t, &args, "DNSServers", NULL);
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.2.", NULL);
+    rv = amxb_call(bus, "DNS.", "DeleteForwardings", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    handle_events();
+
+    print_message("Call DeleteForwardings with dnsservers that doesn't exist\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    dnsservers = amxc_var_add_key(amxc_htable_t, &args, "DNSServers", NULL);
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.2.", NULL);
+    amxc_var_add(cstring_t, list, "100.100.100.100");
+    rv = amxb_call(bus, "DNS.", "DeleteForwardings", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    handle_events();
+
+    na_t forwarding3[] = {
+        { .alias = "static-1", .dnsserver = "1.1.1.1", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = true},
+        { .alias = "static-2", .dnsserver = "1.1.4.4", .interface = "Device.Logical.Interface.2.", .type = "Static", .enable = false},
+        { .alias = "static-3", .dnsserver = "2.2.2.2", .interface = "Device.Logical.Interface.3.", .type = "Static", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding3[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding3[i]);
+    }
+
+    print_message("Call DeleteForwardings(DNSServers={\"Device.Logical.Interface.2.\":[\"1.1.1.1\",\"1.1.4.4\"], \"Device.Logical.Interface.3.\":[\"2.2.2.2\"]})\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    dnsservers = amxc_var_add_key(amxc_htable_t, &args, "DNSServers", NULL);
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.2.", NULL);
+    amxc_var_add(cstring_t, list, "1.1.1.1");
+    amxc_var_add(cstring_t, list, "1.1.4.4");
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.3.", NULL);
+    amxc_var_add(cstring_t, list, "2.2.2.2");
+    rv = amxb_call(bus, "DNS.", "DeleteForwardings", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding3[i].alias; i++) {
+        expect_check(_unit_test_forwarding_removed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding3[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding4[] = {
+        { .alias = "dhcpv4-2", .dnsserver = "8.8.4.4", .interface = "Device.Logical.Interface.2.", .type = "DHCPv4", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding4[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding4[i]);
+    }
+
+    print_message("Call DeleteForwardings(DNSServers={\"Device.Logical.Interface.2.\":[\"8.8.4.4\"]}, Type=\"DHCPv4\")\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Type", "DHCPv4");
+    dnsservers = amxc_var_add_key(amxc_htable_t, &args, "DNSServers", NULL);
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.2.", NULL);
+    amxc_var_add(cstring_t, list, "8.8.4.4");
+    rv = amxb_call(bus, "DNS.", "DeleteForwardings", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding4[i].alias; i++) {
+        expect_check(_unit_test_forwarding_removed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding4[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    na_t forwarding5[] = {
+        { .alias = "static-4", .dnsserver = "2.2.4.4", .interface = "Device.Logical.Interface.3.", .type = "Static", .enable = true},
+        {}
+    };
+
+    for(int i = 0; forwarding5[i].alias; i++) {
+        f[i] = new_add_forwarding(&forwarding5[i]);
+    }
+
+    print_message("Call DeleteForwardings(DNSServers={\"Device.Logical.Interface.3.\":[\"2.2.4.4\"]}, Type=\"Static\")\n");
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Type", "Static");
+    dnsservers = amxc_var_add_key(amxc_htable_t, &args, "DNSServers", NULL);
+    list = amxc_var_add_key(amxc_llist_t, dnsservers, "Device.Logical.Interface.3.", NULL);
+    amxc_var_add(cstring_t, list, "2.2.4.4");
+    rv = amxb_call(bus, "DNS.", "DeleteForwardings", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    for(int i = 0; forwarding5[i].alias; i++) {
+        expect_check(_unit_test_forwarding_removed, data, data_equal_check, f[i]);
+    }
+    handle_events();
+
+    for(int i = 0; forwarding5[i].alias; i++) {
+        amxc_var_delete(&f[i]);
+    }
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}

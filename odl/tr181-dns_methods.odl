@@ -34,6 +34,17 @@ import "mod-dns-methods.so" as dns_methods;
         %protected void DeleteForwarding(%in %mandatory string Alias);
 
         /**
+         * Method to remove one or more Forwarding instance(s) that match IP address, interface and type.
+         * The default type is: Static
+         * @param DNSServers Htable of static DNS server IP addresses. E.g.: {"Device.Logical.Interface.2.":["8.8.8.8","4.4.4.4"], "Device.Logical.Interface.5.":["1.1.1.1"]}
+         * @param Type One of: DHCPv4, DHCPv6, IPCP, RouterAdvertisement, Static
+         * @error invalid_function_argument
+         * @return none.
+         * @version 1.0
+         */
+        %protected void DeleteForwardings(%in %mandatory htable DNSServers, %in string Type);
+
+        /**
          * Method to add or modify a Server instance.
          * @param Alias Unique Identifier of the instance. If Alias does not yet exist then the instance is created. Otherwise the instance is modified.
          * @param Enable
@@ -89,5 +100,19 @@ import "mod-dns-methods.so" as dns_methods;
          * @version 1.0
          */
         %protected void RemoveIPFromHost(%in %mandatory string Alias, %in csv_string IPAddresses);
+
+        /**
+         * Method to disable/enable all instances that have a Type parameter value that (doesn't) match with the DNS mode.
+         * Mode "Any" will enable all instances.
+         * Mode "Dynamic" will enable only instances that are not of type "Static".
+         * Other modes compare the instance's Type parameter with the DNS mode.
+         * Instances will be created for ip addresses in DNSServers that do not yet exist.
+         * @param Mode One of: DHCPv4, DHCPv6, IPCP, RouterAdvertisement, Static, Dynamic, Any
+         * @param DNSServers Htable of static DNS server IP addresses. E.g.: {"Device.Logical.Interface.2.":["8.8.8.8","4.4.4.4"], "Device.Logical.Interface.5.":["1.1.1.1"]}
+         * @error invalid_function_argument
+         * @return none.
+         * @version 1.0
+         */
+        %protected void SetMode(%in %mandatory string Mode, %in htable DNSServers);
     }
 }
