@@ -1,3 +1,9 @@
+tr181-dns (1.1.0) unstable; urgency=medium
+
+  * move part of DNSMode functionality to tr181-dns
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 14 Jan 2023 08:39:09 +0000
+
 tr181-dns (1.0.1) unstable; urgency=medium
 
   * no DNS: router advertisement option RDNSS parsing is wrong

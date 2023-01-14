@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.0 - 2023-01-14(08:39:09 +0000)
+
+### New
+
+- move part of DNSMode functionality to tr181-dns
+
 ## Release v1.0.1 - 2023-01-12(11:17:39 +0000)
 
 ### Fixes
