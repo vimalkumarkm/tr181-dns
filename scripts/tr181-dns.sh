@@ -9,13 +9,23 @@ case $1 in
         ;;
     stop|shutdown)
         if [ -f /var/run/${name}.pid ]; then
-            kill `cat /var/run/${name}.pid`
+            kill "$(cat /var/run/${name}.pid)"
         else
             killall ${name}
-	fi
+        fi
         ;;
     debuginfo)
         ubus-cli "DNS.?"
+        if [ -f /etc/unbound/unbound.conf ]; then
+            printf "\ncat /etc/unbound/unbound.conf\n"
+            cat /etc/unbound/unbound.conf
+        fi
+        printf "\nuci show dhcp\n"
+        uci show dhcp
+        for f in /var/etc/dnsmasq* /tmp/hosts/*; do
+            printf "\ncat %s\n" "$f"
+            cat "$f"
+        done
         ;;
     restart)
         $0 stop
