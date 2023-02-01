@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.2 - 2023-02-01(09:58:39 +0000)
+
+### Fixes
+
+- tr181-dns process doesn't stop with SIGTERM (stuck in ps state Rs)
+
 ## Release v1.1.1 - 2023-02-01(09:35:44 +0000)
 
 ### Changes
