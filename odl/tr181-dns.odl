@@ -27,10 +27,11 @@
     };
 }
 
+#include "mod_sahtrace.odl"; // first entry-point so it is unloaded last
+
 import "${name}.so" as plugin_so;
 import "mod-dmext.so";
 
-#include "mod_sahtrace.odl";
 include "${name}_definition.odl";
 #include "${name}_amendment.odl";
 #include "${name}_methods.odl";

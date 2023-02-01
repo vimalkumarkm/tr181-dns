@@ -146,11 +146,15 @@ static bool client_config_changed(void) {
     amxd_status_t trans_rv = amxd_status_unknown_error;
     amxd_object_t* templ = server_template();
     amxc_string_t expr;
+    amxd_dm_t* dm = get_dm();
     bool rv = false;
 
     memset(&ctx, 0, sizeof(ccc_t));
+
     amxd_trans_init(&ctx.trans);
     amxd_trans_set_attr(&ctx.trans, amxd_tattr_change_ro, true);
+
+    when_null(dm, exit); // e.g. because the destroy action handler calls this function which happens after entry-point received stop
 
     unlink(TMP_RESOLV_CONF);
 
@@ -166,17 +170,16 @@ static bool client_config_changed(void) {
     fclose(ctx.file);
     ctx.file = NULL;
 
-    when_false_trace(ctx.count > 0, exit, WARNING, "No nameservers written to file[%s]", RESOLV_CONF);
-
     rename(TMP_RESOLV_CONF, RESOLV_CONF);
+
     SAH_TRACEZ_INFO(ME, "Updated file[%s] with %d nameserver(s)", RESOLV_CONF, ctx.count);
 
-    rv = true;
-
-exit:
     amxd_object_for_all(templ, "[Enable==false].", client_config_status_disabled_cb, &ctx.trans);
-    trans_rv = amxd_trans_apply(&ctx.trans, get_dm());
-    when_false_trace(trans_rv == amxd_status_ok, exit, WARNING, "Transaction failed: %d", trans_rv);
+    trans_rv = amxd_trans_apply(&ctx.trans, dm);
+    when_failed_trace(trans_rv, exit, ERROR, "Transaction failed: %d", trans_rv);
+
+    rv = true;
+exit:
     amxd_trans_clean(&ctx.trans);
     return rv;
 }
