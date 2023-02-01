@@ -1,3 +1,9 @@
+tr181-dns (1.1.1) unstable; urgency=medium
+
+  * add more debug info
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 01 Feb 2023 09:35:45 +0000
+
 tr181-dns (1.1.0) unstable; urgency=medium
 
   * move part of DNSMode functionality to tr181-dns
