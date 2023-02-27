@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.3 - 2023-02-27(12:28:40 +0000)
+
+### Fixes
+
+- [CDROUTER][DNS] The DNS proxy seems not working on the Box LAN GUA IPv6@
+
 ## Release v1.1.2 - 2023-02-01(09:58:39 +0000)
 
 ### Fixes
