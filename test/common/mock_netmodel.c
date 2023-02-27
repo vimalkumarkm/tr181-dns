@@ -110,12 +110,14 @@ static convert_path_t converter[] = {
 void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret) {
     const char* class = GET_CHAR(args, "class");
     assert_non_null(class);
-    if(strcmp(class, "getFirstParameter") == 0) {
+    if(strcmp(class, "getAddrs") == 0) {
+        amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+        amxc_var_t* entry = amxc_var_add(amxc_htable_t, ret, NULL);
+        amxc_var_add_key(cstring_t, entry, "NetDevName", "eth0");
+    } else if(strcmp(class, "getFirstParameter") == 0) {
         const char* parameter = GET_CHAR(args, "name");
         assert_non_null(parameter);
-        if(strcmp(parameter, "NetDevName") == 0) {
-            amxc_var_set(cstring_t, ret, "eth0");
-        } else if(strcmp(parameter, "DNSServers") == 0) {
+        if(strcmp(parameter, "DNSServers") == 0) {
             amxc_var_set(cstring_t, ret, "1.2.3.4,5.6.7.8");
         }
     } else if(strcmp(class, "getDHCPOption") == 0) {
@@ -140,36 +142,34 @@ void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret) {
 void lan_get_result(amxc_var_t* args, amxc_var_t* ret) {
     const char* class = GET_CHAR(args, "class");
     assert_non_null(class);
-    if(strcmp(class, "getFirstParameter") == 0) {
-        const char* parameter = GET_CHAR(args, "name");
-        assert_non_null(parameter);
-        if(strcmp(parameter, "NetDevName") == 0) {
-            amxc_var_set(cstring_t, ret, "br-lan");
-        }
+    if(strcmp(class, "getAddrs") == 0) {
+        amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+        amxc_var_t* entry = amxc_var_add(amxc_htable_t, ret, NULL);
+        amxc_var_add_key(cstring_t, entry, "NetDevName", "br-lan");
     }
 }
 
 void guest_get_result(amxc_var_t* args, amxc_var_t* ret) {
     const char* class = GET_CHAR(args, "class");
     assert_non_null(class);
-    if(strcmp(class, "getFirstParameter") == 0) {
-        const char* parameter = GET_CHAR(args, "name");
-        assert_non_null(parameter);
-        if(strcmp(parameter, "NetDevName") == 0) {
-            amxc_var_set(cstring_t, ret, "br-guest");
-        }
+    if(strcmp(class, "getAddrs") == 0) {
+        amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+        amxc_var_t* entry = amxc_var_add(amxc_htable_t, ret, NULL);
+        amxc_var_add_key(cstring_t, entry, "NetDevName", "br-guest");
     }
 }
 
 void dslite_get_result(amxc_var_t* args, amxc_var_t* ret) {
     const char* class = GET_CHAR(args, "class");
     assert_non_null(class);
-    if(strcmp(class, "getFirstParameter") == 0) {
+    if(strcmp(class, "getAddrs") == 0) {
+        amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+        amxc_var_t* entry = amxc_var_add(amxc_htable_t, ret, NULL);
+        amxc_var_add_key(cstring_t, entry, "NetDevName", "dslite0");
+    } else if(strcmp(class, "getFirstParameter") == 0) {
         const char* parameter = GET_CHAR(args, "name");
         assert_non_null(parameter);
-        if(strcmp(parameter, "NetDevName") == 0) {
-            amxc_var_set(cstring_t, ret, "dslite0");
-        } else if(strcmp(parameter, "DNSServers") == 0) {
+        if(strcmp(parameter, "DNSServers") == 0) {
             amxc_var_set(cstring_t, ret, "1.1.1.1,2.2.2.2");
         }
     } else if(strcmp(class, "getDHCPOption") == 0) {
@@ -262,7 +262,15 @@ static amxd_status_t _closeQuery(amxd_object_t* object,
             continue;
         }
 
-        if(strcmp(class_a, "getFirstParameter") == 0) {
+        if(strcmp(class_a, "getAddrs") == 0) {
+            const char* flag_b = GET_CHAR(var, "flag");
+            if((strcmp(flag_a, flag_b) != 0)) {
+                continue;
+            }
+
+            query = var;
+            break;
+        } else if(strcmp(class_a, "getFirstParameter") == 0) {
             const char* flag_b = GET_CHAR(var, "flag");
             const char* name_b = GET_CHAR(var, "name");
             if((strcmp(name_a, name_b) != 0) ||
@@ -318,6 +326,7 @@ void change_netdevname(const char* tr181_interface, const char* netdevname) {
     amxc_var_t* data = NULL;
     amxc_var_t* query = NULL;
     amxd_object_t* query_obj = NULL;
+    amxc_var_t* entry = NULL;
     amxc_string_t path;
 
     amxc_string_init(&path, 0);
@@ -325,12 +334,10 @@ void change_netdevname(const char* tr181_interface, const char* netdevname) {
     amxc_var_for_each(var, &dummy_open_queries) {
         const char* class = GET_CHAR(var, "class");
         const char* flag = GET_CHAR(var, "flag");
-        const char* name = GET_CHAR(var, "name");
         const char* netmodel_intf_name = GET_CHAR(var, "netmodel_intf_name");
         if((strcmp(netmodel_intf_name, tr181_interface) != 0) ||
-           (strcmp(class, "getFirstParameter") != 0) ||
-           (strcmp(flag, "netdev-up") != 0) ||
-           (strcmp(name, "NetDevName") != 0)) {
+           (strcmp(class, "getAddrs") != 0) ||
+           (strcmp(flag, "ipv4 || ipv6") != 0)) {
             continue;
         }
         query = var;
@@ -344,7 +351,9 @@ void change_netdevname(const char* tr181_interface, const char* netdevname) {
     amxc_var_init(&sig_data);
     amxc_var_set_type(&sig_data, AMXC_VAR_ID_HTABLE);
     data = amxc_var_add_new_key(&sig_data, "Result");
-    amxc_var_set(cstring_t, data, netdevname);
+    amxc_var_set_type(data, AMXC_VAR_ID_LIST);
+    entry = amxc_var_add(amxc_htable_t, data, NULL);
+    amxc_var_add_key(cstring_t, entry, "NetDevName", netdevname);
     amxd_object_send_signal(query_obj, "query", &sig_data, true);
     amxc_var_clean(&sig_data);
     amxc_string_clean(&path);

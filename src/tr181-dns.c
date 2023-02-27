@@ -203,7 +203,6 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
     initialize_firewall();
     initialize_netdevname();
     initialize_dhcpoption();
-
 exit:
     return 0;
 }

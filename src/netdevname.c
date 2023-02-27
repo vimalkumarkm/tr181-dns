@@ -97,13 +97,9 @@ exit:
 
 static void netdevname_cb(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     interface_t* interface = (interface_t*) priv;
-    const char* netdevname = GET_CHAR(result, NULL);
+    const char* netdevname = GETP_CHAR(result, "0.NetDevName");
     const char* tr181_interface = amxc_htable_it_get_key(&interface->it);
     amxc_var_t args;
-    amxc_var_t* from = NULL;
-    amxc_var_t* to = NULL;
-    int compare = 0;
-    int rv = -1;
 
     if(netdevname == NULL) {
         netdevname = "";
@@ -112,21 +108,16 @@ static void netdevname_cb(UNUSED const char* sig_name, const amxc_var_t* result,
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "tr181_interface", tr181_interface);
-    from = amxc_var_add_key(cstring_t, &args, "from", interface->netdevname == NULL ? "" : interface->netdevname);
-    to = amxc_var_add_key(cstring_t, &args, "to", netdevname);
+    amxc_var_add_key(cstring_t, &args, "from", interface->netdevname == NULL ? "" : interface->netdevname);
+    amxc_var_add_key(cstring_t, &args, "to", netdevname);
 
     SAH_TRACEZ_INFO(ME, "NetDevName of %s changed: '%s' -> '%s'", tr181_interface, interface->netdevname, netdevname);
 
     FREE(interface->netdevname);
     interface->netdevname = strdup(netdevname); // must be done before amxd_object_send_signal otherwise the event handlers get the old value from get_netdevname
 
-    rv = amxc_var_compare(from, to, &compare);
-    when_false_trace(rv == 0, exit, ERROR, "Could not compare results");
-    if(compare != 0) { // only create event when something changed
-        amxd_object_send_signal(amxd_dm_get_root(get_dm()), "dns:netdevname-changed", &args, true);
-    }
+    amxd_object_send_signal(amxd_dm_get_root(get_dm()), "dns:netdevname-changed", &args, true);
 
-exit:
     amxc_var_clean(&args);
 }
 
@@ -161,7 +152,8 @@ bool query_netdevname(const char* tr181_interface, const char** netdevname) {
         if(netdevname != NULL) {
             *netdevname = NULL;
         }
-        interface->netdevname_query = netmodel_openQuery_getFirstParameter(tr181_interface, "DNS", "NetDevName", "netdev-up", netmodel_traverse_down, netdevname_cb, interface);
+        // need to be notified every time a new ip address is added as we need to restart unbound
+        interface->netdevname_query = netmodel_openQuery_getAddrs(tr181_interface, "DNS", "ipv4 || ipv6", netmodel_traverse_down, netdevname_cb, interface);
         if(interface->netdevname_query == NULL) {
             SAH_TRACEZ_ERROR(ME, "Failed to open netdevname query for '%s'", tr181_interface);
             interface_clean(&interface);
