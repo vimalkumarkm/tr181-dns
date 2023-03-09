@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.4 - 2023-03-09(12:02:47 +0000)
+
+### Other
+
+- tr181-components: missing explicit dependency on rpcd service providing ubus uci backend
+- [Config] enable configurable coredump generation
+
 ## Release v1.1.3 - 2023-02-27(12:28:40 +0000)
 
 ### Fixes
