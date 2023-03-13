@@ -83,7 +83,6 @@ static dns_handlers_t client_handlers = {
     .enable = client_enable,
     .disable = client_disable,
     .enable_changed = dummy_enable_changed,
-    .get_template = server_template,
     .take_dnsserver_from_pool = take_dnsserver_from_client_pool,
     .push_dnsserver_to_pool = push_dnsserver_to_client_pool,
 };

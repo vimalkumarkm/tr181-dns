@@ -81,7 +81,6 @@ static dns_handlers_t relay_handlers = {
     .enable = relay_enable,
     .disable = relay_disable,
     .enable_changed = enable_changed,
-    .get_template = forwarding_template,
     .take_dnsserver_from_pool = take_dnsserver_from_relay_pool,
     .push_dnsserver_to_pool = push_dnsserver_to_relay_pool,
 };

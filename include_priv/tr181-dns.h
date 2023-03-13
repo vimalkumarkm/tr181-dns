@@ -96,7 +96,6 @@ typedef struct {
     bool (* enable)(amxd_object_t* obj);
     void (* disable)(amxd_object_t* obj);
     bool (* enable_changed)(bool is_enabled);
-    amxd_object_t* (*get_template)(void);
     char* (*take_dnsserver_from_pool)(const char* tr181_interface, const char* type);
     void (* push_dnsserver_to_pool)(const char* tr181_interface, const char* type, const char* dnsserver);
 } dns_handlers_t;
