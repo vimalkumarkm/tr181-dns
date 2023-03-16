@@ -41,8 +41,24 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
-	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
-	$(foreach odl,$(wildcard odl/defaults.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults.d/;)
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults-gw.d
+	$(foreach odl,$(wildcard odl/defaults-gw.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults-gw.d/;)
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults-ap.d
+	$(foreach odl,$(wildcard odl/defaults-ap.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults-ap.d/;)
+endif
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(DEST)/etc/amx/$(COMPONENT)
+	ln -sfr $(DEST)/etc/amx/$(COMPONENT)/defaults-gw.d $(DEST)/etc/amx/$(COMPONENT)/defaults.d
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+ifneq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(DEST)/etc/amx/$(COMPONENT)
+	ln -sfr $(DEST)/etc/amx/$(COMPONENT)/defaults-ap.d $(DEST)/etc/amx/$(COMPONENT)/defaults.d
+endif
+endif
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
@@ -58,8 +74,24 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
-	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
-	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults-gw.d
+	$(INSTALL) -D -p -m 0644 odl/defaults-gw.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-gw.d/
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults-ap.d
+	$(INSTALL) -D -p -m 0644 odl/defaults-ap.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-ap.d/
+endif
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-gw.d $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
+endif
+ifeq ($(CONFIG_ACCESPOINT),y)
+ifneq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-ap.d $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
+endif
+endif
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)

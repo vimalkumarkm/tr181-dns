@@ -3,7 +3,6 @@
 **/run_test
 **/a.out
 **/core
-**/*.d
 **/*.o
 **/*.so
 **/*.swp

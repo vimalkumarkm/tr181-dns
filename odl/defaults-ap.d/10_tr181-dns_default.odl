@@ -1,0 +1,48 @@
+%populate {
+    object DNS {
+        object Relay {
+            object Forwarding {
+                instance add("dhcpv4-1") {
+                    parameter Type = "DHCPv4";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+                instance add("dhcpv4-2") {
+                    parameter Type = "DHCPv4";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+                instance add("dhcpv6-1") {
+                    parameter Type = "DHCPv6";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+                instance add("dhcpv6-2") {
+                    parameter Type = "DHCPv6";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+                instance add("ra-1") {
+                    parameter Type = "RouterAdvertisement";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+                instance add("ra-2") {
+                    parameter Type = "RouterAdvertisement";
+                    parameter Interface = "Device.Logical.Interface.1.";
+                    parameter Enable = true;
+                }
+            }
+        }
+        object Client {
+            object Server {
+                instance add("lo") {
+                    parameter Type = "Static";
+                    parameter Interface = "Device.IP.Interface.1.";
+                    parameter DNSServer = "127.0.0.1";
+                    parameter Enable = true;
+                }
+            }
+        }
+    }
+}
