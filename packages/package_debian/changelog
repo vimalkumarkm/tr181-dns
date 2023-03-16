@@ -1,3 +1,10 @@
+tr181-dns (1.1.5) unstable; urgency=medium
+
+  * DNS servers are disabled in wanmode ppp
+  * Add AP config files
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 16 Mar 2023 14:28:55 +0000
+
 tr181-dns (1.1.4) unstable; urgency=medium
 
   * tr181-components: missing explicit dependency on rpcd service providing ubus uci backend

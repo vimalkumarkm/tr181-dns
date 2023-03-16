@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.5 - 2023-03-16(14:28:54 +0000)
+
+### Fixes
+
+- DNS servers are disabled in wanmode ppp
+
+### Other
+
+- Add AP config files
+
 ## Release v1.1.4 - 2023-03-09(12:02:47 +0000)
 
 ### Other
