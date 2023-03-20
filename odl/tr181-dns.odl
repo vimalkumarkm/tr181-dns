@@ -27,6 +27,8 @@
     };
 }
 
+requires "Firewall.";
+
 #include "mod_sahtrace.odl"; // first entry-point so it is unloaded last
 
 import "${name}.so" as plugin_so;
