@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.7 - 2023-03-20(12:36:46 +0000)
+
+### Fixes
+
+- random: firewall rule allowing DNS traffic from LAN is missing
+
 ## Release v1.1.6 - 2023-03-17(18:42:49 +0000)
 
 ### Other
