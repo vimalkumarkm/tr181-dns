@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.8 - 2023-03-21(14:24:42 +0000)
+
+### Fixes
+
+- Add missing DNS.Relay.LANInterface for AP
+
 ## Release v1.1.7 - 2023-03-20(12:36:46 +0000)
 
 ### Fixes
