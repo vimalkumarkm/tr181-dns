@@ -104,8 +104,8 @@ int test_teardown(UNUSED void** state) {
 void test_firewall_open(UNUSED void** state) {
     amxd_trans_t trans;
     nss_t service[] = {
-        {.id = "dns-Logical-2", .interface = "Device.Logical.Interface.2.", .protocol = "UDP,TCP", .enable = true, .ipversion = 0, .destination_port = 53},
-        {.id = "dns-Logical-3", .interface = "Device.Logical.Interface.3.", .protocol = "UDP,TCP", .enable = true, .ipversion = 0, .destination_port = 53},
+        {.id = "dns-Logical-2", .interface = "Device.Logical.Interface.2.", .protocol = "17,6", .enable = true, .ipversion = 0, .destination_port = 53},
+        {.id = "dns-Logical-3", .interface = "Device.Logical.Interface.3.", .protocol = "17,6", .enable = true, .ipversion = 0, .destination_port = 53},
     };
     amxc_var_t* s1 = new_set_service(&service[0]);
     amxc_var_t* s2 = new_set_service(&service[1]);
