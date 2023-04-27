@@ -165,7 +165,7 @@ static void query_cb(UNUSED const char* sig_name, const amxc_var_t* result, void
     amxc_var_add_key(cstring_t, &args, "tr181_interface", interface->tr181_interface);
     amxc_var_add_key(cstring_t, &args, "type", interface->type);
     from = amxc_var_add_key(cstring_t, &args, "from", GET_CHAR(&interface->result, NULL) == NULL ? "" : GET_CHAR(&interface->result, NULL));
-    to = amxc_var_add_key(cstring_t, &args, "to", GET_CHAR(&result_csv, NULL));
+    to = amxc_var_add_key(cstring_t, &args, "to", GET_CHAR(&result_csv, NULL) == NULL ? "" : GET_CHAR(&result_csv, NULL));
 
     SAH_TRACEZ_INFO(ME, "DHCPOption/DNSServers of %s changed (type=%s): '%s' -> '%s'", interface->tr181_interface, interface->type, GET_CHAR(from, NULL), GET_CHAR(to, NULL));
 
