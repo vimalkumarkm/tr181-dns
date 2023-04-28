@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.10 - 2023-04-28(06:31:59 +0000)
+
+### Fixes
+
+- Crash during boot
+
 ## Release v1.1.9 - 2023-04-21(06:33:19 +0000)
 
 ### Fixes
