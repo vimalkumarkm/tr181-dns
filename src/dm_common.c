@@ -381,6 +381,7 @@ exit:
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,
                   UNUSED void* const priv) {
+    (void) sig_name; // use variable when tracing is disabled
     SAH_TRACEZ_WARNING(ME, "event received - %s", sig_name);
     amxc_var_log(data);
 }

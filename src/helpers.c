@@ -85,6 +85,7 @@ void set_status(amxd_object_t* obj, const char* status) {
 
     if(amxd_status_ok != amxd_trans_apply(&trans, get_dm())) {
         const char* name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
+        (void) name; // use variable when tracing is disabled
         SAH_TRACEZ_WARNING(ME, "Object[%s] failed to update status to '%s'", name, status);
     }
 
