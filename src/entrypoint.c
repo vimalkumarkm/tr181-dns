@@ -84,6 +84,20 @@ typedef struct {
 
 static dns_t dns;
 
+amxd_object_t* relay_config_template(void) {
+    amxd_object_t* config = NULL;
+    const char* prefix = NULL;
+    prefix = GET_CHAR(get_config(), "prefix_");
+    if(prefix == NULL) {
+        prefix = "";
+    }
+    config = amxd_dm_findf(get_dm(), "DNS.Relay.%sConfig.", prefix);
+    if(config == NULL) {
+        SAH_TRACEZ_WARNING(ME, "Failed to find config template");
+    }
+    return config;
+}
+
 amxd_dm_t* get_dm(void) {
     return dns.dm;
 }
@@ -177,6 +191,7 @@ static bool load_modules(amxd_object_t* obj) {
     amxm_module_add_function(mod, "server-state-changed", update_forwarding_state);
     amxm_module_add_function(mod, "add-server", core_add_server);
     amxm_module_add_function(mod, "remove-server", core_remove_server);
+    amxm_module_add_function(mod, "flush-cache-reply", core_flush_cache_reply);
 
     rv &= load_dns_module(obj);
     rv &= load_firewall_module(obj);
@@ -200,7 +215,6 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
         goto exit;
     }
 
-    initialize_firewall();
     initialize_netdevname();
     initialize_dhcpoption();
 exit:
@@ -208,7 +222,6 @@ exit:
 }
 
 static int cleanup(void) {
-    clean_firewall();
     clean_netdevname();
     clean_dhcpoption();
     unload_modules();
@@ -242,7 +255,6 @@ void _app_start(UNUSED const char* const sig_name,
     SAH_TRACEZ_INFO(ME, "app-start");
     load_modules(amxd_dm_findf(get_dm(), "DNS"));
 
-    lan_interface_start();
     hosts_start();
     client_start();
     relay_start();

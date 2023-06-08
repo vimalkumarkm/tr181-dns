@@ -28,8 +28,9 @@
              * Interfaces over which the DNS queries are received.
              * @version 1.0
              */
-            %protected %persistent object LANInterface[] {
-                counted with LANInterfaceNumberOfEntries;
+            %persistent object '${prefix_}Config'[] {
+                counted with '${prefix_}ConfigNumberOfEntries';
+                on action destroy call config_on_destroy;
 
                 /**
                  * A non-volatile unique key used to reference this instance.
@@ -40,12 +41,50 @@
                 }
 
                 /**
-                 * The value MUST be the Path Name of a row in the IP.Interface table.
+                 * The value MUST be the Path Name of a row in the Forwarding table.
+                 * Specifies the list of the DNS forwarders to be used.
                  * @version 1.0
                  */
-                %protected %persistent string Interface {
+                %persistent string ForwardingRef {
                     on action validate call check_maximum_length 256;
                 }
+
+                /**
+                 * The value MUST be the Path Name of a row in the IP.Interface table.
+                 * Specifies the IP interface over which the DNS query is received.
+                 * @version 1.0
+                 */
+                %persistent string Interface {
+                    on action validate call check_maximum_length 256;
+                }
+
+                /**
+                 * Specifies the size of cache in kilobytes.
+                 * When '0' is specified, no DNS results will be cached.
+                 * @version 1.0
+                 */
+                %persistent uint32 CacheSize = 0;
+
+                /**
+                 * Specifies the minimum TTL value for the entry in the cache.
+                 * When '0' is specified, this feature is disabled.
+                 * @version 1.0
+                 */
+                %persistent uint32 CacheMinTTL = 0;
+
+                /**
+                 * Specifies the maximum TTL value for the entry in the cache.
+                 * When '0' is specified, this feature is disabled.
+                 * @version 1.0
+                 */
+                %persistent uint32 CacheMaxTTL = 86400;
+
+                /**
+                 * This command empties the cache.
+                 * @return void
+                 * @version 1.0
+                 */
+                void FlushCache();
             }
 
             /**
@@ -134,14 +173,16 @@
     on event "dm:object-changed" call dnsserver_changed
         filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+\.$" && contains("parameters.DNSServer")';
 
-    on event "dm:instance-added" call lan_interface_added
-        filter 'path matches "DNS\.Relay\.LANInterface\.$"';
+    on event "dm:instance-added" call config_added
+        filter 'path matches "DNS\.Relay\.${prefix_}Config\.$"';
 
-    on event "dm:object-changed" call lan_interface_changed
-        filter 'path matches "DNS\.Relay\.LANInterface\.[0-9]+\.$" && contains("parameters.Interface")';
-
-    on event "dm:instance-removed" call lan_interface_removed
-        filter 'path matches "DNS\.Relay\.LANInterface\.$"';
+    on event "dm:object-changed" call config_changed
+        filter 'path matches "DNS\.Relay\.${prefix_}Config\.[0-9]+\.$" && (
+                   contains("parameters.Interface") ||
+                   contains("parameters.CacheSize") ||
+                   contains("parameters.CacheMaxTTL") ||
+                   contains("parameters.CacheMinTTL")
+               )';
 
     on event "dm:object-changed" call enable_changed
         filter 'path matches "DNS\.Relay\.$" && contains("parameters.Enable")';

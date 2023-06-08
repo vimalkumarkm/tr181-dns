@@ -157,6 +157,7 @@ static AMXM_CONSTRUCTOR module_start(void) {
         {"remove-interface", dummy_remove_interface},
         {"enable-changed", dummy_enable_changed},
         {"debug", not_implemented},
+        {"flush-cache", not_implemented},
         {NULL, 0}
     };
 

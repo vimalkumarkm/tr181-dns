@@ -73,6 +73,8 @@
 
 #define ME "relay"
 
+#define GET_UINT64(a, n) amxc_var_dyncast(uint64_t, n == NULL ? a : GET_ARG(a, n))
+
 static amxc_var_t fd_handlers;
 
 // can be called by dns controller
@@ -207,6 +209,15 @@ exit:
     return 0;
 }
 
+// can be called by dns controller
+int core_flush_cache_reply(UNUSED const char* function_name,
+                           amxc_var_t* args,
+                           UNUSED amxc_var_t* ret) {
+
+    flush_cache_deferred_reply(GET_UINT64(args, "call_id"), GET_UINT32(args, "status"));
+    return 0;
+}
+
 // can be called by failover controller
 int update_forwarding_state(UNUSED const char* function_name,
                             amxc_var_t* args,
@@ -259,6 +270,8 @@ int core_remove_server(UNUSED const char* function_name,
                        amxc_var_t* ret) {
     return remove_server(args, ret, false);
 }
+
+
 
 DESTRUCTOR static void clean_core(void) {
     amxc_var_clean(&fd_handlers);

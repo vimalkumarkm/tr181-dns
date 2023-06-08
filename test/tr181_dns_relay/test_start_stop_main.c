@@ -88,6 +88,11 @@ int main(void) {
         cmocka_unit_test(test_relay_type_ppp_remove),
         cmocka_unit_test(test_relay_type_ppp_change_query_result_dnsserver),
         cmocka_unit_test(test_relay_type_router_advertisement_add),
+        cmocka_unit_test(test_config_add),
+        cmocka_unit_test(test_config_change_cache),
+        cmocka_unit_test(test_config_change_interface),
+        cmocka_unit_test(test_config_flush_cache),
+        cmocka_unit_test(test_config_remove),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

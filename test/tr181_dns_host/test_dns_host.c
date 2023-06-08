@@ -104,17 +104,17 @@ int test_teardown(UNUSED void** state) {
 void test_firewall_open(UNUSED void** state) {
     amxd_trans_t trans;
     nss_t service[] = {
-        {.id = "dns-Logical-2", .interface = "Device.Logical.Interface.2.", .protocol = "17,6", .enable = true, .ipversion = 0, .destination_port = 53},
-        {.id = "dns-Logical-3", .interface = "Device.Logical.Interface.3.", .protocol = "17,6", .enable = true, .ipversion = 0, .destination_port = 53},
+        {.id = "dns-1", .interface = "Device.Logical.Interface.2.", .protocol = "17,6", .enable = true, .ipversion = 0, .destination_port = 53},
+        {.id = "dns-2", .interface = "Device.Logical.Interface.3.", .protocol = "17,6", .enable = true, .ipversion = 0, .destination_port = 53},
     };
     amxc_var_t* s1 = new_set_service(&service[0]);
     amxc_var_t* s2 = new_set_service(&service[1]);
     amxc_var_t* i1 = new_set_interface("br-lan");
     amxc_var_t* i2 = new_set_interface("br-guest");
 
-    print_message("step: change 'DNS.Relay.LANInterface' to 2 instances\n");
+    print_message("step: change 'DNS.Relay.Config' to 2 instances\n");
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DNS.Relay.LANInterface.");
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.");
     amxd_trans_add_inst(&trans, 0, "lan-1");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.2.");
     amxd_trans_select_pathf(&trans, ".^");
@@ -122,7 +122,7 @@ void test_firewall_open(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.3.");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    print_message("expectation: two firewall service instances are added: dns-lan and dns-guest (1 for each interface in 'DNS.Relay.LANInterface')\n");
+    print_message("expectation: two firewall service instances are added: dns-lan and dns-guest (1 for each interface in 'DNS.Relay.Config')\n");
     expect_check(unit_tests_set_interface, args, interface_equal_check, i1);
     expect_check(unit_tests_set_interface, args, interface_equal_check, i2);
     expect_check(unit_tests_set_service, args, service_equal_check, s1);
@@ -436,24 +436,24 @@ void test_2_hosts_with_same_interface(UNUSED void** state) {
 }
 
 void test_firewall_close(UNUSED void** state) {
-    amxc_var_t* s1 = new_delete_service("dns-Logical-2");
-    amxc_var_t* s2 = new_delete_service("dns-Logical-3");
+    amxc_var_t* s1 = new_delete_service("dns-1");
+    amxc_var_t* s2 = new_delete_service("dns-2");
     amxc_var_t* i1 = new_set_interface("br-lan");
     amxc_var_t* i2 = new_set_interface("br-guest2");
     amxd_trans_t trans;
 
-    print_message("step: remove all instances of 'DNS.Relay.LANInterface.'\n");
+    print_message("step: remove all instances of 'DNS.Relay.Config.'\n");
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DNS.Relay.LANInterface.");
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.");
     amxd_trans_del_inst(&trans, 0, "lan-1");
     amxd_trans_del_inst(&trans, 0, "lan-2");
+    print_message("expectation: two firewall service instances are removed: dns-lan and dns-guest (1 for each interface in 'DNS.Relay.Config')\n");
+    expect_check(unit_tests_remove_interface, args, interface_equal_check, i2);
+    expect_check(unit_tests_remove_interface, args, interface_equal_check, i1);
+    expect_check(unit_tests_delete_service, args, service_equal_check, s2);
+    expect_check(unit_tests_delete_service, args, service_equal_check, s1);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    print_message("expectation: two firewall service instances are removed: dns-lan and dns-guest (1 for each interface in 'DNS.Relay.LANInterface')\n");
-    expect_check(unit_tests_remove_interface, args, interface_equal_check, i1);
-    expect_check(unit_tests_remove_interface, args, interface_equal_check, i2);
-    expect_check(unit_tests_delete_service, args, service_equal_check, s1);
-    expect_check(unit_tests_delete_service, args, service_equal_check, s2);
     handle_events();
 
     amxc_var_delete(&s1);

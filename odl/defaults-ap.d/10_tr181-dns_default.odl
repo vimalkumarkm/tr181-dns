@@ -1,7 +1,7 @@
 %populate {
     object DNS {
         object Relay {
-            object LANInterface {
+            object `${prefix_}Config` {
                 instance add("lan") {
                     parameter Interface = "Device.Logical.Interface.1.";
                 }

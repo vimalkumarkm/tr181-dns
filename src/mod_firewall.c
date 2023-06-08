@@ -59,6 +59,7 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -73,186 +74,60 @@
 
 #define ME "dns"
 
-typedef struct {
-    amxc_htable_it_t it;
-    char* id;
-} service_t;
+static uint32_t count = 0;
 
-static amxc_htable_t services;
-
-static const char* skip_prefix(const char* path) {
-    const char* prefix = "Device.";
-
-    if(strstr(path, prefix) == &path[0]) {
-        path = &path[strlen(prefix)];
-    }
-
-    return path;
-}
-
-static char* get_alias_of_interface(const char* interface) {
-    amxd_path_t path;
-    amxc_string_t alias_str;
-    char* first = NULL;
-    char* last = NULL;
-    char* alias = NULL;
-    char* dot = NULL;
-
-    interface = skip_prefix(interface);
-
-    amxd_path_init(&path, interface);
-    amxc_string_init(&alias_str, 0);
-
-    first = amxd_path_get_first(&path, false);
-    when_null_trace(first, exit, ERROR, "Failed to get first part of path[%s]", interface);
-
-    last = amxd_path_get_last(&path, false);
-    when_null_trace(last, exit, ERROR, "Failed to get last part of path[%s]", interface);
-
-    if((dot = strstr(first, ".")) != NULL) {
-        *dot = '\0';
-    }
-
-    if((dot = strstr(last, ".")) != NULL) {
-        *dot = '\0';
-    }
-
-    // E.g. Device.Logical.Interface.2. -> alias = dns-Logical-2
-    amxc_string_setf(&alias_str, "dns-%s-%s", first, last);
-    alias = amxc_string_take_buffer(&alias_str);
-
-exit:
-    free(first);
-    first = NULL;
-    free(last);
-    last = NULL;
-    amxc_string_clean(&alias_str);
-    amxd_path_clean(&path);
-    return alias;
-}
-
-bool open_firewall(const char* interface) {
+bool open_firewall(const char* interface, char** alias) {
     amxc_var_t ret;
     amxc_var_t args;
-    amxc_var_t* var = NULL;
-    amxc_htable_it_t* it = NULL;
-    service_t* service = NULL;
-    char* alias = NULL;
     int rv = -1;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
 
-    it = amxc_htable_get(&services, interface);
-    if(it != NULL) {
-        service = amxc_container_of(it, service_t, it);
-        SAH_TRACEZ_INFO(ME, "Firewall[%s] service[%s] already exists", interface, service->id);
-        rv = 0;
-        goto exit;
+    if(*alias == NULL) {
+        int wbytes = asprintf(alias, "dns-%u", ++count);
+        when_false_trace(wbytes > (int) strlen("dns-"), exit, ERROR, "Failed to create alias");
     }
 
-    service = calloc(1, sizeof(*service));
-    when_null(service, exit);
-
-    alias = get_alias_of_interface(interface);
-    when_null_trace(alias, exit, ERROR, "Firewall[%s] failed to create id", interface);
-
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    var = amxc_var_add_new_key(&args, "id");
-    amxc_var_push(cstring_t, var, alias);
-    alias = NULL;
+    amxc_var_add_key(cstring_t, &args, "id", *alias);
     amxc_var_add_key(cstring_t, &args, "interface", interface);
     amxc_var_add_key(uint32_t, &args, "destination_port", 53);
     amxc_var_add_key(cstring_t, &args, "protocol", "17,6");
     amxc_var_add_key(uint32_t, &args, "ipversion", 0);
     amxc_var_add_key(bool, &args, "enable", true);
 
-    SAH_TRACEZ_INFO(ME, "Execute fw's set_service");
     rv = amxm_execute_function("fw", "fw", "set_service", &args, &ret);
     if(rv != 0) {
-        SAH_TRACEZ_WARNING(ME, "Firewall[%s] failed to add service", interface);
+        SAH_TRACEZ_WARNING(ME, "Failed to add firewall service[%s]", *alias);
+        FREE(*alias);
         goto exit;
     }
 
-    service->id = amxc_var_take(cstring_t, GET_ARG(&ret, "id"));
-
-    SAH_TRACEZ_NOTICE(ME, "Firewall[%s] service[%s] added", interface, service->id);
-
-    amxc_htable_it_init(&service->it);
-    amxc_htable_insert(&services, interface, &service->it);
+    SAH_TRACEZ_NOTICE(ME, "Firewall service[%s] added", *alias);
 
 exit:
-    if(rv != 0) {
-        free(service);
-        service = NULL;
-    }
-    free(alias);
-    alias = NULL;
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
     return rv == 0;
 }
 
-static bool _close_firewall(service_t** service) {
+void close_firewall(const char* alias) {
     amxc_var_t ret;
     amxc_var_t args;
-    amxc_var_t* var = NULL;
     int rv = -1;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    var = amxc_var_add_new_key(&args, "id");
-    amxc_var_push(cstring_t, var, (*service)->id);
-    (*service)->id = NULL;
+    amxc_var_add_key(cstring_t, &args, "id", alias);
 
-    SAH_TRACEZ_INFO(ME, "Execute fw's delete_service");
     rv = amxm_execute_function("fw", "fw", "delete_service", &args, &ret);
-    if(rv != 0) {
-        SAH_TRACEZ_WARNING(ME, "Firewall[%s] service[%s] could not be removed", amxc_htable_it_get_key(&(*service)->it), GET_CHAR(&args, "id"));
-        goto exit;
-    }
+    when_false_trace(rv == 0, exit, WARNING, "Firewall service[%s] could not be removed", alias);
 
-    SAH_TRACEZ_NOTICE(ME, "Firewall[%s] service[%s] removed", amxc_htable_it_get_key(&(*service)->it), GET_CHAR(&args, "id"));
+    SAH_TRACEZ_NOTICE(ME, "Firewall service[%s] removed", alias);
 
 exit:
-    amxc_htable_it_clean(&(*service)->it, NULL);
-    free((*service)->id);
-    (*service)->id = NULL;
-    free(*service);
-    *service = NULL;
-
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-
-    return rv == 0;
-}
-
-bool close_firewall(const char* interface) {
-    amxc_htable_it_t* it = NULL;
-    service_t* service = NULL;
-    int rv = -1;
-
-    it = amxc_htable_get(&services, interface);
-    when_null(it, exit);
-
-    service = amxc_container_of(it, service_t, it);
-
-    rv = _close_firewall(&service);
-
-exit:
-    return rv == 0;
-}
-
-static void service_delete(UNUSED const char* key, amxc_htable_it_t* it) {
-    service_t* service = amxc_container_of(it, service_t, it);
-    _close_firewall(&service);
-}
-
-void clean_firewall(void) {
-    amxc_htable_clean(&services, service_delete);
-}
-
-void initialize_firewall(void) {
-    amxc_htable_init(&services, 5);
 }

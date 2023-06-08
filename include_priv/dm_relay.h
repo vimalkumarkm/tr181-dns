@@ -69,24 +69,28 @@ extern "C"
 
 #include "tr181-dns.h"
 
+typedef struct {
+    char* firewall;
+} relay_config_t;
+
 // Datamodel functions
+amxd_status_t _FlushCache(amxd_object_t* object,
+                          amxd_function_t* func,
+                          amxc_var_t* args,
+                          amxc_var_t* ret);
 
 // Event handlers
 void _forwarding_added(const char* const sig_name,
                        const amxc_var_t* const data,
                        void* const priv);
 
-void _lan_interface_added(const char* const sig_name,
-                          const amxc_var_t* const data,
-                          void* const priv);
+void _config_added(const char* const sig_name,
+                   const amxc_var_t* const data,
+                   void* const priv);
 
-void _lan_interface_changed(const char* const sig_name,
-                            const amxc_var_t* const data,
-                            void* const priv);
-
-void _lan_interface_removed(const char* const sig_name,
-                            const amxc_var_t* const data,
-                            void* const priv);
+void _config_changed(const char* const sig_name,
+                     const amxc_var_t* const data,
+                     void* const priv);
 
 void _lan_interface_netdevname_changed(const char* const sig_name,
                                        const amxc_var_t* const data,
@@ -97,10 +101,17 @@ void _debug_changed(const char* const sig_name,
                     void* const priv);
 
 // Action handlers
+amxd_status_t _config_on_destroy(amxd_object_t* object,
+                                 amxd_param_t* param,
+                                 amxd_action_t reason,
+                                 const amxc_var_t* const args,
+                                 amxc_var_t* const retval,
+                                 void* priv);
 
 // others
 amxd_object_t* forwarding_template(void);
 void relay_start(void);
+void update_cache_object(amxd_object_t* object);
 
 #ifdef __cplusplus
 }

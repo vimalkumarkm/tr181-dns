@@ -5,7 +5,6 @@
 
     prefix_ = "X_PRPL-COM_";
 
-    import-dbg = false;
     odl = {
         dm-load = true,
         dm-save = true,

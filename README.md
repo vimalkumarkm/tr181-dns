@@ -1,4 +1,4 @@
-[[_TOC_]]
+[TOC]
 
 # tr181-dns
 
@@ -53,14 +53,83 @@ Parameter `DNS.Relay.Forwarding.i.State` can be used by the failover algorithm t
 
 The plugin uses `mod-fw-amx` to open and close DNS ports.
 
-## compile + (unit)tests + install 
+## compile + install
 ```
 # compile
 make
 
-# run tests
-make test
-
 # install
 sudo make install
+```
+
+## (unit)tests
+```
+# run tests
+make test
+```
+
+```mermaid
+flowchart TB
+    classDef todo fill:#FF6347
+    classDef implemented fill:#7FFF00
+
+    Start -.-> Client
+    Client -.-> Relay
+    Relay -.-> Hosts
+    Hosts -.-> Config
+    Config -.-> End
+
+    subgraph Client[" "]
+    direction LR
+    A1[add/change/remove DNS.Client. instances]:::todo
+    end
+
+    subgraph Relay[" "]
+    direction TB
+    B1[Type Static] --> B11[Add DNS.Relay. instance]:::implemented
+    B11 --> B12["Change DNS.Relay.{i}.Enable"]:::implemented
+    B12 --> B13["Change DNS.Relay.{i}.DNSServer"]:::implemented
+    B13 --> B14[Remove DNS.Relay. instance]:::implemented
+
+    B2[Type DHCPv4] --1--> B21[Add DNS.Relay. instance]:::implemented
+    B21 --2--> B21
+    B21 --3--> B22[Change DNS.Relay.Enable]:::implemented
+    B22 --4--> B21
+    B21 --5--> B23[Remove DNS.Relay.3.]:::implemented
+    B23 --> B24[Change DNS.Relay.1.Interface]:::implemented
+    B24 --> B25["Change (netmodel) netdevname"]:::implemented
+    B25 --> B26["Change (netmodel) dhcp option"]:::implemented
+
+    B3[Type IPCP] --1--> B31[Add DNS.Relay. instance]:::implemented
+    B31 --2 and 3--> B31
+    B31 --4--> B32[Remove DNS.Relay.3.]:::implemented
+    B32 --> B33["Change (netmodel) dnsservers"]:::implemented
+
+    B4[Type RouterAdvertisement] --> B41[Add DNS.Relay. instance]:::implemented
+    end
+
+    subgraph Hosts[" "]
+    direction TB
+    C1[Firewall is open]:::implemented --> C2[Add DNS.Host. instance]:::implemented
+    C2 --1--> C3["Add DNS.Host.{i}.IPAddress. instance"]:::implemented
+    C3 --2--> C4["Change DNS.Host.{i}.Enable"]:::implemented
+    C4 --> C5["Change DNS.Host.{i}.Name"]:::implemented
+    C5 --> C6["Change DNS.Host.{i}.Interface"]:::implemented
+    C6 --3--> C3
+    C3 --4--> C7["Change DNS.Host.{i}.IPAddress.2.IPaddress"]:::implemented
+    C7 --> C8["Remove DNS.Host.{i}.IPAddress.2. instance"]:::implemented
+    C8 --> C9["Remove DNS.Host.{i}. instance"]:::implemented
+    C9 --> C10["Add 2 DNS.Host.{i}. instances with same Interface"]:::implemented
+    C10 --> C11[Firewall is closed]:::implemented
+    end
+
+    subgraph Config[" "]
+    direction TB
+    D1[Add DNS.Config. instance]:::implemented --> D2["Change DNS.Config.{i}.Interface"]:::implemented
+    D2 --> D3["Change DNS.Config.{i}.CacheSize"]:::implemented
+    D3 --> D4["Change DNS.Config.{i}.CacheTTLMax"]:::implemented
+    D4 --> D5["Change DNS.Config.{i}.CacheTTLMin"]:::implemented
+    D5 --> D6["Call DNS.Config.{i}.FlushCache()"]:::implemented
+    D6 --> D7["Remove DNS.Config.{i}. instance"]:::implemented
+    end
 ```

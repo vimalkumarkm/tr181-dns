@@ -144,9 +144,9 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
     amxo_resolver_ftab_add(g_parser, "interface_changed", AMXO_FUNC(_interface_changed));
     amxo_resolver_ftab_add(g_parser, "dnsserver_changed", AMXO_FUNC(_dnsserver_changed));
     amxo_resolver_ftab_add(g_parser, "debug_changed", AMXO_FUNC(_debug_changed));
-    amxo_resolver_ftab_add(g_parser, "lan_interface_added", AMXO_FUNC(_lan_interface_added));
-    amxo_resolver_ftab_add(g_parser, "lan_interface_changed", AMXO_FUNC(_lan_interface_changed));
-    amxo_resolver_ftab_add(g_parser, "lan_interface_removed", AMXO_FUNC(_lan_interface_removed));
+    amxo_resolver_ftab_add(g_parser, "config_added", AMXO_FUNC(_config_added));
+    amxo_resolver_ftab_add(g_parser, "config_changed", AMXO_FUNC(_config_changed));
+    amxo_resolver_ftab_add(g_parser, "config_on_destroy", AMXO_FUNC(_config_on_destroy));
     amxo_resolver_ftab_add(g_parser, "lan_interface_netdevname_changed", AMXO_FUNC(_lan_interface_netdevname_changed));
     amxo_resolver_ftab_add(g_parser, "enable_changed", AMXO_FUNC(_enable_changed));
 
@@ -161,6 +161,8 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
     amxo_resolver_ftab_add(g_parser, "host_address_changed", AMXO_FUNC(_host_address_changed));
     amxo_resolver_ftab_add(g_parser, "host_address_removed", AMXO_FUNC(_host_address_removed));
     amxo_resolver_ftab_add(g_parser, "host_netdevname_changed", AMXO_FUNC(_host_netdevname_changed));
+
+    amxo_resolver_ftab_add(g_parser, "FlushCache", AMXO_FUNC(_FlushCache));
 
     // to be able to use cmocka's expect_check
     amxm_module_register(&mod, NULL, "unit_tests");

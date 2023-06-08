@@ -68,4 +68,10 @@ int test_teardown(void** state);
 
 void test_relay_type_router_advertisement_add(void** state);
 
+void test_config_add(void** state);
+void test_config_change_cache(void** state);
+void test_config_change_interface(void** state);
+void test_config_flush_cache(void** state);
+void test_config_remove(void** state);
+
 #endif // __TEST_START_STOP_H__

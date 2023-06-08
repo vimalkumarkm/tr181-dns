@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -65,115 +65,47 @@
 
 #include "tr181-dns.h"
 #include "dm_relay.h"
+#include "netdevname.h"
 
 #include <debug/sahtrace_macros.h>
-#include <amxm/amxm.h>
-#include <amxd/amxd_transaction.h>
-#include <amxd/amxd_object_expression.h>
 
 #define ME "relay"
 
-bool enable_changed(bool is_enabled) {
-    amxc_var_t ret;
-    amxc_var_t args;
-    int rv = -1;
+amxd_status_t _config_on_destroy(amxd_object_t* obj,
+                                 UNUSED amxd_param_t* param,
+                                 amxd_action_t reason,
+                                 UNUSED const amxc_var_t* const args,
+                                 UNUSED amxc_var_t* const retval,
+                                 UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    relay_config_t* config = NULL;
+    const char* tr181_interface = NULL;
+    const char* interface = NULL;
 
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
+    when_true_status(reason != action_object_destroy,
+                     exit,
+                     status = amxd_status_function_not_implemented);
 
-    amxc_var_set(bool, &args, is_enabled);
+    when_null_status(obj->priv, exit, status = amxd_status_ok);
+    config = (relay_config_t*) obj->priv;
 
-    SAH_TRACEZ_INFO(ME, "Execute dns' enable-changed");
-    rv = amxm_execute_function("dns", "dns", "enable-changed", &args, &ret);
 
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-    return rv == 0;
-}
+    if(config->firewall != NULL) {
+        close_firewall(config->firewall);
+        free(config->firewall);
+    }
 
-static int _add_server(amxc_var_t* args, amxc_var_t* ret, bool add, bool use_failover) {
-    const char* mod = (use_failover && supports_failover()) ? "failover" : "dns";
-    const char* method = add ? "add-server" : "remove-server";
-    return amxm_execute_function(mod, mod, method, args, ret);
-}
+    tr181_interface = object_da_string(obj, "Interface");
+    interface = get_netdevname(tr181_interface);
+    if(interface != NULL) {
+        remove_lan_interface(interface);
+    }
+    close_query_netdevname(tr181_interface);
 
-int add_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover) {
-    return _add_server(args, ret, true, use_failover);
-}
+    update_cache_object(obj);
 
-int remove_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover) {
-    return _add_server(args, ret, false, use_failover);
-}
-
-static int _add_host(amxc_var_t* args, amxc_var_t* ret, bool add) {
-    const char* method = add ? "add-host" : "remove-host";
-    return amxm_execute_function("dns", "dns", method, args, ret);
-}
-
-int add_host(amxc_var_t* args, amxc_var_t* ret) {
-    return _add_host(args, ret, true);
-}
-
-int remove_host(amxc_var_t* args, amxc_var_t* ret) {
-    return _add_host(args, ret, false);
-}
-
-int remove_host_address(amxc_var_t* args, amxc_var_t* ret) {
-    return amxm_execute_function("dns", "dns", "remove-host-address", args, ret);
-}
-
-int set_debug(bool debug) {
-    amxc_var_t ret;
-    amxc_var_t args;
-    int rv = -1;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-
-    amxc_var_set(bool, &args, debug);
-
-    SAH_TRACEZ_INFO(ME, "Execute dns' debug");
-    rv = amxm_execute_function("dns", "dns", "debug", &args, &ret);
-
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-    return rv == 0;
-}
-
-void add_lan_interface(const char* interface) {
-    amxc_var_t args;
-    amxc_var_t ret;
-    int rv = -1;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-
-    amxc_var_add_key(cstring_t, &args, "interface", interface);
-
-    rv = amxm_execute_function("dns", "dns", "set-interface", &args, &ret);
-    when_false_trace(rv == 0, exit, ERROR, "Failed to execute 'set-interface'");
-
+    status = amxd_status_ok;
 exit:
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-}
-
-void remove_lan_interface(const char* interface) {
-    amxc_var_t args;
-    amxc_var_t ret;
-    int rv = -1;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-
-    amxc_var_add_key(cstring_t, &args, "interface", interface);
-
-    rv = amxm_execute_function("dns", "dns", "remove-interface", &args, &ret);
-    when_false_trace(rv == 0, exit, ERROR, "Failed to execute 'remove-interface'");
-
-exit:
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
+    FREE(obj->priv);
+    return status;
 }

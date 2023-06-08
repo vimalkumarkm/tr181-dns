@@ -106,28 +106,17 @@ amxo_parser_t* get_parser(void);
 amxc_var_t* get_config(void);
 const char* get_prefix(void);
 bool supports_failover(void);
+amxd_object_t* relay_config_template(void);
 
 // module 'core' handlers
-int update_forwarding_status(const char* function_name,
-                             amxc_var_t* args,
-                             amxc_var_t* ret);
-
-int event_loop_add_fd(const char* function_name,
-                      amxc_var_t* args,
-                      amxc_var_t* ret);
-
+int update_forwarding_status(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int event_loop_add_fd(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int event_loop_remove_fd(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
-
-int server_failure(const char* function_name,
-                   amxc_var_t* args,
-                   amxc_var_t* ret);
-
-int update_forwarding_state(const char* function_name,
-                            amxc_var_t* args,
-                            amxc_var_t* ret);
-
+int server_failure(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int update_forwarding_state(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int core_add_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int core_remove_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int core_flush_cache_reply(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
 // module 'dns' handlers
 bool enable_changed(bool is_enabled);
@@ -139,12 +128,12 @@ int remove_host_address(amxc_var_t* args, amxc_var_t* ret);
 int set_debug(bool debug);
 void add_lan_interface(const char* interface);
 void remove_lan_interface(const char* interface);
+void set_cache(uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min);
+bool flush_cache(uint64_t call_id);
 
 // module 'fw' handlers
-bool open_firewall(const char* interface);
-bool close_firewall(const char* interface);
-void clean_firewall(void);
-void initialize_firewall(void);
+bool open_firewall(const char* interface, char** alias);
+void close_firewall(const char* alias);
 
 // common api
 bool common_new(amxd_object_t* obj, dns_handlers_t* handlers);
@@ -157,8 +146,8 @@ int set_match_status_to_disabled(amxd_object_t* object, amxd_object_t* mobject, 
 int set_match_status_to_error(amxd_object_t* object, amxd_object_t* mobject, void* priv);
 bool set_dnsserver(const char* path, const char* server);
 dns_type_t to_type(const char* type);
-void lan_interface_start(void);
 void hosts_start(void);
+void flush_cache_deferred_reply(uint64_t call_id, amxd_status_t status);
 
 #ifdef __cplusplus
 }
