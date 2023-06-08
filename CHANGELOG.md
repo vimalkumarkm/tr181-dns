@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.0.0 - 2023-06-08(17:15:02 +0000)
+
+### Breaking
+
+- Implement DNS caching
+
 ## Release v1.1.11 - 2023-05-11(09:01:17 +0000)
 
 ### Other
