@@ -190,15 +190,13 @@ exit:
     amxc_var_clean(&ret);
 }
 
-bool flush_cache(uint64_t call_id) {
+bool flush_cache(void) {
     amxc_var_t args;
     amxc_var_t ret;
     int rv = -1;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
-
-    amxc_var_set(uint64_t, &args, call_id);
 
     rv = amxm_execute_function("dns", "dns", "flush-cache", &args, &ret);
     when_false_trace(rv == 0, exit, ERROR, "Failed to execute 'flush-cache'");

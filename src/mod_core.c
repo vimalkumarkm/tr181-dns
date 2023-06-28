@@ -75,8 +75,6 @@
 
 #define GET_UINT64(a, n) amxc_var_dyncast(uint64_t, n == NULL ? a : GET_ARG(a, n))
 
-static amxc_var_t fd_handlers;
-
 // can be called by dns controller
 int update_forwarding_status(UNUSED const char* function_name,
                              amxc_var_t* args,
@@ -128,74 +126,6 @@ exit:
     return 0;
 }
 
-static void read_handler(UNUSED int fd, void* data) {
-    amxc_var_t* var = (amxc_var_t*) data;
-    amxc_var_t ret;
-    const char* function = GET_CHAR(var, "handler");
-
-    when_str_empty_trace(function, exit, ERROR, "Module function missing");
-
-    amxc_var_init(&ret);
-
-    SAH_TRACEZ_INFO(ME, "Execute dns' %s", function);
-    amxm_execute_function("dns", "dns", function, var, &ret);
-
-    amxc_var_clean(&ret);
-
-exit:
-    return;
-}
-
-static const char* get_key(int fd) {
-    static char key[20] = "";
-    snprintf(key, sizeof(key), "%d", fd);
-    return key;
-}
-
-// can be called by dns controller
-int event_loop_add_fd(UNUSED const char* function_name,
-                      amxc_var_t* args,
-                      UNUSED amxc_var_t* ret) {
-    amxc_var_t* var = NULL;
-    amxc_var_t* type_arg = GET_ARG(args, "type");
-    amxo_con_type_t type = type_arg != NULL ? GET_UINT32(type_arg, NULL) : AMXO_CUSTOM;
-    int fd = amxc_var_constcast(fd_t, GET_ARG(args, "fd"));
-    const char* key = get_key(fd);
-    bool connection_add = false;
-
-    var = amxc_var_get_key(&fd_handlers, key, AMXC_VAR_FLAG_DEFAULT);
-    if(NULL == var) {
-        var = amxc_var_add_new_key(&fd_handlers, key);
-        connection_add = true;
-    }
-
-    amxc_var_copy(var, args);
-
-    if(connection_add) {
-        SAH_TRACEZ_NOTICE(ME, "Add fd[%s] to event loop", key);
-        amxo_connection_add(get_parser(), fd, read_handler, NULL, type, var);
-    }
-
-    return 0;
-}
-
-// can be called by dns controller
-int event_loop_remove_fd(UNUSED const char* function_name,
-                         amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
-    amxc_var_t* var = NULL;
-    int fd = amxc_var_constcast(fd_t, args);
-    const char* key = get_key(fd);
-
-    var = amxc_var_get_key(&fd_handlers, key, AMXC_VAR_FLAG_DEFAULT);
-    when_null_trace(var, exit, ERROR, "No fd[%s] to remove", key);
-    amxo_connection_remove(get_parser(), fd);
-    amxc_var_delete(&var);
-    SAH_TRACEZ_NOTICE(ME, "Removed fd[%s] from event loop", key);
-exit:
-    return 0;
-}
-
 // can be called by dns controller
 int server_failure(UNUSED const char* function_name,
                    amxc_var_t* args,
@@ -206,15 +136,6 @@ int server_failure(UNUSED const char* function_name,
     amxm_execute_function("failover", "failover", "server-failure", args, ret);
 
 exit:
-    return 0;
-}
-
-// can be called by dns controller
-int core_flush_cache_reply(UNUSED const char* function_name,
-                           amxc_var_t* args,
-                           UNUSED amxc_var_t* ret) {
-
-    flush_cache_deferred_reply(GET_UINT64(args, "call_id"), GET_UINT32(args, "status"));
     return 0;
 }
 
@@ -269,15 +190,4 @@ int core_remove_server(UNUSED const char* function_name,
                        amxc_var_t* args,
                        amxc_var_t* ret) {
     return remove_server(args, ret, false);
-}
-
-
-
-DESTRUCTOR static void clean_core(void) {
-    amxc_var_clean(&fd_handlers);
-}
-
-CONSTRUCTOR static void initialize_core(void) {
-    amxc_var_init(&fd_handlers);
-    amxc_var_set_type(&fd_handlers, AMXC_VAR_ID_HTABLE);
 }

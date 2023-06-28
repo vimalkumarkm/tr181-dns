@@ -102,7 +102,7 @@ amxd_dm_t* get_dm(void) {
     return dns.dm;
 }
 
-amxo_parser_t* get_parser(void) {
+static amxo_parser_t* get_parser(void) {
     return dns.parser;
 }
 
@@ -185,13 +185,10 @@ static bool load_modules(amxd_object_t* obj) {
     // methods that can be called from modules
     amxm_module_register(&mod, NULL, "core");
     amxm_module_add_function(mod, "reconfigure-result", update_forwarding_status);
-    amxm_module_add_function(mod, "event-loop-add-fd", event_loop_add_fd);
-    amxm_module_add_function(mod, "event-loop-remove-fd", event_loop_remove_fd);
     amxm_module_add_function(mod, "server-failure", server_failure);
     amxm_module_add_function(mod, "server-state-changed", update_forwarding_state);
     amxm_module_add_function(mod, "add-server", core_add_server);
     amxm_module_add_function(mod, "remove-server", core_remove_server);
-    amxm_module_add_function(mod, "flush-cache-reply", core_flush_cache_reply);
 
     rv &= load_dns_module(obj);
     rv &= load_firewall_module(obj);

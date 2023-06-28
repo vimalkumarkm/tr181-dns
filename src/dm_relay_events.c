@@ -361,25 +361,11 @@ exit:
     return;
 }
 
-static void flush_cache_deferred_cancel(UNUSED uint64_t call_id, UNUSED void* priv) {
-    // no need to cancel the flush cache
-    // if amxd_function_deferred_done is called with a canceled call_id, the response will be silently dropped
-    SAH_TRACEZ_WARNING(ME, "cannot cancel flush cache");
-}
-
-void flush_cache_deferred_reply(uint64_t call_id, amxd_status_t status) {
-    amxd_function_deferred_done(call_id, status, NULL, NULL);
-}
-
 amxd_status_t _FlushCache(UNUSED amxd_object_t* object,
-                          amxd_function_t* func,
+                          UNUSED amxd_function_t* func,
                           UNUSED amxc_var_t* args,
-                          amxc_var_t* ret) {
-    uint64_t call_id = 0;
-
-    amxd_function_defer(func, &call_id, ret, flush_cache_deferred_cancel, NULL);
-
-    return flush_cache(call_id) ? amxd_status_deferred : amxd_status_unknown_error;
+                          UNUSED amxc_var_t* ret) {
+    return flush_cache() ? amxd_status_ok : amxd_status_unknown_error;
 }
 
 void relay_start(void) {

@@ -196,7 +196,7 @@ void test_config_flush_cache(UNUSED void** state) {
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
     rv = amxd_object_invoke_function(object, "FlushCache", &args, &ret);
-    assert_int_equal(rv, amxd_status_deferred);
+    assert_int_equal(rv, 0);
     handle_events();
 
     amxc_var_clean(&args);
