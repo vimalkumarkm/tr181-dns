@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.1.0 - 2023-06-28(08:25:21 +0000)
+
+### New
+
+- use amx to communicate with Unbound
+
 ## Release v2.0.0 - 2023-06-08(17:15:02 +0000)
 
 ### Breaking
