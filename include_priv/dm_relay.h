@@ -96,10 +96,6 @@ void _lan_interface_netdevname_changed(const char* const sig_name,
                                        const amxc_var_t* const data,
                                        void* const priv);
 
-void _debug_changed(const char* const sig_name,
-                    const amxc_var_t* const data,
-                    void* const priv);
-
 // Action handlers
 amxd_status_t _config_on_destroy(amxd_object_t* object,
                                  amxd_param_t* param,

@@ -19,12 +19,6 @@
             %read-only string Status = "Enabled";
 
             /**
-             * Increase log verbosity for debugging.
-             * @version 1.0
-             */
-            %protected bool Debug = false;
-
-            /**
              * Interfaces over which the DNS queries are received.
              * @version 1.0
              */
@@ -186,9 +180,6 @@
 
     on event "dm:object-changed" call enable_changed
         filter 'path matches "DNS\.Relay\.$" && contains("parameters.Enable")';
-
-    on event "dm:object-changed" call debug_changed
-        filter 'path matches "DNS\.Relay\.$" && contains("parameters.Debug")';
 
     on event "dns:netdevname-changed" call lan_interface_netdevname_changed;
 }

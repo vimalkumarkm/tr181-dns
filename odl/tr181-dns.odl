@@ -28,17 +28,16 @@
 
 requires "Firewall.";
 
-#include "mod_sahtrace.odl"; // first entry-point so it is unloaded last
-
-import "${name}.so" as plugin_so;
+import "${name}.so" as plugin;
 import "mod-dmext.so";
 
+#include "mod_sahtrace.odl";
 include "${name}_definition.odl";
-#include "${name}_amendment.odl";
+#include "${name}_vars.odl";
 #include "${name}_methods.odl";
 
 %define {
-    entry-point plugin_so.tr181_dns_main;
+    entry-point plugin.tr181_dns_main;
 }
 
 %populate {

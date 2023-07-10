@@ -191,3 +191,20 @@ int core_remove_server(UNUSED const char* function_name,
                        amxc_var_t* ret) {
     return remove_server(args, ret, false);
 }
+
+int set_options(const char* module, amxc_var_t* options) {
+    amxc_var_t ret;
+    amxc_var_t args;
+    int rv = -1;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    amxc_var_copy(&args, options);
+
+    rv = amxm_execute_function(module, module, "set-options", &args, &ret);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return rv == 0;
+}

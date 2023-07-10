@@ -121,7 +121,7 @@ int remove_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover);
 int add_host(amxc_var_t* args, amxc_var_t* ret);
 int remove_host(amxc_var_t* args, amxc_var_t* ret);
 int remove_host_address(amxc_var_t* args, amxc_var_t* ret);
-int set_debug(bool debug);
+int set_options(const char* module, amxc_var_t* options);
 void add_lan_interface(const char* interface);
 void remove_lan_interface(const char* interface);
 void set_cache(uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min);

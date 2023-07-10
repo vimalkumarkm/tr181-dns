@@ -190,13 +190,6 @@ static void relay_disable(amxd_object_t* obj) {
     return;
 }
 
-void _debug_changed(UNUSED const char* const sig_name,
-                    const amxc_var_t* const data,
-                    UNUSED void* const priv) {
-    bool debug = GETP_BOOL(data, "parameters.Debug.to");
-    set_debug(debug);
-}
-
 void update_cache_object(amxd_object_t* object) {
     if(cache_object == object) {
         uint32_t ttl_max = 86400;
@@ -371,15 +364,23 @@ amxd_status_t _FlushCache(UNUSED amxd_object_t* object,
 void relay_start(void) {
     amxd_object_t* forwarding = forwarding_template();
     amxd_object_t* pp = amxd_object_get_parent(forwarding);
-    bool debug_is_enabled = amxd_object_get_value(bool, pp, "Debug", NULL);
+    amxc_var_t* options = NULL;
 
     amxd_object_for_each(instance, it, relay_config_template()) {
         amxd_object_t* object = amxc_llist_it_get_data(it, amxd_object_t, it);
         config_init(object);
     }
 
-    if(debug_is_enabled) {
-        set_debug(true);
+    options = GETP_ARG(get_config(), "modules.failover-options");
+    if(options != NULL) {
+        SAH_TRACEZ_INFO(ME, "load modules.failover-options");
+        set_options("failover", options);
+    }
+
+    options = GETP_ARG(get_config(), "modules.dns-options");
+    if(options != NULL) {
+        SAH_TRACEZ_INFO(ME, "load modules.dns-options");
+        set_options("dns", options);
     }
 
     pp->priv = &relay_handlers; // for DNS.Relay.Enable on-change event handler

@@ -143,7 +143,6 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
     amxo_resolver_ftab_add(g_parser, "sub_enable_changed", AMXO_FUNC(_sub_enable_changed));
     amxo_resolver_ftab_add(g_parser, "interface_changed", AMXO_FUNC(_interface_changed));
     amxo_resolver_ftab_add(g_parser, "dnsserver_changed", AMXO_FUNC(_dnsserver_changed));
-    amxo_resolver_ftab_add(g_parser, "debug_changed", AMXO_FUNC(_debug_changed));
     amxo_resolver_ftab_add(g_parser, "config_added", AMXO_FUNC(_config_added));
     amxo_resolver_ftab_add(g_parser, "config_changed", AMXO_FUNC(_config_changed));
     amxo_resolver_ftab_add(g_parser, "config_on_destroy", AMXO_FUNC(_config_on_destroy));

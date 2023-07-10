@@ -114,23 +114,6 @@ int remove_host_address(amxc_var_t* args, amxc_var_t* ret) {
     return amxm_execute_function("dns", "dns", "remove-host-address", args, ret);
 }
 
-int set_debug(bool debug) {
-    amxc_var_t ret;
-    amxc_var_t args;
-    int rv = -1;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-
-    amxc_var_set(bool, &args, debug);
-
-    rv = amxm_execute_function("dns", "dns", "debug", &args, &ret);
-
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-    return rv == 0;
-}
-
 void add_lan_interface(const char* interface) {
     amxc_var_t args;
     amxc_var_t ret;

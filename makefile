@@ -37,7 +37,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_methods.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_methods.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_amendment.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_amendment.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_vars.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_vars.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
@@ -70,7 +70,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_methods.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_methods.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_amendment.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_amendment.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_vars.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_vars.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
@@ -106,7 +106,7 @@ doc:
 	$(eval ODLFILES += odl/$(COMPONENT).odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_definition.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_methods.odl)
-	$(eval ODLFILES += odl/$(COMPONENT)_amendment.odl)
+	$(eval ODLFILES += odl/$(COMPONENT)_vars.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_client.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_relay.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_host.odl)

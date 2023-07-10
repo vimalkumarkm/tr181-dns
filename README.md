@@ -2,12 +2,12 @@
 
 # tr181-dns
 
-The DNS manager with tr181 data model. Supports different DNS resolvers with the Ambiorix libamxm library.
+The DNS manager with tr181 data model. It is made modular with the Ambiorix libamxm library.
 
-## configuration
+## module configuration
 
 >>>
-Most of these configuration will require a restart of the plugin to be applied. Keep in mind the reboot persistency file located at `/etc/config/tr181-dns/odl/tr181-dns.odl`.
+Most of the module configurations are applied only at start of this plugin. Keep in mind the reboot persistency file located at `/etc/config/tr181-dns/odl/tr181-dns.odl`.
 >>>
 
 ### Prefix for non standardized tr181 data model objects/parameters
@@ -31,8 +31,15 @@ By default `mod-dns-uci` is used. [README](mod-dns-uci/README.md)<br>
 <br>
 The DNS controller is configurable in ODL:
 ```
-DNS.SupportedDNSControllers = "mod-dns-uci,<name of other module>";
-DNS.DNSController = "<name of other module>";
+%config {
+    modules.dns-directory = "/usr/lib/amx/tr181-dns/modules";
+    //modules.dns-options = {};
+}
+
+%populate {
+    DNS.SupportedDNSControllers = "mod-dns-uci";
+    DNS.DNSController = "mod-dns-uci";
+}
 ```
 
 ### Failover Controller
@@ -41,7 +48,9 @@ A failover controller is optional. The DNS controller needs to be able to detect
 
 ```
 %config {
+    modules.dns-directory = "/usr/lib/amx/tr181-dns/modules";
     modules.failover-controller = "mod-dns-failover";
+    //modules.failover-options = {};
 }
 ```
 
@@ -52,6 +61,17 @@ Parameter `DNS.Relay.Forwarding.i.State` can be used by the failover algorithm t
 ### Firewall controller
 
 The plugin uses `mod-fw-amx` to open and close DNS ports.
+
+```
+%config {
+    modules.fw-directory = "/usr/lib/amx/modules";
+}
+
+%populate {
+    DNS.SupportedFWControllers = "mod-fw-amx";
+    DNS.FWController = "mod-fw-amx";
+}
+```
 
 ## compile + install
 ```
