@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.2.0 - 2023-07-13(12:32:06 +0000)
+
+### New
+
+- dns failover after 800ms
+
 ## Release v2.1.0 - 2023-06-28(08:25:21 +0000)
 
 ### New
