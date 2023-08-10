@@ -144,7 +144,8 @@ static void common_enable(common_t* c) {
     c->type = to_type(type);
     when_false_trace(c->type != DNS_TYPE_ERROR, exit, ERROR, "Object[%s] failed to set type[%s]", c->name, type);
 
-    when_str_empty_trace(c->old_tr181_interface, exit, INFO, "Object[%s] is waiting for Interface to be enabled", c->name);
+    when_true_trace((c->type != DNS_STATIC) && string_empty(c->old_tr181_interface), exit, INFO,
+                    "Object[%s] is waiting for Interface to be enabled", c->name);
 
     if(c->type == DNS_STATIC) {
         const char* server = object_da_string(c->obj, "DNSServer");
@@ -163,6 +164,7 @@ static void common_enable(common_t* c) {
 
     c->cb->enable(c->obj);
     c->state = DNS_ENABLED;
+    set_status(c->obj, "Enabled");
 
 exit:
     return;
@@ -217,6 +219,8 @@ void _common_dnsservers_changed(UNUSED const char* const sig_name,
     amxc_string_setf(&expr, "[Enable==true && Interface=='%s' && Type=='%s'].", tr181_interface, type);
     amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding."), amxc_string_get(&expr, 0), common_dnsservers_cb, (void*) data);
     amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.Client.Server."), amxc_string_get(&expr, 0), common_dnsservers_cb, (void*) data);
+    amxc_string_prependf(&expr, "*.Forwarding.");
+    amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.%sForwardZone.", get_prefix()), amxc_string_get(&expr, 0), common_dnsservers_cb, (void*) data);
     amxc_string_clean(&expr);
 }
 
@@ -248,6 +252,8 @@ void _common_netdevname_changed(UNUSED const char* const sig_name,
     amxc_string_setf(&expr, "[Enable==true && Interface=='%s'].", tr181_interface);
     amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding."), amxc_string_get(&expr, 0), common_netdevname_cb, (void*) data);
     amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.Client.Server."), amxc_string_get(&expr, 0), common_netdevname_cb, (void*) data);
+    amxc_string_prependf(&expr, "*.Forwarding.");
+    amxd_object_for_all(amxd_dm_findf(get_dm(), "DNS.%sForwardZone.", get_prefix()), amxc_string_get(&expr, 0), common_netdevname_cb, (void*) data);
     amxc_string_clean(&expr);
 }
 

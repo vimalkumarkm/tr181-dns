@@ -80,6 +80,14 @@ typedef struct {
 } nas_t;
 
 typedef struct {
+    bool enable;
+    const char* interface;
+    const char* name;
+    const char* server;
+    const char* zone_name;
+} naf_t;
+
+typedef struct {
     const char* name;
     const char* interface;
     const char* ipv4_addresses;

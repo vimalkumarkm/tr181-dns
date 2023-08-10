@@ -41,6 +41,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_forwardzone.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_forwardzone.odl
 ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults-gw.d
 	$(foreach odl,$(wildcard odl/defaults-gw.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults-gw.d/;)
@@ -74,6 +75,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_forwardzone.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_forwardzone.odl
 ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults-gw.d
 	$(INSTALL) -D -p -m 0644 odl/defaults-gw.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-gw.d/
@@ -110,6 +112,7 @@ doc:
 	$(eval ODLFILES += odl/$(COMPONENT)_client.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_relay.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_host.odl)
+	$(eval ODLFILES += odl/$(COMPONENT)_forwardzone.odl)
 
 	mkdir -p output/xml
 	mkdir -p output/html

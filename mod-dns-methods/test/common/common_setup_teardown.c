@@ -132,9 +132,7 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser) {
 
 void dns_unit_test_teardown(void) {
     dummy_backend_clean();
-
-    amxo_resolver_import_close_all();
-
     amxo_parser_delete(&g_parser);
     amxd_dm_delete(&g_dm);
+    amxo_resolver_import_close_all();
 }

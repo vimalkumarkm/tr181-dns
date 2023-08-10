@@ -74,6 +74,7 @@ void close_query_dnsservers(const char* tr181_interface, const char* type);
 
 char* take_dnsserver_from_client_pool(const char* tr181_interface, const char* type);
 char* take_dnsserver_from_relay_pool(const char* tr181_interface, const char* type);
+char* take_dnsserver_from_fwzone_pool(const char* tr181_interface, const char* type);
 void push_dnsserver_to_client_pool(const char* tr181_interface, const char* type, const char* dnsserver);
 void push_dnsserver_to_relay_pool(const char* tr181_interface, const char* type, const char* dnsserver);
 

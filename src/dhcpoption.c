@@ -145,6 +145,26 @@ char* take_dnsserver_from_relay_pool(const char* tr181_interface, const char* ty
     return take_dnsserver_from_pool(tr181_interface, type, false);
 }
 
+char* take_dnsserver_from_fwzone_pool(const char* tr181_interface, const char* type) {
+    interface_t* interface = NULL;
+    amxc_htable_it_t* interface_it = NULL;
+    amxc_string_t key_buf;
+    const char* key = NULL;
+    char* dnsserver = NULL;
+
+    key = get_key(&key_buf, tr181_interface, type);
+
+    interface_it = amxc_htable_get(&interfaces, key);
+    when_null_trace(interface_it, exit, ERROR, "No query for %s", key);
+    interface = amxc_htable_it_get_data(interface_it, interface_t, it);
+    if(GET_CHAR(&interface->result, NULL) != NULL) {
+        dnsserver = strdup(GET_CHAR(&interface->result, NULL));
+    }
+exit:
+    amxc_string_clean(&key_buf);
+    return dnsserver;
+}
+
 static void query_cb(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     interface_t* interface = (interface_t*) priv;
     amxc_var_t args;
@@ -205,12 +225,17 @@ bool query_dnsservers(const char* tr181_interface, const char* type) {
         interface = amxc_container_of(it, interface_t, it);
     } else {
         interface = (interface_t*) calloc(1, sizeof(interface_t));
+        when_null(interface, exit);
         interface->tr181_interface = strdup(tr181_interface);
         interface->type = strdup(type);
         amxc_llist_init(&interface->client_pool);
         amxc_llist_init(&interface->relay_pool);
         amxc_htable_it_init(&interface->it);
-        amxc_htable_insert(&interfaces, key, &interface->it);
+        if(amxc_htable_insert(&interfaces, key, &interface->it) != 0) {
+            SAH_TRACEZ_ERROR(ME, "Unable to instert interface struct");
+            interface_clean(&interface);
+            goto exit;
+        }
 
         switch(to_type(type)) {
         case DNS_DHCPv4:

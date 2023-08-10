@@ -84,6 +84,7 @@
 #include "dm_client.h"
 #include "dm_common.h"
 #include "dm_host.h"
+#include "dm_fwzone.h"
 #include "tr181-dns.h"
 
 static amxd_dm_t* g_dm = NULL;
@@ -150,6 +151,12 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
     amxo_resolver_ftab_add(g_parser, "enable_changed", AMXO_FUNC(_enable_changed));
 
     amxo_resolver_ftab_add(g_parser, "server_added", AMXO_FUNC(_server_added));
+
+    amxo_resolver_ftab_add(g_parser, "fwzone_added", AMXO_FUNC(_fwzone_added));
+    amxo_resolver_ftab_add(g_parser, "fwzone_forwarding_added", AMXO_FUNC(_fwzone_forwarding_added));
+    amxo_resolver_ftab_add(g_parser, "fwzone_enable_changed", AMXO_FUNC(_fwzone_enable_changed));
+    amxo_resolver_ftab_add(g_parser, "fwzone_name_changed", AMXO_FUNC(_fwzone_name_changed));
+    amxo_resolver_ftab_add(g_parser, "fwzone_cleanup", AMXO_FUNC(_fwzone_cleanup));
 
     amxo_resolver_ftab_add(g_parser, "host_added", AMXO_FUNC(_host_added));
     amxo_resolver_ftab_add(g_parser, "host_removed", AMXO_FUNC(_host_removed));
