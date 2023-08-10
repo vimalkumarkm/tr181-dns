@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.3.0 - 2023-08-10(18:53:06 +0000)
+
+### New
+
+- [amx][DNS] Add support for Forward Zones in the DNS plugin (and tr181 dm)
+
 ## Release v2.2.0 - 2023-07-13(12:32:06 +0000)
 
 ### New

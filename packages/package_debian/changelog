@@ -1,3 +1,9 @@
+tr181-dns (2.3.0) unstable; urgency=medium
+
+  * [amx][DNS] Add support for Forward Zones in the DNS plugin (and tr181 dm)
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 10 Aug 2023 18:53:06 +0000
+
 tr181-dns (2.2.0) unstable; urgency=medium
 
   * dns failover after 800ms
