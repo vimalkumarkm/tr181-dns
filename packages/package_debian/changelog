@@ -1,3 +1,9 @@
+tr181-dns (2.3.1) unstable; urgency=medium
+
+  * sometimes the status parameter is Error when dns is functional
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 11 Aug 2023 11:56:30 +0000
+
 tr181-dns (2.3.0) unstable; urgency=medium
 
   * [amx][DNS] Add support for Forward Zones in the DNS plugin (and tr181 dm)

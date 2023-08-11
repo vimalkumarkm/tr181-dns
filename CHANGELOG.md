@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.3.1 - 2023-08-11(11:56:30 +0000)
+
+### Fixes
+
+- sometimes the status parameter is Error when dns is functional
+
 ## Release v2.3.0 - 2023-08-10(18:53:06 +0000)
 
 ### New
