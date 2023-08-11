@@ -77,52 +77,8 @@
 
 // can be called by dns controller
 int update_forwarding_status(UNUSED const char* function_name,
-                             amxc_var_t* args,
+                             UNUSED amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
-    amxd_trans_t trans;
-    amxd_status_t rv = amxd_status_unknown_error;
-    amxd_object_t* templ = forwarding_template();
-    amxd_object_t* root = amxd_dm_get_root(get_dm());
-    amxc_string_t alias_str;
-
-    amxc_string_init(&alias_str, 0);
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-
-    amxd_trans_select_pathf(&trans, "%s", "DNS.Relay.");
-    amxd_trans_set_value(cstring_t, &trans, "Status", GET_CHAR(args, "server"));
-
-    amxc_var_for_each(var, GET_ARG(args, "servers")) {
-        const char* alias = amxc_var_key(var);
-        const char* status = GET_CHAR(var, NULL);
-        const char* path = "";
-        amxd_object_t* obj = NULL;
-
-        amxc_string_setf(&alias_str, "DNS.Relay.Forwarding.%s.", alias);
-        path = amxc_string_get(&alias_str, 0);
-
-        obj = amxd_object_findf(root, "%s", path);
-
-        rv = amxd_trans_select_pathf(&trans, "%s", path);
-        if(amxd_status_ok != rv) {
-            SAH_TRACEZ_WARNING(ME, "Failed to update %sStatus to %s", path, status);
-            continue;
-        }
-
-        amxd_trans_set_value(cstring_t, &trans, "Status", status);
-
-        common_status_update(obj, status);
-    }
-
-    amxd_object_for_all(templ, "[Enable == false].", set_match_status_to_disabled, &trans);
-
-    rv = amxd_trans_apply(&trans, get_dm());
-    when_false_trace(amxd_status_ok == rv, exit, WARNING, "Failed to update status");
-
-exit:
-    amxd_trans_clean(&trans);
-    amxc_string_clean(&alias_str);
-
     return 0;
 }
 

@@ -100,21 +100,6 @@ void _forwarding_added(UNUSED const char* const sig_name,
     common_new(obj, &relay_handlers);
 }
 
-static void set_status_error(amxd_object_t* obj) {
-    amxd_trans_t trans;
-    amxd_status_t trans_rv = amxd_status_unknown_error;
-
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&trans, obj);
-    amxd_trans_set_value(cstring_t, &trans, "Status", "Error");
-    trans_rv = amxd_trans_apply(&trans, get_dm());
-    amxd_trans_clean(&trans);
-    if(trans_rv != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Transaction failed: %d", trans_rv);
-    }
-}
-
 static bool relay_enable(amxd_object_t* obj) {
     amxc_var_t args;
     amxc_var_t ret;
@@ -152,11 +137,7 @@ static bool relay_enable(amxd_object_t* obj) {
     amxc_var_add_key(bool, &args, "enable", GET_BOOL(&params, "Enable"));
 
     amxm_rv = add_server(&args, &ret, true);
-    if(amxm_rv != 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add server '%s'", server);
-        set_status_error(obj);
-        goto exit;
-    }
+    when_false_trace(amxm_rv == 0, exit, ERROR, "Failed to add server '%s'", server);
 
     rv = true;
 
@@ -170,7 +151,7 @@ exit:
 static void relay_disable(amxd_object_t* obj) {
     amxc_var_t args;
     amxc_var_t ret;
-    bool rv = false;
+    int rv = -1;
     const char* name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
 
     amxc_var_init(&args);
@@ -180,14 +161,10 @@ static void relay_disable(amxd_object_t* obj) {
     amxc_var_add_key(cstring_t, &args, "name", name);
 
     rv = remove_server(&args, &ret, true);
-    if(rv != 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to disable '%s'", name);
-        set_status_error(obj);
-    }
-
+    when_false_trace(rv == 0, exit, ERROR, "Failed to disable '%s'", name);
+exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-    return;
 }
 
 void update_cache_object(amxd_object_t* object) {
@@ -365,6 +342,7 @@ void relay_start(void) {
     amxd_object_t* forwarding = forwarding_template();
     amxd_object_t* pp = amxd_object_get_parent(forwarding);
     amxc_var_t* options = NULL;
+    bool enable = false;
 
     amxd_object_for_each(instance, it, relay_config_template()) {
         amxd_object_t* object = amxc_llist_it_get_data(it, amxd_object_t, it);
@@ -389,4 +367,7 @@ void relay_start(void) {
         amxd_object_t* obj = amxc_llist_it_get_data(it2, amxd_object_t, it);
         common_new(obj, &relay_handlers);
     }
+
+    enable = amxd_object_get_value(bool, pp, "Enable", NULL);
+    set_status(pp, enable ? ENABLED : DISABLED);
 }

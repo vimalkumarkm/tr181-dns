@@ -41,5 +41,4 @@ include "${name}_definition.odl";
 }
 
 %populate {
-    //on event "*" call print_event;
 }

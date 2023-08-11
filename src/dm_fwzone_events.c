@@ -191,7 +191,7 @@ static bool fwzone_enable(amxd_object_t* obj) {
 
     if(fwzone_add_servers(&servers, object_da_string(parent_fwzone, "Name"), netdevname) != 0) {
         SAH_TRACEZ_ERROR(ME, "Failed to add any server from '%s'", var_name);
-        set_status(obj, "Error");
+        set_status(obj, ERROR);
         goto exit;
     }
     rv = true;
@@ -249,7 +249,7 @@ static void fwzone_disable(amxd_object_t* obj) {
         amxc_var_clean(&args);
     }
     if(rv != 0) {
-        set_status(obj, "Error");
+        set_status(obj, ERROR);
     }
 exit:
     amxc_var_clean(&args);
@@ -374,12 +374,12 @@ void _fwzone_enable_changed(UNUSED const char* const sig_name,
                             UNUSED void* const priv) {
     amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
     bool enable = GETP_BOOL(data, "parameters.Enable.to");
-    const char* status = enable ? "Enabled" : "Disabled";
+    status_t status = enable ? ENABLED : DISABLED;
     bool rv = false;
 
     rv = enable ? start_fwzone(obj) : stop_fwzone(obj);
 
-    set_status(obj, rv ? status : "Error");
+    set_status(obj, rv ? status : ERROR);
 }
 
 void _fwzone_name_changed(UNUSED const char* const sig_name,

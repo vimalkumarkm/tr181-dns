@@ -74,8 +74,27 @@ inline const char* object_da_string(amxd_object_t* object, const char* name) {
     return GET_CHAR(amxd_object_get_param_value(object, name), NULL);
 }
 
-void set_status(amxd_object_t* obj, const char* status) {
+static const char* to_string(status_t statust) {
+    const char* status = NULL;
+
+    switch(statust) {
+    case ENABLED:
+        status = "Enabled";
+        break;
+    case DISABLED:
+        status = "Enabled";
+        break;
+    case ERROR:
+        status = "Error";
+        break;
+    }
+
+    return status;
+}
+
+void set_status(amxd_object_t* obj, status_t statust) {
     amxd_trans_t trans;
+    const char* status = to_string(statust);
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
@@ -90,24 +109,6 @@ void set_status(amxd_object_t* obj, const char* status) {
     }
 
     amxd_trans_clean(&trans);
-}
-
-int set_match_status_to_disabled(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
-    amxd_trans_t* trans = (amxd_trans_t*) priv;
-
-    amxd_trans_select_object(trans, mobject);
-    amxd_trans_set_value(cstring_t, trans, "Status", "Disabled");
-
-    return 0;
-}
-
-int set_match_status_to_error(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
-    amxd_trans_t* trans = (amxd_trans_t*) priv;
-
-    amxd_trans_select_object(trans, mobject);
-    amxd_trans_set_value(cstring_t, trans, "Status", "Error");
-
-    return 0;
 }
 
 bool set_dnsserver(const char* path, const char* server) {

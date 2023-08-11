@@ -84,6 +84,12 @@ extern "C" {
 } while(0);
 
 typedef enum {
+    ENABLED,
+    DISABLED,
+    ERROR,
+} status_t;
+
+typedef enum {
     DNS_TYPE_ERROR = 0,
     DNS_STATIC,
     DNS_DHCPv4,
@@ -133,13 +139,10 @@ void close_firewall(const char* alias);
 
 // common api
 bool common_new(amxd_object_t* obj, dns_handlers_t* handlers);
-void common_status_update(amxd_object_t* obj, const char* status);
 
 // helpers
 const char* object_da_string(amxd_object_t* obj, const char* name);
-void set_status(amxd_object_t* obj, const char* status);
-int set_match_status_to_disabled(amxd_object_t* object, amxd_object_t* mobject, void* priv);
-int set_match_status_to_error(amxd_object_t* object, amxd_object_t* mobject, void* priv);
+void set_status(amxd_object_t* obj, status_t status);
 bool set_dnsserver(const char* path, const char* server);
 dns_type_t to_type(const char* type);
 void hosts_start(void);

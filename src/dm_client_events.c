@@ -103,6 +103,7 @@ void _server_added(UNUSED const char* const sig_name,
 void client_start(void) {
     amxd_object_t* server = server_template();
     amxd_object_t* pp = amxd_object_get_parent(server);
+    bool enable = false;
 
     pp->priv = &client_handlers; // for DNS.Client.Enable on-change event handler
 
@@ -110,6 +111,9 @@ void client_start(void) {
         amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
         common_new(obj, &client_handlers);
     }
+
+    enable = amxd_object_get_value(bool, pp, "Enable", NULL);
+    set_status(pp, enable ? ENABLED : DISABLED);
 }
 
 typedef struct {

@@ -89,10 +89,6 @@ void _dnsserver_changed(const char* const sig_name,
                         const amxc_var_t* const data,
                         void* const priv);
 
-void _print_event(const char* const sig_name,
-                  const amxc_var_t* const data,
-                  void* const priv);
-
 void _app_start(const char* const sig_name,
                 const amxc_var_t* const data,
                 void* const priv);

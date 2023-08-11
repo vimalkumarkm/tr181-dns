@@ -91,17 +91,25 @@ typedef struct {
     amxd_object_t* obj;
 } common_t;
 
-void common_status_update(amxd_object_t* obj, const char* status) {
-    if(strcmp(status, "Error") == 0) { // feedback from dns controller
-        common_t* c = (common_t*) obj->priv;
-        c->state = DNS_ENABLED_ERROR;
+static void disable(common_t* c, bool update_status) {
+    c->cb->disable(c->obj);
+    if(update_status) {
+        set_status(c->obj, ERROR);
     }
 }
 
-static void common_disable(common_t* c) {
+static bool enable(common_t* c) {
+    bool rv = false;
+
+    rv = c->cb->enable(c->obj);
+    set_status(c->obj, rv ? ENABLED : ERROR);
+    return rv;
+}
+
+static void common_disable(common_t* c, bool update_status) {
     bool was_enabled = c->state == DNS_ENABLED || c->state == DNS_ENABLED_ERROR;
 
-    when_true(c->state == DNS_DISABLED, exit);
+    when_true(c->state == DNS_DISABLED, skip_status);
 
     SAH_TRACEZ_INFO(ME, "Object[%s] is about to be disabled", c->name);
 
@@ -121,30 +129,29 @@ static void common_disable(common_t* c) {
     c->state = DNS_DISABLED;
 
     if(was_enabled) {
-        c->cb->disable(c->obj);
+        disable(c, false);
     }
 
-    set_status(c->obj, "Disabled");
+    if(update_status) {
+        set_status(c->obj, DISABLED);
+    }
+skip_status:
     FREE(c->old_tr181_interface);
-exit:
-    return;
 }
 
 static void common_enable(common_t* c) {
     bool is_enabled = amxd_object_get_value(bool, c->obj, "Enable", NULL);
     const char* type = object_da_string(c->obj, "Type");
+    bool rv = false;
 
     FREE(c->old_tr181_interface);
     c->old_tr181_interface = amxd_object_get_value(cstring_t, c->obj, "Interface", NULL); // must be a copy, can't use memory of data model, otherwise we close the wrong queries in common_disable
 
-    when_false(is_enabled, exit);
+    when_false(is_enabled, skip_status);
 
     SAH_TRACEZ_INFO(ME, "Object[%s] is about to be enabled", c->name);
 
-    c->type = to_type(type);
-    when_false_trace(c->type != DNS_TYPE_ERROR, exit, ERROR, "Object[%s] failed to set type[%s]", c->name, type);
-
-    when_true_trace((c->type != DNS_STATIC) && string_empty(c->old_tr181_interface), exit, INFO,
+    when_true_trace(string_empty(c->old_tr181_interface), exit, INFO,
                     "Object[%s] is waiting for Interface to be enabled", c->name);
 
     if(c->type == DNS_STATIC) {
@@ -162,16 +169,20 @@ static void common_enable(common_t* c) {
         free(dnsserver);
     }
 
-    c->cb->enable(c->obj);
+    enable(c);
     c->state = DNS_ENABLED;
-    set_status(c->obj, "Enabled");
+    rv = true;
 
 exit:
+    if(!rv) {
+        set_status(c->obj, ERROR);
+    }
+skip_status:
     return;
 }
 
 static void common_restart(common_t* c) {
-    common_disable(c);
+    common_disable(c, false);
     common_enable(c);
 }
 
@@ -183,24 +194,23 @@ static int common_dnsservers_cb(UNUSED amxd_object_t* object, amxd_object_t* mob
     const char* from = object_da_string(mobject, "DNSServer");
     const char* to = NULL;
     char* dnsserver = NULL;
+    bool is_empty = false;
 
     when_null(c, exit);
-
     when_false(c->state >= DNS_ENABLED, exit); // still in common_enable()
 
     dnsserver = c->cb->take_dnsserver_from_pool(tr181_interface, type);
     to = (dnsserver == NULL) ? "" : dnsserver;
-
-    when_false_trace(strcmp(to, from) != 0, exit, INFO, "Nothing changed");
+    is_empty = string_empty(to);
 
     if(!string_empty(from)) {
-        c->cb->disable(c->obj);
+        disable(c, is_empty);
     }
 
     set_dnsserver(c->name, to);
 
-    if(!string_empty(to)) {
-        c->cb->enable(c->obj);
+    if(!is_empty) {
+        enable(c);
     }
 
 exit:
@@ -227,15 +237,18 @@ void _common_dnsservers_changed(UNUSED const char* const sig_name,
 static int common_netdevname_cb(UNUSED amxd_object_t* object, amxd_object_t* mobject, void* priv) {
     common_t* c = (common_t*) mobject->priv;
     const amxc_var_t* const data = (const amxc_var_t* const) priv;
+    bool is_empty = false;
 
     when_null(c, exit);
     when_false(c->state >= DNS_ENABLED, exit); // still in common_enable()
 
+    is_empty = string_empty(GET_CHAR(data, "to"));
+
     if(!string_empty(GET_CHAR(data, "from"))) {
-        c->cb->disable(c->obj);
+        disable(c, is_empty);
     }
-    if(!string_empty(GET_CHAR(data, "to"))) {
-        c->cb->enable(c->obj);
+    if(!is_empty) {
+        enable(c);
     }
 
 exit:
@@ -259,6 +272,7 @@ void _common_netdevname_changed(UNUSED const char* const sig_name,
 
 bool common_new(amxd_object_t* obj, dns_handlers_t* handlers) {
     common_t* c = NULL;
+    const char* type = object_da_string(obj, "Type");
 
     c = calloc(1, sizeof(*c));
     when_null(c, exit);
@@ -267,6 +281,9 @@ bool common_new(amxd_object_t* obj, dns_handlers_t* handlers) {
     c->cb = handlers;
     c->name = amxd_object_get_path(obj, AMXD_OBJECT_NAMED);
     obj->priv = c;
+
+    c->type = to_type(type);
+    when_false_trace(c->type != DNS_TYPE_ERROR, exit, ERROR, "Object[%s] failed to set type[%s]", c->name, type);
 
     common_enable(c);
 
@@ -278,7 +295,7 @@ static void common_destroy(common_t** c) {
     when_null(c, exit);
     when_null(*c, exit);
 
-    common_disable(*c);
+    common_disable(*c, false);
 
     free((*c)->name);
     free(*c);
@@ -335,16 +352,15 @@ void _enable_changed(UNUSED const char* const sig_name,
     amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
     dns_handlers_t* cb = (dns_handlers_t*) obj->priv;
     bool enable = GETP_BOOL(data, "parameters.Enable.to");
-    const char* status = enable ? "Enabled" : "Disabled";
+    status_t status = enable ? ENABLED : DISABLED;
     bool rv = false;
 
     when_null_trace(cb, exit, ERROR, "Object[%s] should have private data", amxd_object_get_name(obj, AMXD_OBJECT_NAMED));
 
     rv = cb->enable_changed(enable);
 
-    set_status(obj, rv ? status : "Error");
-
 exit:
+    set_status(obj, rv ? status : ERROR);
     return;
 }
 
@@ -360,7 +376,7 @@ void _sub_enable_changed(UNUSED const char* const sig_name,
     if(is_enabling) {
         common_enable(c);
     } else {
-        common_disable(c);
+        common_disable(c, true);
     }
 
 exit:
@@ -381,13 +397,4 @@ void _dnsserver_changed(UNUSED const char* const sig_name,
 
 exit:
     return;
-}
-
-// Debugging - print events - activate in odl
-void _print_event(const char* const sig_name,
-                  const amxc_var_t* const data,
-                  UNUSED void* const priv) {
-    (void) sig_name; // use variable when tracing is disabled
-    SAH_TRACEZ_WARNING(ME, "event received - %s", sig_name);
-    amxc_var_log(data);
 }
