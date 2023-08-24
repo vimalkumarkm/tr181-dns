@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.3.2 - 2023-08-24(08:30:40 +0000)
+
+### Other
+
+- - "on event regexp(...)" without regex
+
 ## Release v2.3.1 - 2023-08-11(11:56:30 +0000)
 
 ### Fixes
