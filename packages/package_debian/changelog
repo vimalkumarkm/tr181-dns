@@ -1,3 +1,9 @@
+tr181-dns (2.3.3) unstable; urgency=medium
+
+  * [AP WNC] dns is not working on wnc repeater
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Sep 2023 10:17:14 +0000
+
 tr181-dns (2.3.2) unstable; urgency=medium
 
   * - "on event regexp(...)" without regex

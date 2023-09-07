@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.3.3 - 2023-09-07(10:17:14 +0000)
+
+### Other
+
+- [AP WNC] dns is not working on wnc repeater
+
 ## Release v2.3.2 - 2023-08-24(08:30:40 +0000)
 
 ### Other
