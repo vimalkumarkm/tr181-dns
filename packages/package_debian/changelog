@@ -1,3 +1,9 @@
+tr181-dns (2.3.4) unstable; urgency=medium
+
+  * [AP Config][DNS] if DNS Relay is used, it must not be visible/exposed on its bridge interface.
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 11 Oct 2023 12:36:40 +0000
+
 tr181-dns (2.3.3) unstable; urgency=medium
 
   * [AP WNC] dns is not working on wnc repeater

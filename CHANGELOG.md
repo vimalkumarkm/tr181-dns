@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.3.4 - 2023-10-11(12:36:39 +0000)
+
+### Other
+
+- [AP Config][DNS] if DNS Relay is used, it must not be visible/exposed on its bridge interface.
+
 ## Release v2.3.3 - 2023-09-07(10:17:14 +0000)
 
 ### Other
