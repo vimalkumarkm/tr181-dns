@@ -1,14 +1,6 @@
 %populate {
     object DNS {
         object Relay {
-            object '${prefix_}Config' {
-                instance add("lan") {
-                    parameter Interface = "Device.Logical.Interface.1.";
-                }
-                instance add("guest") {
-                    parameter Interface = "Device.Logical.Interface.2.";
-                }
-            }
             object Forwarding {
                 instance add("dhcpv4-1") {
                     parameter Type = "DHCPv4";
