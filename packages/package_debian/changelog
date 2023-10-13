@@ -1,3 +1,9 @@
+tr181-dns (2.3.5) unstable; urgency=medium
+
+  *  All applications using sahtrace logs should use default log levels
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 13 Oct 2023 14:12:52 +0000
+
 tr181-dns (2.3.4) unstable; urgency=medium
 
   * [AP Config][DNS] if DNS Relay is used, it must not be visible/exposed on its bridge interface.
