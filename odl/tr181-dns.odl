@@ -1,3 +1,5 @@
+#include "mod_sahtrace.odl";
+
 %config {
     name = "tr181-dns";
     storage-type = "odl";
@@ -16,13 +18,13 @@
 
     sahtrace = {
         type = "syslog",
-        level = 200
+        level = "${default_log_level}"
     };
 
     trace-zones = {
-        "dns" = 200,
-        "client" = 200,
-        "relay" = 200
+        "dns" = "${default_trace_zone_level}",
+        "client" = "${default_trace_zone_level}",
+        "relay" = "${default_trace_zone_level}"
     };
 }
 
@@ -31,7 +33,6 @@ requires "Firewall.";
 import "${name}.so" as plugin;
 import "mod-dmext.so";
 
-#include "mod_sahtrace.odl";
 include "${name}_definition.odl";
 #include "${name}_vars.odl";
 #include "${name}_methods.odl";
