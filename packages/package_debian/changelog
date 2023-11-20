@@ -1,3 +1,9 @@
+tr181-dns (2.4.0) unstable; urgency=medium
+
+  * Issue: HOP-2890 prplOS DNS rebinding
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 20 Nov 2023 10:11:25 +0000
+
 tr181-dns (2.3.5) unstable; urgency=medium
 
   * Issue: HOP-4560  All applications using sahtrace logs should use default log levels

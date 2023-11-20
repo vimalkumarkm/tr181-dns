@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.4.0 - 2023-11-20(10:11:25 +0000)
+
+### New
+
+- prplOS DNS rebinding
+
 ## Release v2.3.5 - 2023-10-13(14:12:51 +0000)
 
 ### Changes
