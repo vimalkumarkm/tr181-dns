@@ -84,22 +84,14 @@ static amxo_parser_t* parser = NULL;
 
 int test_fwzone_setup(UNUSED void** state) {
     dns_unit_test_setup(&dm, &parser, NULL);
-
-    assert_int_equal(_tr181_dns_main(0, dm, parser), 0);
-
-    amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
-    handle_events();
-
     return 0;
 }
 
 int test_fwzone_teardown(UNUSED void** state) {
-    assert_int_equal(_tr181_dns_main(1, dm, parser), 0);
-
     dns_unit_test_teardown();
-
     return 0;
 }
+
 static amxc_var_t* new_add_fwzone_forwarding(naf_t* ctx) {
     amxc_var_t* var = NULL;
     amxc_var_new(&var);

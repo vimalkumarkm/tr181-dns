@@ -70,6 +70,7 @@
 #include "netdevname.h"
 #include "dhcpoption.h"
 #include "dm_fwzone.h"
+#include "dm_rebind.h"
 
 #include <amxc/amxc_macros.h>
 #include <amxm/amxm.h>
@@ -256,4 +257,5 @@ void _app_start(UNUSED const char* const sig_name,
     client_start();
     relay_start();
     fwzone_start();
+    rebind_start();
 }

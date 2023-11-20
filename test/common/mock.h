@@ -113,6 +113,7 @@ int server_equal_check(const LargestIntegralType value, const LargestIntegralTyp
 int interface_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
 int host_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
 int enable_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
+int rebind_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
 
 int unit_tests_set_service(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_delete_service(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
@@ -124,6 +125,7 @@ int unit_tests_add_host(const char* function_name, amxc_var_t* args, amxc_var_t*
 int unit_tests_remove_host(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_remove_host_address(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_enable_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_rebind_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
 amxc_var_t* new_set_service(nss_t* ctx);
 amxc_var_t* new_delete_service(const char* id);

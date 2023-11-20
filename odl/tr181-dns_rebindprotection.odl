@@ -1,0 +1,42 @@
+%define {
+    select DNS {
+        %persistent object '${prefix_}RebindProtection' {
+            /**
+             * Enables or Disables protection against DNS rebind attacks
+             * @version 1.0
+             */
+            %persistent bool Enable = true {
+                userflags %usersetting;
+            }
+
+            /**
+             * IP adress spaces that should not be protected against rebind attacks
+             * @version 1.0
+             */
+            %persistent object IPExceptions[] {
+                %persistent %unique string Address {
+                    userflags %usersetting;
+                }
+            }
+
+            /**
+             * Domains that should not be protected against rebind attacks
+             * @version 1.0
+             */
+            %persistent object DomainExceptions[] {
+                %persistent %unique string Address{
+                    userflags %usersetting;
+                }
+            }
+
+            event Config;
+        }
+    }
+}
+
+%populate {
+    on event regexp("^dm:") call rebind_changed
+        filter 'path matches "DNS\.[a-zA-Z0-9_-]*RebindProtection\..*"';
+
+    on event "Config" call rebind_config_event;
+}

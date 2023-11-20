@@ -73,6 +73,7 @@
 #include <amxo/amxo.h>
 
 #include "mock.h"
+#include "common_test_dns_rebind.h"
 
 #define COMPARE(DBG, VAL_A, VAL_B) do { \
         amxc_var_t* a = (amxc_var_t*) VAL_A; \
@@ -110,6 +111,11 @@ int host_equal_check(const LargestIntegralType value, const LargestIntegralType 
 
 int enable_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
     COMPARE("dns enable", value, check_value_data);
+    return 1;
+}
+
+int rebind_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
+    COMPARE("dns rebind", value, check_value_data);
     return 1;
 }
 
@@ -180,6 +186,15 @@ int unit_tests_enable_changed(UNUSED const char* function_name,
                               amxc_var_t* args,
                               UNUSED amxc_var_t* ret) {
     check_expected(args);
+    return 0;
+}
+
+int unit_tests_rebind_changed(UNUSED const char* function_name,
+                              UNUSED amxc_var_t* args,
+                              UNUSED amxc_var_t* ret) {
+    if(dns_unit_test_rebind_expecting_event) {
+        check_expected(args);
+    }
     return 0;
 }
 

@@ -85,7 +85,9 @@
 #include "dm_common.h"
 #include "dm_host.h"
 #include "dm_fwzone.h"
+#include "dm_rebind.h"
 #include "tr181-dns.h"
+#include "common_test_dns_rebind.h"
 
 static amxd_dm_t* g_dm = NULL;
 static amxo_parser_t* g_parser = NULL;
@@ -168,6 +170,9 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
     amxo_resolver_ftab_add(g_parser, "host_address_removed", AMXO_FUNC(_host_address_removed));
     amxo_resolver_ftab_add(g_parser, "host_netdevname_changed", AMXO_FUNC(_host_netdevname_changed));
 
+    amxo_resolver_ftab_add(g_parser, "rebind_changed", AMXO_FUNC(_rebind_changed));
+    amxo_resolver_ftab_add(g_parser, "rebind_config_event", AMXO_FUNC(_rebind_config_event));
+
     amxo_resolver_ftab_add(g_parser, "FlushCache", AMXO_FUNC(_FlushCache));
 
     // to be able to use cmocka's expect_check
@@ -182,6 +187,7 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
     amxm_module_add_function(mod, "dns_remove_host", unit_tests_remove_host);
     amxm_module_add_function(mod, "dns_remove_host_address", unit_tests_remove_host_address);
     amxm_module_add_function(mod, "dns_enable_changed", unit_tests_enable_changed);
+    amxm_module_add_function(mod, "dns_rebind_changed", unit_tests_rebind_changed);
 
     mock_netmodel_init(g_dm, g_parser, root);
 
@@ -191,6 +197,10 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
     printf("PARSER MESSAGE = %s\n", amxc_string_get(&g_parser->msg, 0));
     assert_int_equal(retval, 0);
 
+    assert_int_equal(_tr181_dns_main(AMXO_START, g_dm, g_parser), 0);
+    handle_events();
+
+    amxp_sigmngr_emit_signal(&g_dm->sigmngr, "app:start", NULL);
     handle_events();
 
     *dm = g_dm;
@@ -198,6 +208,8 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
 }
 
 void dns_unit_test_teardown(void) {
+    assert_int_equal(_tr181_dns_main(AMXO_STOP, g_dm, g_parser), 0);
+
     amxp_sigmngr_emit_signal(&g_dm->sigmngr, "app:stop", NULL);
     handle_events();
 

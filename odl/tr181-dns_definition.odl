@@ -52,6 +52,7 @@ include "tr181-dns_client.odl";
 include "tr181-dns_relay.odl";
 include "tr181-dns_host.odl";
 include "tr181-dns_forwardzone.odl";
+include "tr181-dns_rebindprotection.odl";
 
 %populate {
     on event "app:start" call app_start;

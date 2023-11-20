@@ -1,200 +1,200 @@
 tr181-dns (2.3.5) unstable; urgency=medium
 
-  *  All applications using sahtrace logs should use default log levels
+  * Issue: HOP-4560  All applications using sahtrace logs should use default log levels
 
  -- SAH bot <sahbot@softathome.com>  Fri, 13 Oct 2023 14:12:52 +0000
 
 tr181-dns (2.3.4) unstable; urgency=medium
 
-  * [AP Config][DNS] if DNS Relay is used, it must not be visible/exposed on its bridge interface.
+  * Issue: HOP-4458 [AP Config][DNS] if DNS Relay is used, it must not be visible/exposed on its bridge interface.
 
  -- SAH bot <sahbot@softathome.com>  Wed, 11 Oct 2023 12:36:40 +0000
 
 tr181-dns (2.3.3) unstable; urgency=medium
 
-  * [AP WNC] dns is not working on wnc repeater
+  * Issue: HOP-4300 [AP WNC] dns is not working on wnc repeater
 
  -- SAH bot <sahbot@softathome.com>  Thu, 07 Sep 2023 10:17:14 +0000
 
 tr181-dns (2.3.2) unstable; urgency=medium
 
-  * - "on event regexp(...)" without regex
+  * Issue: HOP-2276 - "on event regexp(...)" without regex
 
  -- SAH bot <sahbot@softathome.com>  Thu, 24 Aug 2023 08:30:41 +0000
 
 tr181-dns (2.3.1) unstable; urgency=medium
 
-  * sometimes the status parameter is Error when dns is functional
+  * Issue: HOP-3851 sometimes the status parameter is Error when dns is functional
 
  -- SAH bot <sahbot@softathome.com>  Fri, 11 Aug 2023 11:56:30 +0000
 
 tr181-dns (2.3.0) unstable; urgency=medium
 
-  * [amx][DNS] Add support for Forward Zones in the DNS plugin (and tr181 dm)
+  * Issue: HOP-3743 [amx][DNS] Add support for Forward Zones in the DNS plugin (and tr181 dm)
 
  -- SAH bot <sahbot@softathome.com>  Thu, 10 Aug 2023 18:53:06 +0000
 
 tr181-dns (2.2.0) unstable; urgency=medium
 
-  * dns failover after 800ms
+  * Issue: HOP-3905 dns failover after 800ms
 
  -- SAH bot <sahbot@softathome.com>  Thu, 13 Jul 2023 12:32:06 +0000
 
 tr181-dns (2.1.0) unstable; urgency=medium
 
-  * use amx to communicate with Unbound
+  * Issue: HOP-3813 use amx to communicate with Unbound
 
  -- SAH bot <sahbot@softathome.com>  Wed, 28 Jun 2023 08:25:22 +0000
 
 tr181-dns (2.0.0) unstable; urgency=medium
 
-  * Implement DNS caching
+  * Issue: HOP-2566 Implement DNS caching
 
  -- SAH bot <sahbot@softathome.com>  Thu, 08 Jun 2023 17:15:03 +0000
 
 tr181-dns (1.1.11) unstable; urgency=medium
 
-  * [Coverage] Remove SAHTRACE defines in order to increase branching coverage
+  * Issue: HOP-3453 [Coverage] Remove SAHTRACE defines in order to increase branching coverage
 
  -- SAH bot <sahbot@softathome.com>  Thu, 11 May 2023 09:01:17 +0000
 
 tr181-dns (1.1.10) unstable; urgency=medium
 
-  * Crash during boot
+  * Issue: HOP-3185 Crash during boot
 
  -- SAH bot <sahbot@softathome.com>  Fri, 28 Apr 2023 06:32:00 +0000
 
 tr181-dns (1.1.9) unstable; urgency=medium
 
-  * service protocol should be integers
+  * Issue: HOP-3324 service protocol should be integers
 
  -- SAH bot <sahbot@softathome.com>  Fri, 21 Apr 2023 06:33:19 +0000
 
 tr181-dns (1.1.8) unstable; urgency=medium
 
-  * Add missing DNS.Relay.LANInterface for AP
+  * Issue: HOP-3049 Add missing DNS.Relay.LANInterface for AP
 
  -- SAH bot <sahbot@softathome.com>  Tue, 21 Mar 2023 14:24:43 +0000
 
 tr181-dns (1.1.7) unstable; urgency=medium
 
-  * random: firewall rule allowing DNS traffic from LAN is missing
+  * Issue: HOP-3150 random: firewall rule allowing DNS traffic from LAN is missing
 
  -- SAH bot <sahbot@softathome.com>  Mon, 20 Mar 2023 12:36:46 +0000
 
 tr181-dns (1.1.6) unstable; urgency=medium
 
-  * [baf] Correct typo in config option
+  * Issue: HOP-3049 [baf] Correct typo in config option
 
  -- SAH bot <sahbot@softathome.com>  Fri, 17 Mar 2023 18:42:49 +0000
 
 tr181-dns (1.1.5) unstable; urgency=medium
 
-  * DNS servers are disabled in wanmode ppp
-  * Add AP config files
+  * Issue: HOP-3084 DNS servers are disabled in wanmode ppp
+  * Issue: HOP-3049 Add AP config files
 
  -- SAH bot <sahbot@softathome.com>  Thu, 16 Mar 2023 14:28:55 +0000
 
 tr181-dns (1.1.4) unstable; urgency=medium
 
-  * tr181-components: missing explicit dependency on rpcd service providing ubus uci backend
-  * [Config] enable configurable coredump generation
+  * Issue: HOP-3021 tr181-components: missing explicit dependency on rpcd service providing ubus uci backend
+  * Issue: HOP-3072 [Config] enable configurable coredump generation
 
  -- SAH bot <sahbot@softathome.com>  Thu, 09 Mar 2023 12:02:47 +0000
 
 tr181-dns (1.1.3) unstable; urgency=medium
 
-  * [CDROUTER][DNS] The DNS proxy seems not working on the Box LAN GUA IPv6@
+  * Issue: HOP-2736 [CDROUTER][DNS] The DNS proxy seems not working on the Box LAN GUA IPv6@
 
  -- SAH bot <sahbot@softathome.com>  Mon, 27 Feb 2023 12:28:40 +0000
 
 tr181-dns (1.1.2) unstable; urgency=medium
 
-  * tr181-dns process doesn't stop with SIGTERM (stuck in ps state Rs)
+  * Issue: HOP-2672 tr181-dns process doesn't stop with SIGTERM (stuck in ps state Rs)
 
  -- SAH bot <sahbot@softathome.com>  Wed, 01 Feb 2023 09:58:39 +0000
 
 tr181-dns (1.1.1) unstable; urgency=medium
 
-  * add more debug info
+  * Issue: HOP-2668 add more debug info
 
  -- SAH bot <sahbot@softathome.com>  Wed, 01 Feb 2023 09:35:45 +0000
 
 tr181-dns (1.1.0) unstable; urgency=medium
 
-  * move part of DNSMode functionality to tr181-dns
+  * Issue: HOP-2493 move part of DNSMode functionality to tr181-dns
 
  -- SAH bot <sahbot@softathome.com>  Sat, 14 Jan 2023 08:39:09 +0000
 
 tr181-dns (1.0.1) unstable; urgency=medium
 
-  * no DNS: router advertisement option RDNSS parsing is wrong
+  * Issue: HOP-2515 no DNS: router advertisement option RDNSS parsing is wrong
 
  -- SAH bot <sahbot@softathome.com>  Thu, 12 Jan 2023 11:17:40 +0000
 
 tr181-dns (1.0.0) unstable; urgency=medium
 
-  * Hosts, HostName and DomainName configuration
+  * Issue: HOP-2078 Hosts, HostName and DomainName configuration
 
  -- SAH bot <sahbot@softathome.com>  Fri, 06 Jan 2023 14:05:22 +0000
 
 tr181-dns (0.6.5) unstable; urgency=medium
 
-  * Use correct option tag when fetching IPv6 DNS server addresses
+  * Issue: HOP-2400 Use correct option tag when fetching IPv6 DNS server addresses
 
  -- SAH bot <sahbot@softathome.com>  Wed, 14 Dec 2022 08:14:43 +0000
 
 tr181-dns (0.6.4) unstable; urgency=medium
 
-  * [Config] coredump generation should be configurable
+  * Issue: HOP-2328 [Config] coredump generation should be configurable
 
  -- SAH bot <sahbot@softathome.com>  Fri, 09 Dec 2022 09:21:04 +0000
 
 tr181-dns (0.6.3) unstable; urgency=medium
 
-  * PPP DNS servers are not configured
+  * Issue: HOP-2112 PPP DNS servers are not configured
 
  -- SAH bot <sahbot@softathome.com>  Thu, 10 Nov 2022 11:26:35 +0000
 
 tr181-dns (0.6.2) unstable; urgency=medium
 
-  * set import-dbg to false
+  * Issue: HOP-2047 set import-dbg to false
 
  -- SAH bot <sahbot@softathome.com>  Thu, 06 Oct 2022 08:04:00 +0000
 
 tr181-dns (0.6.1) unstable; urgency=medium
 
-  * enable doc-check
+  * Issue: HOP-1919 enable doc-check
 
  -- SAH bot <sahbot@softathome.com>  Mon, 12 Sep 2022 06:11:08 +0000
 
 tr181-dns (0.6.0) unstable; urgency=medium
 
-  * Dynamic handling of network events (PPP)
+  * Issue: HOP-1207 Dynamic handling of network events (PPP)
 
  -- SAH bot <sahbot@softathome.com>  Mon, 29 Aug 2022 16:06:01 +0000
 
 tr181-dns (0.5.7) unstable; urgency=medium
 
-  * support multiple servers of DHCP/ppp/router-advertisement
+  * Issue: HOP-1369 support multiple servers of DHCP/ppp/router-advertisement
 
  -- SAH bot <sahbot@softathome.com>  Tue, 23 Aug 2022 06:56:45 +0000
 
 tr181-dns (0.5.6) unstable; urgency=medium
 
-  * [CDRouter][TOP 100 IPv6][DNS] Open firewall DNS ports on IPv6 address for Lan interface [FIX]
+  * Issue: HOP-1755 [CDRouter][TOP 100 IPv6][DNS] Open firewall DNS ports on IPv6 address for Lan interface [FIX]
 
  -- SAH bot <sahbot@softathome.com>  Thu, 04 Aug 2022 08:03:34 +0000
 
 tr181-dns (0.5.5) unstable; urgency=medium
 
-  * split top level ODL
+  * Issue: HOP-1677 split top level ODL
 
  -- SAH bot <sahbot@softathome.com>  Thu, 07 Jul 2022 06:58:54 +0000
 
 tr181-dns (0.5.4) unstable; urgency=medium
 
-  * default ODL configures "mod-dns-unbound" but "mod-dns-uci" (dnsmasq) is used
+  * Issue: HOP-1641 default ODL configures "mod-dns-unbound" but "mod-dns-uci" (dnsmasq) is used
 
  -- SAH bot <sahbot@softathome.com>  Wed, 06 Jul 2022 14:25:25 +0000
 
@@ -206,19 +206,19 @@ tr181-dns (0.5.3) unstable; urgency=medium
 
 tr181-dns (0.5.2) unstable; urgency=medium
 
-  * [amxrt] All amx plugins should start with the -D option
+  * Issue: HOP-1536 [amxrt] All amx plugins should start with the -D option
 
  -- SAH bot <sahbot@softathome.com>  Thu, 23 Jun 2022 17:18:03 +0000
 
 tr181-dns (0.5.1) unstable; urgency=medium
 
-  * integrate DNS advanced
+  * Issue: HOP-1341 integrate DNS advanced
 
  -- SAH bot <sahbot@softathome.com>  Thu, 12 May 2022 06:24:23 +0000
 
 tr181-dns (0.5.0) unstable; urgency=medium
 
-  * must support failover scenarios
+  * Issue: HOP-1306 must support failover scenarios
 
  -- SAH bot <sahbot@softathome.com>  Thu, 28 Apr 2022 11:46:59 +0000
 
@@ -230,67 +230,67 @@ tr181-dns (0.4.1) unstable; urgency=medium
 
 tr181-dns (0.4.0) unstable; urgency=medium
 
-  * It must be possible to support 'natively' a caching dnsserver
+  * Issue: HOP-1226 It must be possible to support 'natively' a caching dnsserver
 
  -- SAH bot <sahbot@softathome.com>  Thu, 07 Apr 2022 05:32:41 +0000
 
 tr181-dns (0.3.4) unstable; urgency=medium
 
-  * Static DNS Server(s) not taken into account
+  * Issue: HOP-1262 Static DNS Server(s) not taken into account
 
  -- SAH bot <sahbot@softathome.com>  Wed, 06 Apr 2022 06:32:45 +0000
 
 tr181-dns (0.3.3) unstable; urgency=medium
 
-  * add lcm interface to config
+  * Issue: HOP-1100 add lcm interface to config
 
  -- SAH bot <sahbot@softathome.com>  Tue, 29 Mar 2022 10:33:52 +0000
 
 tr181-dns (0.3.2) unstable; urgency=medium
 
-  * [GetDebugInformation] Add data model debuginfo in component services
+  * Issue: HOP-1230 [GetDebugInformation] Add data model debuginfo in component services
 
  -- SAH bot <sahbot@softathome.com>  Thu, 24 Mar 2022 10:46:05 +0000
 
 tr181-dns (0.3.1) unstable; urgency=medium
 
-  * Crash when adding default static DNS servers to ODL
+  * Issue: HOP-1227 Crash when adding default static DNS servers to ODL
 
  -- SAH bot <sahbot@softathome.com>  Tue, 22 Mar 2022 15:21:16 +0000
 
 tr181-dns (0.3.0) unstable; urgency=medium
 
-  * add API for Server and Forwarding
+  * Issue: HOP-1176 add API for Server and Forwarding
 
  -- SAH bot <sahbot@softathome.com>  Mon, 21 Mar 2022 14:58:12 +0000
 
 tr181-dns (0.2.0) unstable; urgency=medium
 
-  * Implementation of a basic tr181 compatible DNS plugin
+  * Issue: HOP-993 Implementation of a basic tr181 compatible DNS plugin
 
  -- SAH bot <sahbot@softathome.com>  Mon, 14 Mar 2022 15:54:43 +0000
 
 tr181-dns (0.1.3) unstable; urgency=medium
 
-  * Enable core dumps by default
+  * Issue: HOP-1101 Enable core dumps by default
 
  -- SAH bot <sahbot@softathome.com>  Fri, 25 Feb 2022 11:51:10 +0000
 
 tr181-dns (0.1.2) unstable; urgency=medium
 
-  * Implementation of a basic tr181 compatible DNS plugin
+  * Issue: HOP-993 Implementation of a basic tr181 compatible DNS plugin
 
  -- SAH bot <sahbot@softathome.com>  Tue, 22 Feb 2022 10:49:07 +0000
 
 tr181-dns (0.1.1) unstable; urgency=medium
 
-  * Implementation of a basic tr181 compatible DNS plugin
+  * Issue: HOP-993 Implementation of a basic tr181 compatible DNS plugin
 
  -- SAH bot <sahbot@softathome.com>  Mon, 14 Feb 2022 10:00:06 +0000
 
 tr181-dns (0.1.0) unstable; urgency=medium
 
-  * Implementation of a basic tr181 compatible DNS plugin
+  * Issue: HOP-933 Implementation of a basic tr181 compatible DNS plugin
 
  -- SAH bot <sahbot@softathome.com>  Fri, 11 Feb 2022 08:41:38 +0000
 
