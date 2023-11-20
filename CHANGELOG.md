@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.4.1 - 2023-11-20(12:17:51 +0000)
+
+### Other
+
+- [AP Config] [DNS] Configure DNS.Client.Server based on DHCPv4,6, ra options.
+
 ## Release v2.4.0 - 2023-11-20(10:11:25 +0000)
 
 ### New

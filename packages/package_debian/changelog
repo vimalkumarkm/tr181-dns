@@ -1,3 +1,9 @@
+tr181-dns (2.4.1) unstable; urgency=medium
+
+  * Issue: HOP-4457 [AP Config] [DNS] Configure DNS.Client.Server based on DHCPv4,6, ra options.
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 20 Nov 2023 12:17:52 +0000
+
 tr181-dns (2.4.0) unstable; urgency=medium
 
   * Issue: HOP-2890 prplOS DNS rebinding
