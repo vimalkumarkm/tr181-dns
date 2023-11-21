@@ -37,7 +37,7 @@ object DNS {
     string SetServer(%in bool Enable, %in string Alias, %in string DNSServer, %in string Interface, %in string Type, %in bool AddInstance);
     void DeleteServer(%in %mandatory string Alias);
 
-    string SetHost(%in string Alias, %in string Name, %in string Origin, %in bool Enable, %in string Interface, %in csv_string IPAddresses, %in bool Exclusive);
+    string SetHost(%in string Alias, %in string Name, %in string Origin, %in bool Enable, %in string Interface, %in csv_string IPAddresses, %in bool Exclusive, %in bool Persistent = true);
     void RemoveHost(%in %mandatory string Alias);
     void RemoveIPFromHost(%in %mandatory string Alias, %in csv_string IPAddresses);
     void SetMode(%in %mandatory string Mode, %in htable DNSServers);

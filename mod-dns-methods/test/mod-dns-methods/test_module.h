@@ -80,5 +80,6 @@ void test_remove_host(void** state);
 void test_set_mode(void** state);
 void test_set_mode_with_dnsservers(void** state);
 void test_delete_forwardings(void** state);
+void test_set_non_persistent_host(void** state);
 
 #endif // __TEST_MODULE_H__

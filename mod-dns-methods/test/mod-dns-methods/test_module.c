@@ -1013,3 +1013,37 @@ void test_delete_forwardings(UNUSED void** state) {
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
 }
+
+void test_set_non_persistent_host(UNUSED void** state) {
+    amxb_bus_ctx_t* bus = amxb_be_who_has("DNS.");
+    amxc_var_t args;
+    amxc_var_t ret;
+    nah_t host[] = {
+        { .alias = "persistent-1", .interface = "", .origin = "", .name = "", .enable = false },
+    };
+    amxc_var_t* h1 = new_add_host(&host[0]);
+    int rv = -1;
+    amxd_object_t* object = NULL;
+
+    assert_non_null(bus);
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Alias", host[0].alias);
+    amxc_var_add_key(bool, &args, "Persistent", false);
+
+    print_message("Call SetHost with Alias should pass\n");
+    rv = amxb_call(bus, "DNS.", "SetHost", &args, &ret, 1);
+    assert_int_equal(rv, AMXB_STATUS_OK);
+    expect_check(_unit_test_host_added, data, data_equal_check, h1);
+    handle_events();
+
+    object = amxd_dm_findf(dm, "DNS.Host.%s.", host[0].alias);
+    assert_non_null(object);
+    assert_false(amxd_object_is_attr_set(object, amxd_oattr_persistent));
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    amxc_var_delete(&h1);
+}

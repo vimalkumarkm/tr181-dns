@@ -85,6 +85,7 @@ int main(void) {
         cmocka_unit_test(test_set_mode),
         cmocka_unit_test(test_set_mode_with_dnsservers),
         cmocka_unit_test(test_delete_forwardings),
+        cmocka_unit_test(test_set_non_persistent_host),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

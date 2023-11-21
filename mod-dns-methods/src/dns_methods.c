@@ -315,6 +315,16 @@ static void set_host_add_optional_args(amxd_trans_t* trans, amxc_var_t* args) {
     }
 }
 
+static void set_host_persistency(amxd_object_t* templ, const char* alias, bool persistent) {
+    amxd_object_t* host = amxd_object_findf(templ, "[Alias=='%s'].", alias);
+
+    when_null(host, exit);
+    amxd_object_set_attr(host, amxd_oattr_persistent, persistent);
+
+exit:
+    return;
+}
+
 amxd_status_t _SetHost(UNUSED amxd_object_t* object,
                        UNUSED amxd_function_t* func,
                        amxc_var_t* args,
@@ -392,6 +402,7 @@ amxd_status_t _SetHost(UNUSED amxd_object_t* object,
         }
     }
 
+    set_host_persistency(templ, alias, GET_BOOL(args, "Persistent"));
     amxc_var_set(cstring_t, ret, alias);
 
     status = amxd_status_ok;
