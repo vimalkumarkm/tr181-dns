@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.6.0 - 2023-11-23(13:26:10 +0000)
+
+### New
+
+- [DNS] Allow adding non-persistent Host instances
+
 ## Release v2.5.0 - 2023-11-23(13:21:53 +0000)
 
 ### New

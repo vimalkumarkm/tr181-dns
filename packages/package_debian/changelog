@@ -1,3 +1,9 @@
+tr181-dns (2.6.0) unstable; urgency=medium
+
+  * Issue: HOP-5076 [DNS] Allow adding non-persistent Host instances
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 23 Nov 2023 13:26:11 +0000
+
 tr181-dns (2.5.0) unstable; urgency=medium
 
   * Issue: HOP-5101 prplOS DNS rebinding exception validator
