@@ -134,7 +134,8 @@ void test_rebind_can_be_enabled(UNUSED void** state) {
     assert_rebind_protection_enable_equals(true);
 }
 
-static void add_rebind_exception(const cstring_t exception, const cstring_t address) {
+static amxd_status_t add_rebind_exception(const cstring_t exception, const cstring_t address) {
+    amxd_status_t rv = -1;
     amxd_trans_t trans;
     amxd_trans_init(&trans);
     assert_int_equal(amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true), amxd_status_ok);
@@ -143,24 +144,41 @@ static void add_rebind_exception(const cstring_t exception, const cstring_t addr
     assert_int_equal(amxd_trans_add_inst(&trans, 0, NULL), amxd_status_ok);
     assert_int_equal(amxd_trans_set_cstring_t(&trans, "Address", address), amxd_status_ok);
 
-    assert_int_equal(amxd_trans_apply(&trans, dm), amxd_status_ok);
+    rv = amxd_trans_apply(&trans, dm);
     handle_events();
 
     amxd_trans_clean(&trans);
+    return rv;
 }
 
 void test_rebind_protection_exceptions_can_be_added(UNUSED void** state) {
     expect_rebind_changed_event(true, "192.168.18.0/24", "");
-    add_rebind_exception("IPExceptions", "192.168.18.0/24");
+    assert_int_equal(add_rebind_exception("IPExceptions", "192.168.18.0/24"), amxd_status_ok);
 
-    expect_rebind_changed_event(true, "192.168.18.0/24,192.168.5.0/24", "");
-    add_rebind_exception("IPExceptions", "192.168.5.0/24");
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16", "");
+    assert_int_equal(add_rebind_exception("IPExceptions", "10.10.0.0/16"), amxd_status_ok);
 
-    expect_rebind_changed_event(true, "192.168.18.0/24,192.168.5.0/24", "example.com");
-    add_rebind_exception("DomainExceptions", "example.com");
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8", "");
+    assert_int_equal(add_rebind_exception("IPExceptions", "fd00::/8"), amxd_status_ok);
 
-    expect_rebind_changed_event(true, "192.168.18.0/24,192.168.5.0/24", "example.com,example.org");
-    add_rebind_exception("DomainExceptions", "example.org");
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10", "");
+    assert_int_equal(add_rebind_exception("IPExceptions", "fe80::/10"), amxd_status_ok);
+
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10", "example.com");
+    assert_int_equal(add_rebind_exception("DomainExceptions", "example.com"), amxd_status_ok);
+
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10", "example.com,example.org");
+    assert_int_equal(add_rebind_exception("DomainExceptions", "example.org"), amxd_status_ok);
+
+    assert_rebind_protection_enable_equals(true);
+}
+
+void test_rebind_protection_invalid_exceptions_are_blocked(UNUSED void** state) {
+    // Range missing
+    assert_int_equal(add_rebind_exception("IPExceptions", "192.16.18.0"), amxd_status_invalid_value);
+    // Not a private range
+    assert_int_equal(add_rebind_exception("IPExceptions", "192.167.18.0/24"), amxd_status_invalid_value);
+    assert_int_equal(add_rebind_exception("IPExceptions", "fe00::/8"), amxd_status_invalid_value);
 
     assert_rebind_protection_enable_equals(true);
 }

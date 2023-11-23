@@ -88,6 +88,7 @@
 #include "dm_rebind.h"
 #include "tr181-dns.h"
 #include "common_test_dns_rebind.h"
+#include "dm_validators.h"
 
 static amxd_dm_t* g_dm = NULL;
 static amxo_parser_t* g_parser = NULL;
@@ -172,6 +173,9 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
 
     amxo_resolver_ftab_add(g_parser, "rebind_changed", AMXO_FUNC(_rebind_changed));
     amxo_resolver_ftab_add(g_parser, "rebind_config_event", AMXO_FUNC(_rebind_config_event));
+
+    amxo_resolver_ftab_add(g_parser, "is_valid_ip_range", AMXO_FUNC(_is_valid_ip_range));
+    amxo_resolver_ftab_add(g_parser, "is_private_ip_range", AMXO_FUNC(_is_private_ip_range));
 
     amxo_resolver_ftab_add(g_parser, "FlushCache", AMXO_FUNC(_FlushCache));
 

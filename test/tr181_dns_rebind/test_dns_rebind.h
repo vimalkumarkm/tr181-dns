@@ -70,5 +70,6 @@ void test_rebind_is_enabled_by_default(void** state);
 void test_rebind_can_be_disabled(void** state);
 void test_rebind_can_be_enabled(void** state);
 void test_rebind_protection_exceptions_can_be_added(void** state);
+void test_rebind_protection_invalid_exceptions_are_blocked(void** state);
 
 #endif // __TEST_START_STOP_H__

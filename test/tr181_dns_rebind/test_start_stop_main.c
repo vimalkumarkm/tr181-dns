@@ -73,6 +73,7 @@ int main(void) {
         cmocka_unit_test(test_rebind_can_be_disabled),
         cmocka_unit_test(test_rebind_can_be_enabled),
         cmocka_unit_test(test_rebind_protection_exceptions_can_be_added),
+        cmocka_unit_test(test_rebind_protection_invalid_exceptions_are_blocked),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

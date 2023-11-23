@@ -26,6 +26,10 @@
         "client" = "${default_trace_zone_level}",
         "relay" = "${default_trace_zone_level}"
     };
+
+    pcm_svc_config = {
+        "Objects" = "DNS"
+    };
 }
 
 requires "Firewall.";
@@ -43,3 +47,4 @@ include "${name}_definition.odl";
 
 %populate {
 }
+#include "mod_pcm_svc.odl";

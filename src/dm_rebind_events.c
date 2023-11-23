@@ -76,6 +76,8 @@
 
 #define ME "dns"
 
+#define EMPTY_STRING(str) ((str == NULL) || (str[0] == '\0'))
+
 static int rebind_add_exceptions_to_args(amxd_object_t* rebind, const cstring_t name, amxc_var_t* args) {
     amxd_object_t* tmpl = amxd_object_get(rebind, name);
     amxc_string_t str;
@@ -87,11 +89,14 @@ static int rebind_add_exceptions_to_args(amxd_object_t* rebind, const cstring_t 
 
     amxd_object_for_each(instance, it, tmpl) {
         amxd_object_t* obj = amxc_container_of(it, amxd_object_t, it);
-        const cstring_t except = GET_CHAR(amxd_object_get_param_value(obj, "Address"), NULL);
+        const cstring_t address = GET_CHAR(amxd_object_get_param_value(obj, "Address"), NULL);
+        if(EMPTY_STRING(address)) {
+            continue;
+        }
         if(!amxc_string_is_empty(&str)) {
             amxc_string_append(&str, ",", strlen(","));
         }
-        amxc_string_append(&str, except, strlen(except));
+        amxc_string_append(&str, address, strlen(address));
     }
     amxc_var_add_key(csv_string_t, args, name, amxc_string_get(&str, 0));
     rv = 0;
