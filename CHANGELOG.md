@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.5.0 - 2023-11-23(13:21:53 +0000)
+
+### New
+
+- prplOS DNS rebinding exception validator
+
 ## Release v2.4.1 - 2023-11-20(12:17:51 +0000)
 
 ### Other
