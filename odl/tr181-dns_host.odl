@@ -19,7 +19,9 @@
              * Enables or disables the DNS host.
              * @version 1.0
              */
-            %persistent bool Enable = true;
+            %persistent bool Enable = true {
+                userflags %usersetting;
+            }
 
             /**
              * Fully qualified domain name (FQDN) of the DNS host.
@@ -27,13 +29,16 @@
              */
             %persistent string Name {
                 on action validate call check_maximum_length 256;
+                userflags %usersetting;
             }
 
             /**
              * Reference to an IP (or Logical) Interface.
              * @version 1.0
              */
-            %persistent string Interface = "";
+            %persistent string Interface = "" {
+                userflags %usersetting;
+            }
 
             /**
              * Method used to create this table entry. Enumeration of: Static, DHCPv4, DHCPv6
@@ -41,6 +46,7 @@
              */
             %persistent %read-only string Origin = "Static" {
                 on action validate call check_enum ["Static", "DHCPv4", "DHCPv6"];
+                userflags %usersetting;
             }
 
             /**
@@ -56,6 +62,7 @@
                  */
                 %persistent %unique %key string Alias {
                     on action validate call check_maximum_length 64;
+                    userflags %usersetting;
                 }
 
                 /**
@@ -64,6 +71,7 @@
                  */
                 %persistent string IPAddress {
                     on action validate call is_valid_ip;
+                    userflags %usersetting;
                 }
             }
         }

@@ -102,7 +102,9 @@
                  * Enables or disables this entry.
                  * @version 1.0
                  */
-                %persistent bool Enable = false;
+                %persistent bool Enable = false {
+                    userflags %usersetting;
+                }
 
                 /**
                  * The status of this entry.
@@ -117,6 +119,7 @@
                  */
                 %persistent string DNSServer {
                     on action validate call check_maximum_length 45;
+                    userflags %usersetting;
                 }
 
                 /**
@@ -125,6 +128,7 @@
                  */
                 %persistent string Interface {
                     on action validate call check_maximum_length 256;
+                    userflags %usersetting;
                 }
 
                 /**
