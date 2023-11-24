@@ -1,3 +1,9 @@
+tr181-dns (2.6.1) unstable; urgency=medium
+
+  * Issue: HOP-5074 - DNS name is not upgrade persistent
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 24 Nov 2023 14:40:41 +0000
+
 tr181-dns (2.6.0) unstable; urgency=medium
 
   * Issue: HOP-5076 [DNS] Allow adding non-persistent Host instances
