@@ -1,3 +1,9 @@
+tr181-dns (2.7.0) unstable; urgency=medium
+
+  * Issue: HOP-4119 generic DNS failover mechanism
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 27 Nov 2023 12:36:32 +0000
+
 tr181-dns (2.6.1) unstable; urgency=medium
 
   * Issue: HOP-5074 - DNS name is not upgrade persistent
