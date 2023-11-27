@@ -111,23 +111,29 @@ amxd_dm_t* get_dm(void);
 amxc_var_t* get_config(void);
 const char* get_prefix(void);
 bool supports_failover(void);
+void set_failover_active(bool active);
+const char* failover_shared_object_name(void);
 amxd_object_t* relay_config_template(void);
+void relay_enable_all(void);
 
 // module 'core' handlers
 int update_forwarding_status(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int server_failure(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int update_forwarding_state(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int core_set_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int core_add_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int core_remove_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int core_failover_enable_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
 // module 'dns' handlers
 bool enable_changed(bool is_enabled);
+int set_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover);
 int add_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover);
 int remove_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover);
 int add_host(amxc_var_t* args, amxc_var_t* ret);
 int remove_host(amxc_var_t* args, amxc_var_t* ret);
 int remove_host_address(amxc_var_t* args, amxc_var_t* ret);
-int set_options(const char* module, amxc_var_t* options);
+int set_options(const char* soname, const char* module, amxc_var_t* options);
 void add_lan_interface(const char* interface);
 void remove_lan_interface(const char* interface);
 void set_cache(uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min);
@@ -146,6 +152,7 @@ void set_status(amxd_object_t* obj, status_t status);
 bool set_dnsserver(const char* path, const char* server);
 dns_type_t to_type(const char* type);
 void hosts_start(void);
+bool private_server_info(amxc_var_t* args);
 
 #ifdef __cplusplus
 }

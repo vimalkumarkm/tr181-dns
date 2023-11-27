@@ -596,6 +596,7 @@ static AMXM_CONSTRUCTOR module_init(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
     function_t function[] = {
+        {"set-server", not_implemented},
         {"add-server", add_server},
         {"remove-server", remove_server},
         {"add-host", add_host},
@@ -605,6 +606,7 @@ static AMXM_CONSTRUCTOR module_init(void) {
         {"remove-interface", not_implemented},
         {"enable-changed", enable_changed},
         {"debug", not_implemented},
+        {"set-options", not_implemented},
         {NULL, 0}
     };
     int rv = -1;

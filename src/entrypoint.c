@@ -81,7 +81,11 @@ typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
     amxm_shared_object_t* so;
-    bool do_failover;
+    struct {
+        bool present;
+        bool active;
+        const char* soname;
+    } modfailover;
 } dns_t;
 
 static dns_t dns;
@@ -108,8 +112,19 @@ static amxo_parser_t* get_parser(void) {
     return dns.parser;
 }
 
+void set_failover_active(bool active) {
+    dns.modfailover.active = active;
+}
+
 bool supports_failover(void) {
-    return dns.do_failover;
+    if(!dns.modfailover.active) {
+        SAH_TRACEZ_INFO(ME, "failover is not active");
+    }
+    return dns.modfailover.present && dns.modfailover.active;
+}
+
+const char* failover_shared_object_name(void) {
+    return dns.modfailover.soname;
 }
 
 amxc_var_t* get_config(void) {
@@ -166,14 +181,36 @@ static bool load_firewall_module(amxd_object_t* obj) {
 }
 
 static bool load_failover_module(void) {
-    amxc_var_t* var = get_config();
-    const char* module = GETP_CHAR(var, "modules.failover-controller");
-    const char* dir = GETP_CHAR(var, "modules.dns-directory");
     bool rv = true; // the failover module is optional
 
-    when_str_empty(module, exit);
+    if(NULL != amxm_get_module(NULL, "failover")) {
+        amxc_var_t args;
+        amxc_var_t ret;
 
-    rv = dns.do_failover = load_module(dir, module, "failover");
+        amxc_var_init(&args);
+        amxc_var_init(&ret);
+
+        dns.modfailover.present = true;
+        dns.modfailover.soname = NULL; // self
+        amxm_execute_function(dns.modfailover.soname, "failover", "is-failover-activated", &args, &ret);
+        dns.modfailover.active = GET_BOOL(&ret, NULL);
+        rv = true;
+        SAH_TRACEZ_INFO(ME, "failover module imported (enable=%d)", dns.modfailover.active);
+
+        amxc_var_clean(&args);
+        amxc_var_clean(&ret);
+    } else {
+        // kept for backward compatibility
+        amxc_var_t* var = get_config();
+        const char* module = GETP_CHAR(var, "modules.failover-controller");
+        const char* dir = GETP_CHAR(var, "modules.dns-directory");
+        when_str_empty(module, exit);
+        rv = load_module(dir, module, "failover");
+        dns.modfailover.present = rv;
+        dns.modfailover.active = rv;
+        dns.modfailover.soname = "failover";
+        SAH_TRACEZ_INFO(ME, "%sload amxm failover module", dns.modfailover.active ? "" : "failed to ");
+    }
 
 exit:
     return rv;
@@ -188,8 +225,10 @@ static bool load_modules(amxd_object_t* obj) {
     amxm_module_add_function(mod, "reconfigure-result", update_forwarding_status);
     amxm_module_add_function(mod, "server-failure", server_failure);
     amxm_module_add_function(mod, "server-state-changed", update_forwarding_state);
+    amxm_module_add_function(mod, "set-server", core_set_server);
     amxm_module_add_function(mod, "add-server", core_add_server);
     amxm_module_add_function(mod, "remove-server", core_remove_server);
+    amxm_module_add_function(mod, "failover-enable-changed", core_failover_enable_changed);
 
     rv &= load_dns_module(obj);
     rv &= load_firewall_module(obj);

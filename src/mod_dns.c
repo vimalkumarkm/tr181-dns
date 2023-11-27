@@ -90,16 +90,28 @@ bool enable_changed(bool is_enabled) {
     return rv == 0;
 }
 
-static inline const char* maybe_modfailover(bool use_failover) {
+static inline const char* select_mod(bool use_failover) {
     return (use_failover && supports_failover()) ? "failover" : "dns";
 }
 
+static inline const char* select_soname(bool use_failover) {
+    return (use_failover && supports_failover()) ? failover_shared_object_name() : "dns";
+}
+
+/**
+ * UNUSED(use_failover) -> to be backward compatible, the 'common' relay code uses add_server/remove_server
+ * In other words set_server is only called by the failover module.
+ */
+int set_server(amxc_var_t* args, amxc_var_t* ret, UNUSED bool use_failover) {
+    return amxm_execute_function("dns", "dns", "set-server", args, ret);
+}
+
 int add_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover) {
-    return amxm_execute_function(maybe_modfailover(use_failover), maybe_modfailover(use_failover), "add-server", args, ret);
+    return amxm_execute_function(select_soname(use_failover), select_mod(use_failover), "add-server", args, ret);
 }
 
 int remove_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover) {
-    return amxm_execute_function(maybe_modfailover(use_failover), maybe_modfailover(use_failover), "remove-server", args, ret);
+    return amxm_execute_function(select_soname(use_failover), select_mod(use_failover), "remove-server", args, ret);
 }
 
 int add_host(amxc_var_t* args, amxc_var_t* ret) {

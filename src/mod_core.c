@@ -86,10 +86,13 @@ int update_forwarding_status(UNUSED const char* function_name,
 int server_failure(UNUSED const char* function_name,
                    amxc_var_t* args,
                    amxc_var_t* ret) {
-    when_false(supports_failover(), exit);
+    const char* so_name = NULL;
+    when_false(supports_failover(), exit); // todo if failover is not active we could unsubscribe on these events
+
+    so_name = failover_shared_object_name();
 
     SAH_TRACEZ_INFO(ME, "Execute failover's server-failure");
-    amxm_execute_function("failover", "failover", "server-failure", args, ret);
+    amxm_execute_function(so_name, "failover", "server-failure", args, ret);
 
 exit:
     return 0;
@@ -135,6 +138,33 @@ exit:
 }
 
 // can be called by failover controller
+int core_set_server(UNUSED const char* function_name,
+                    amxc_var_t* args,
+                    amxc_var_t* ret) {
+    int count = 0;
+    int removed = 0;
+    int rv = -1;
+
+    // failover is not aware what info the dns module needs
+    amxc_var_for_each(server, GET_ARG(args, "servers")) {
+        count++;
+        amxc_var_add_key(cstring_t, server, "name", amxc_var_key(server));
+        if(!private_server_info(server)) {
+            // maybe netdevname is missing
+            SAH_TRACEZ_INFO(ME, "remove '%s' from set-server args", GET_CHAR(server, "name"));
+            amxc_var_delete(&server);
+            removed++;
+        }
+    }
+
+    when_true_trace((count != 0) && (count == removed), exit, INFO, "none of the servers are good");
+
+    rv = set_server(args, ret, false);
+exit:
+    return rv;
+}
+
+// can be called by failover controller
 int core_add_server(UNUSED const char* function_name,
                     amxc_var_t* args,
                     amxc_var_t* ret) {
@@ -148,7 +178,21 @@ int core_remove_server(UNUSED const char* function_name,
     return remove_server(args, ret, false);
 }
 
-int set_options(const char* module, amxc_var_t* options) {
+// can be called by failover controller
+int core_failover_enable_changed(UNUSED const char* function_name,
+                                 amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    bool enable = GET_BOOL(args, NULL);
+    SAH_TRACEZ_INFO(ME, "failover-enable-changed %d", enable);
+
+    set_failover_active(enable);
+    if(!enable) {
+        relay_enable_all();
+    }
+    return 0;
+}
+
+int set_options(const char* soname, const char* module, amxc_var_t* options) {
     amxc_var_t ret;
     amxc_var_t args;
     int rv = -1;
@@ -158,7 +202,7 @@ int set_options(const char* module, amxc_var_t* options) {
 
     amxc_var_copy(&args, options);
 
-    rv = amxm_execute_function(module, module, "set-options", &args, &ret);
+    rv = amxm_execute_function(soname, module, "set-options", &args, &ret);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);

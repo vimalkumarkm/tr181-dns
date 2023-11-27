@@ -2,7 +2,6 @@
     %global modules = {
         dns-directory = "/usr/lib/amx/tr181-dns/modules",
         fw-directory = "/usr/lib/amx/modules",
-        failover-controller = "",
         dns-options = [
             //"log-queries: yes",
             //"log-replies: yes",

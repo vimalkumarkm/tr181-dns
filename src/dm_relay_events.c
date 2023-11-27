@@ -100,24 +100,22 @@ void _forwarding_added(UNUSED const char* const sig_name,
     common_new(obj, &relay_handlers);
 }
 
-static bool relay_enable(amxd_object_t* obj) {
-    amxc_var_t args;
-    amxc_var_t ret;
-    amxc_var_t params;
+bool private_server_info(amxc_var_t* server) {
+    amxd_object_t* forwarding = NULL;
     amxd_status_t status = amxd_status_unknown_error;
-    const char* server = NULL;
+    amxc_var_t params;
+    const char* ipaddr = NULL;
     const char* tag = NULL;
     const char* netdevname = "";
     const char* tr181_interface = NULL;
-    int amxm_rv = -1;
     bool rv = false;
 
     amxc_var_init(&params);
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
-    status = amxd_object_get_params(obj, &params, amxd_dm_access_protected);
+    forwarding = amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding.%s.", GET_CHAR(server, "name"));
+    when_null_trace(forwarding, exit, ERROR, "object '%s' not found", GET_CHAR(server, "name"));
+
+    status = amxd_object_get_params(forwarding, &params, amxd_dm_access_protected);
     when_false_trace(status == amxd_status_ok, exit, ERROR, "Failed to access parameters: %d", status);
 
     tr181_interface = GET_CHAR(&params, "Interface");
@@ -126,26 +124,82 @@ static bool relay_enable(amxd_object_t* obj) {
         when_str_empty_trace(netdevname, exit, INFO, "Wait for netdevname");
     }
 
-    server = GET_CHAR(&params, "DNSServer");
-    when_str_empty_trace(server, exit, INFO, "Wait for DNSServer");
+    ipaddr = GET_CHAR(&params, "DNSServer");
+    when_str_empty_trace(ipaddr, exit, INFO, "Wait for DNSServer");
 
-    amxc_var_add_key(cstring_t, &args, "name", amxd_object_get_name(obj, AMXD_OBJECT_NAMED));
-    amxc_var_add_key(cstring_t, &args, "server", server);
-    amxc_var_add_key(cstring_t, &args, "interface", netdevname);
-    tag = GET_CHAR(&params, "Tag");
-    amxc_var_add_key(cstring_t, &args, "tag", string_empty(tag) ? "" : tag);
-    amxc_var_add_key(bool, &args, "enable", GET_BOOL(&params, "Enable"));
+    amxc_var_add_key(cstring_t, server, "server", ipaddr);
+    amxc_var_add_key(cstring_t, server, "interface", netdevname); // needed for mod-dns-uci (dnsmasq)
+    tag = GET_CHAR(&params, "Tag");                               // for backwards compatibility reason. should be removed
+    amxc_var_add_key(cstring_t, server, "tag", string_empty(tag) ? "" : tag);
+    amxc_var_add_key(bool, server, "enable", GET_BOOL(&params, "Enable"));
+    rv = true;
+exit:
+    amxc_var_clean(&params);
+    return rv;
+}
 
-    amxm_rv = add_server(&args, &ret, true);
-    when_false_trace(amxm_rv == 0, exit, ERROR, "Failed to add server '%s'", server);
+static bool relay_enable(amxd_object_t* obj) {
+    amxc_var_t* args = NULL;
+    amxc_var_t ret;
+    int amxm_rv = -1;
+    bool rv = false;
+    const char* name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
+
+    amxc_var_new(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(args, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(cstring_t, args, "name", name);
+    when_false(private_server_info(args), exit); // for backward compatibility, info is still added here (it is also added if core's set-server is called)
+
+    amxm_rv = add_server(args, &ret, true);
+    when_false_trace(amxm_rv == 0, exit, INFO, "Failed to add server '%s'", GET_CHAR(args, "name"));
 
     rv = true;
 
 exit:
-    amxc_var_clean(&params);
-    amxc_var_clean(&args);
+    amxc_var_delete(&args);
     amxc_var_clean(&ret);
     return rv;
+}
+
+void relay_enable_all(void) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* list = NULL;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    list = amxc_var_add_key(amxc_htable_t, &args, "servers", NULL);
+
+    amxd_object_for_each(instance, it, amxd_dm_findf(get_dm(), "%s", "DNS.Relay.Forwarding.")) {
+        amxd_object_t* forwarding = amxc_container_of(it, amxd_object_t, it);
+        amxc_var_t* server = NULL;
+        const char* name = NULL;
+
+        name = amxd_object_get_name(forwarding, AMXD_OBJECT_NAMED);
+        server = amxc_var_add_key(amxc_htable_t, list, name, NULL);
+        amxc_var_add_key(cstring_t, server, "name", name);
+        if(!private_server_info(server)) {
+            SAH_TRACEZ_INFO(ME, "remove '%s' from set-server args", name);
+            amxc_var_delete(&server);
+        }
+    }
+
+    amxc_var_add_key(uint32_t, &args, "timeout", 0);
+    amxc_var_add_key(uint32_t, &args, "repeat", 0);
+
+    if(sahTraceZoneLevel(sahTraceGetZone(ME)) >= TRACE_LEVEL_INFO) {
+        SAH_TRACEZ_INFO(ME, "set-server args:");
+        amxc_var_log(&args);
+    }
+
+    // potentially a reconfiguration of backend for each object so use set-server instead of add-server
+    set_server(&args, &ret, false);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
 }
 
 static void relay_disable(amxd_object_t* obj) {
@@ -161,7 +215,7 @@ static void relay_disable(amxd_object_t* obj) {
     amxc_var_add_key(cstring_t, &args, "name", name);
 
     rv = remove_server(&args, &ret, true);
-    when_false_trace(rv == 0, exit, ERROR, "Failed to disable '%s'", name);
+    when_false_trace(rv == 0, exit, INFO, "Failed to disable '%s'", name);
 exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
@@ -349,16 +403,16 @@ void relay_start(void) {
         config_init(object);
     }
 
-    options = GETP_ARG(get_config(), "modules.failover-options");
+    options = GETP_ARG(get_config(), "modules.failover-options"); // leaving this in for backward compatibility
     if(options != NULL) {
         SAH_TRACEZ_INFO(ME, "load modules.failover-options");
-        set_options("failover", options);
+        set_options(failover_shared_object_name(), "failover", options);
     }
 
     options = GETP_ARG(get_config(), "modules.dns-options");
     if(options != NULL) {
         SAH_TRACEZ_INFO(ME, "load modules.dns-options");
-        set_options("dns", options);
+        set_options("dns", "dns", options);
     }
 
     pp->priv = &relay_handlers; // for DNS.Relay.Enable on-change event handler

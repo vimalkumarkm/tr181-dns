@@ -153,7 +153,6 @@ static int fwzone_add_servers(const amxc_var_t* server_list, const char* zone_na
         amxc_var_add_key(bool, &args, "enable", true);
         amxc_var_add_key(cstring_t, &args, "zone_name", zone_name);
         amxc_var_add_key(cstring_t, &args, "name", GET_CHAR(server_ip, NULL));
-        amxc_var_dump(&args, 1);
         rv &= add_server(&args, &ret, false);
         amxc_var_clean(&args);
     }

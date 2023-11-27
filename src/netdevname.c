@@ -105,6 +105,9 @@ static void netdevname_cb(UNUSED const char* sig_name, const amxc_var_t* result,
         netdevname = "";
     }
 
+    // If the netdevname didn't change then some other value of getAddrs query changed.
+    // If new ip addresses are added then Unbound has to restart to listen on them.
+
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "tr181_interface", tr181_interface);
