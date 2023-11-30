@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.1 - 2023-11-30(10:58:46 +0000)
+
+### Changes
+
+- provide default configuration for failover
+
 ## Release v2.7.0 - 2023-11-27(12:36:32 +0000)
 
 ### New
