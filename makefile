@@ -38,6 +38,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_methods.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_methods.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_vars.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_vars.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_controllers.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_controllers.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
@@ -73,6 +74,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_methods.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_methods.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_vars.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_vars.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_controllers.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_controllers.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl

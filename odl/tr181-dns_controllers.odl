@@ -1,0 +1,6 @@
+%populate {
+    object DNS {
+        parameter DNSController = "mod-dns-unbound";
+        parameter FWController = "mod-fw-amx";
+    }
+}
