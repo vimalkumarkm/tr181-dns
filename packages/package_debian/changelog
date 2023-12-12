@@ -1,3 +1,9 @@
+tr181-dns (2.7.2) unstable; urgency=medium
+
+  * [Repeater Config][IPv6] Implement a proper IPv6 config of the repeater
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 12 Dec 2023 11:34:41 +0000
+
 tr181-dns (2.7.1) unstable; urgency=medium
 
   * provide default configuration for failover

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.2 - 2023-12-12(11:34:41 +0000)
+
+### Fixes
+
+- [Repeater Config][IPv6] Implement a proper IPv6 config of the repeater
+
 ## Release v2.7.1 - 2023-11-30(10:58:46 +0000)
 
 ### Changes
