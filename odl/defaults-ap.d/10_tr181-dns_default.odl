@@ -45,17 +45,17 @@
                 instance add("dhcp") {
                     parameter Type = "DHCPv4";
                     parameter Interface = "Device.Logical.Interface.2.";
-                    parameter Enable = false;
+                    parameter Enable = true;
                 }
                 instance add("dhcp6") {
                     parameter Type = "DHCPv6";
                     parameter Interface = "Device.Logical.Interface.2.";
-                    parameter Enable = false;
+                    parameter Enable = true;
                 }
                 instance add("ra") {
                     parameter Type = "RouterAdvertisement";
                     parameter Interface = "Device.Logical.Interface.2.";
-                    parameter Enable = false;
+                    parameter Enable = true;
                 }
             }
         }
