@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.3 - 2024-01-23(10:40:22 +0000)
+
+### Fixes
+
+- no case to set Status to Disabled
+
 ## Release v2.7.2 - 2023-12-12(11:34:41 +0000)
 
 ### Fixes

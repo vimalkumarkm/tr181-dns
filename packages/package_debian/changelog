@@ -1,3 +1,9 @@
+tr181-dns (2.7.3) unstable; urgency=medium
+
+  * no case to set Status to Disabled
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 23 Jan 2024 10:40:22 +0000
+
 tr181-dns (2.7.2) unstable; urgency=medium
 
   * [Repeater Config][IPv6] Implement a proper IPv6 config of the repeater
