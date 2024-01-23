@@ -90,15 +90,18 @@ ifeq ($(CONFIG_ACCESSPOINT),y)
 endif
 ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	rm -f $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
 	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-gw.d $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
 endif
 ifeq ($(CONFIG_ACCESSPOINT),y)
 ifneq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	rm -f $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
 	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/defaults-ap.d $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d
 endif
 endif
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .

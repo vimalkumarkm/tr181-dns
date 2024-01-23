@@ -82,7 +82,7 @@ static const char* to_string(status_t statust) {
         status = "Enabled";
         break;
     case DISABLED:
-        status = "Enabled";
+        status = "Disabled";
         break;
     case ERROR:
         status = "Error";
