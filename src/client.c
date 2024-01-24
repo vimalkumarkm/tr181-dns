@@ -64,8 +64,8 @@
 #include <string.h>
 
 #include "tr181-dns.h"
+#include "dm_common.h"
 #include "dm_client.h"
-#include "dhcpoption.h"
 
 #include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
@@ -74,46 +74,13 @@
 #define RESOLV_CONF "/etc/resolv.conf"
 #define TMP_RESOLV_CONF "/tmp/resolv.conf"
 
-static amxd_object_t* server_template(void);
-static bool client_enable(amxd_object_t* obj);
-static void client_disable(amxd_object_t* obj);
-static bool dummy_enable_changed(bool is_enabled);
-
-static dns_handlers_t client_handlers = {
-    .enable = client_enable,
-    .disable = client_disable,
-    .enable_changed = dummy_enable_changed,
-    .take_dnsserver_from_pool = take_dnsserver_from_client_pool,
-    .push_dnsserver_to_pool = push_dnsserver_to_client_pool,
-};
-
 static amxd_object_t* server_template(void) {
     return amxd_dm_findf(get_dm(), "DNS.Client.Server.");
 }
 
-void _server_added(UNUSED const char* const sig_name,
-                   const amxc_var_t* const data,
-                   UNUSED void* const priv) {
-    amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
-    obj = amxd_object_get_instance(obj, NULL, GET_UINT32(data, "index"));
-
-    common_new(obj, &client_handlers);
-}
-
 void client_start(void) {
     amxd_object_t* server = server_template();
-    amxd_object_t* pp = amxd_object_get_parent(server);
-    bool enable = false;
-
-    pp->priv = &client_handlers; // for DNS.Client.Enable on-change event handler
-
-    amxd_object_for_each(instance, it, server) {
-        amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
-        common_new(obj, &client_handlers);
-    }
-
-    enable = amxd_object_get_value(bool, pp, "Enable", NULL);
-    set_status(pp, enable ? ENABLED : DISABLED);
+    parent_enable_changed(amxd_object_get_parent(server));
 }
 
 typedef struct {
@@ -187,15 +154,10 @@ exit:
     return rv;
 }
 
-static bool dummy_enable_changed(UNUSED bool is_enabled) {
-    SAH_TRACEZ_ERROR(ME, "Not implemented");
-    return true;
-}
-
-static bool client_enable(UNUSED amxd_object_t* obj) {
+bool client_enable(UNUSED common_t* core) {
     return client_config_changed();
 }
 
-static void client_disable(UNUSED amxd_object_t* obj) {
+void client_disable(UNUSED common_t* core, UNUSED const char* dnsserver) {
     client_config_changed();
 }

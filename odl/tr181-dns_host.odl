@@ -6,6 +6,7 @@
          */
         %persistent object '${prefix_}Host'[] {
             counted with '${prefix_}HostNumberOfEntries';
+            on action destroy call host_removed;
 
             /**
              * A non-volatile unique key used to reference this instance.
@@ -55,6 +56,7 @@
              */
             %persistent object IPAddress[] {
                 counted with IPAddressNumberOfEntries;
+                on action destroy call host_address_removed;
 
                 /**
                  * A non-volatile unique key used to reference this instance.
@@ -82,35 +84,17 @@
     on event "dm:instance-added" call host_added
         filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.$"';
 
-    on event "dm:instance-removed" call host_removed
-        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.$"';
-
-    on event "dm:object-changed" call host_enable_changed
+    on event "dm:object-changed" call host_changed
         filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.$"
                 and (
-                    contains("parameters.Enable")
-                )';
-
-    on event "dm:object-changed" call host_name_changed
-        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.$"
-                and (
-                    contains("parameters.Name")
-                )';
-
-    on event "dm:object-changed" call host_interface_changed
-        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.$"
-                and (
+                    contains("parameters.Enable") ||
+                    contains("parameters.Name") ||
                     contains("parameters.Interface")
                 )';
 
     on event "dm:instance-added" call host_address_added
         filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.IPAddress\.$"';
 
-    on event "dm:instance-removed" call host_address_removed
-        filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.IPAddress\.$"';
-
     on event "dm:object-changed" call host_address_changed
         filter 'path matches "DNS\.[a-zA-Z0-9_-]*Host\.[0-9]*\.IPAddress\.[0-9]*\.$"';
-
-    on event "dns:netdevname-changed" call host_netdevname_changed;
 }

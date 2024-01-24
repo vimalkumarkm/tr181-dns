@@ -77,29 +77,17 @@ void _enable_changed(const char* const sig_name,
                      const amxc_var_t* const data,
                      void* const priv);
 
-void _sub_enable_changed(const char* const sig_name,
-                         const amxc_var_t* const data,
-                         void* const priv);
+void _core_changed(const char* const sig_name,
+                   const amxc_var_t* const data,
+                   void* const priv);
 
-void _interface_changed(const char* const sig_name,
-                        const amxc_var_t* const data,
-                        void* const priv);
-
-void _dnsserver_changed(const char* const sig_name,
-                        const amxc_var_t* const data,
-                        void* const priv);
+void _core_added(const char* const sig_name,
+                 const amxc_var_t* const data,
+                 void* const priv);
 
 void _app_start(const char* const sig_name,
                 const amxc_var_t* const data,
                 void* const priv);
-
-void _common_netdevname_changed(const char* const sig_name,
-                                const amxc_var_t* const data,
-                                void* const priv);
-
-void _common_dnsservers_changed(const char* const sig_name,
-                                const amxc_var_t* const data,
-                                void* const priv);
 
 // Action handlers
 amxd_status_t _common_cleanup(amxd_object_t* object,
@@ -108,6 +96,42 @@ amxd_status_t _common_cleanup(amxd_object_t* object,
                               const amxc_var_t* const args,
                               amxc_var_t* const retval,
                               void* priv);
+
+// helpers
+typedef enum {
+    CORE_IS_RELAY,
+    CORE_IS_CLIENT,
+    CORE_IS_FWZONE,
+    CORE_DONT_CARE,
+} core_type_t;
+
+typedef struct {
+    const char* name;
+    char* netdevname;
+    char* old_dnsserver;
+    bool is_enabled;
+    core_type_t type;
+    amxd_object_t* obj;
+    netmodel_query_t* query_netdevname;
+    netmodel_query_t* query_dnsserver;
+} common_t;
+
+typedef struct {
+    const char* name;
+    char* netdevname;
+    char* old_hostname;
+    bool is_enabled;
+    amxd_object_t* obj;
+    netmodel_query_t* query_netdevname;
+} host_t;
+
+void parent_enable_changed(amxd_object_t* parent_obj);
+bool relay_enable(common_t* core);
+void relay_disable(common_t* core, const char* dnsserver);
+bool client_enable(common_t* core);
+void client_disable(common_t* core, const char* dnsserver);
+bool fwzone_enable(common_t* core);
+void fwzone_disable(common_t* core, const char* dnsserver);
 
 #ifdef __cplusplus
 }

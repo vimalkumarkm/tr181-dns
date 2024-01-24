@@ -156,9 +156,9 @@ void test_fwzone_enable_change(UNUSED void** state) {
     amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
     amxd_trans_set_value(bool, &trans, "Enable", false);
 
-    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
     expect_check(unit_tests_remove_server, args, server_equal_check, s2_b);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     handle_events();
 
@@ -187,18 +187,15 @@ void test_fwzone_name_change(UNUSED void** state) {
     amxc_var_t* s2 = new_add_fwzone_forwarding(&server[1]);
     amxc_var_t* s1_b = new_remove_fwzone_forwarding("8.8.8.8", "google.com");
     amxc_var_t* s2_b = new_remove_fwzone_forwarding("8.8.4.4", "google.com");
-    amxc_var_t* s3_b = new_remove_fwzone_forwarding("8.8.8.8", "reddit.com");
-    amxc_var_t* s4_b = new_remove_fwzone_forwarding("8.8.4.4", "reddit.com");
+
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
     amxd_trans_set_value(cstring_t, &trans, "Name", "reddit.com");
 
-    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    amxd_trans_clean(&trans);
     expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
     expect_check(unit_tests_remove_server, args, server_equal_check, s2_b);
-    expect_check(unit_tests_remove_server, args, server_equal_check, s3_b);
-    expect_check(unit_tests_remove_server, args, server_equal_check, s4_b);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
     expect_check(unit_tests_add_server, args, server_equal_check, s1);
     expect_check(unit_tests_add_server, args, server_equal_check, s2);
 
@@ -208,8 +205,6 @@ void test_fwzone_name_change(UNUSED void** state) {
     amxc_var_delete(&s2);
     amxc_var_delete(&s1_b);
     amxc_var_delete(&s2_b);
-    amxc_var_delete(&s3_b);
-    amxc_var_delete(&s4_b);
 }
 
 void test_fwzone_forwarding_server_change(UNUSED void** state) {

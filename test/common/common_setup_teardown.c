@@ -140,36 +140,24 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
 
     //events
     amxo_resolver_ftab_add(g_parser, "app_start", AMXO_FUNC(_app_start));
-    amxo_resolver_ftab_add(g_parser, "common_dnsservers_changed", AMXO_FUNC(_common_dnsservers_changed));
-    amxo_resolver_ftab_add(g_parser, "common_netdevname_changed", AMXO_FUNC(_common_netdevname_changed));
+    amxo_resolver_ftab_add(g_parser, "core_added", AMXO_FUNC(_core_added));
     amxo_resolver_ftab_add(g_parser, "common_cleanup", AMXO_FUNC(_common_cleanup));
-    amxo_resolver_ftab_add(g_parser, "forwarding_added", AMXO_FUNC(_forwarding_added));
-    amxo_resolver_ftab_add(g_parser, "sub_enable_changed", AMXO_FUNC(_sub_enable_changed));
-    amxo_resolver_ftab_add(g_parser, "interface_changed", AMXO_FUNC(_interface_changed));
-    amxo_resolver_ftab_add(g_parser, "dnsserver_changed", AMXO_FUNC(_dnsserver_changed));
+    amxo_resolver_ftab_add(g_parser, "core_changed", AMXO_FUNC(_core_changed));
     amxo_resolver_ftab_add(g_parser, "config_added", AMXO_FUNC(_config_added));
     amxo_resolver_ftab_add(g_parser, "config_changed", AMXO_FUNC(_config_changed));
     amxo_resolver_ftab_add(g_parser, "config_on_destroy", AMXO_FUNC(_config_on_destroy));
-    amxo_resolver_ftab_add(g_parser, "lan_interface_netdevname_changed", AMXO_FUNC(_lan_interface_netdevname_changed));
     amxo_resolver_ftab_add(g_parser, "enable_changed", AMXO_FUNC(_enable_changed));
 
-    amxo_resolver_ftab_add(g_parser, "server_added", AMXO_FUNC(_server_added));
-
     amxo_resolver_ftab_add(g_parser, "fwzone_added", AMXO_FUNC(_fwzone_added));
-    amxo_resolver_ftab_add(g_parser, "fwzone_forwarding_added", AMXO_FUNC(_fwzone_forwarding_added));
-    amxo_resolver_ftab_add(g_parser, "fwzone_enable_changed", AMXO_FUNC(_fwzone_enable_changed));
     amxo_resolver_ftab_add(g_parser, "fwzone_name_changed", AMXO_FUNC(_fwzone_name_changed));
     amxo_resolver_ftab_add(g_parser, "fwzone_cleanup", AMXO_FUNC(_fwzone_cleanup));
 
     amxo_resolver_ftab_add(g_parser, "host_added", AMXO_FUNC(_host_added));
+    amxo_resolver_ftab_add(g_parser, "host_changed", AMXO_FUNC(_host_changed));
     amxo_resolver_ftab_add(g_parser, "host_removed", AMXO_FUNC(_host_removed));
-    amxo_resolver_ftab_add(g_parser, "host_name_changed", AMXO_FUNC(_host_name_changed));
-    amxo_resolver_ftab_add(g_parser, "host_interface_changed", AMXO_FUNC(_host_interface_changed));
-    amxo_resolver_ftab_add(g_parser, "host_enable_changed", AMXO_FUNC(_host_enable_changed));
     amxo_resolver_ftab_add(g_parser, "host_address_added", AMXO_FUNC(_host_address_added));
     amxo_resolver_ftab_add(g_parser, "host_address_changed", AMXO_FUNC(_host_address_changed));
     amxo_resolver_ftab_add(g_parser, "host_address_removed", AMXO_FUNC(_host_address_removed));
-    amxo_resolver_ftab_add(g_parser, "host_netdevname_changed", AMXO_FUNC(_host_netdevname_changed));
 
     amxo_resolver_ftab_add(g_parser, "rebind_changed", AMXO_FUNC(_rebind_changed));
     amxo_resolver_ftab_add(g_parser, "rebind_config_event", AMXO_FUNC(_rebind_config_event));

@@ -76,17 +76,15 @@
 }
 
 %populate {
-    on event "dm:instance-added" call server_added
+    on event "dm:instance-added" call core_added
         filter 'path matches "DNS\.Client\.Server\.$"';
 
-    on event "dm:object-changed" call sub_enable_changed
-        filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && contains("parameters.Enable")';
-
-    on event "dm:object-changed" call interface_changed
-        filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && contains("parameters.Interface")';
-
-    on event "dm:object-changed" call dnsserver_changed
-        filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && contains("parameters.DNSServer")';
+    on event "dm:object-changed" call core_changed
+        filter 'path matches "DNS\.Client\.Server\.[0-9]+.$" && (
+                   contains("parameters.Enable") ||
+                   contains("parameters.Interface") ||
+                   contains("parameters.DNSServer"))
+               ';
 
     on event "dm:object-changed" call enable_changed
         filter 'path matches "DNS\.Client\.$" && contains("parameters.Enable")';

@@ -146,6 +146,12 @@ void lan_get_result(amxc_var_t* args, amxc_var_t* ret) {
         amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
         amxc_var_t* entry = amxc_var_add(amxc_htable_t, ret, NULL);
         amxc_var_add_key(cstring_t, entry, "NetDevName", "br-lan");
+    } else if(strcmp(class, "getFirstParameter") == 0) {
+        const char* parameter = GET_CHAR(args, "name");
+        assert_non_null(parameter);
+        if(strcmp(parameter, "NetDevName") == 0) {
+            amxc_var_set(cstring_t, ret, "br-lan");
+        }
     }
 }
 
@@ -156,6 +162,12 @@ void guest_get_result(amxc_var_t* args, amxc_var_t* ret) {
         amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
         amxc_var_t* entry = amxc_var_add(amxc_htable_t, ret, NULL);
         amxc_var_add_key(cstring_t, entry, "NetDevName", "br-guest");
+    } else if(strcmp(class, "getFirstParameter") == 0) {
+        const char* parameter = GET_CHAR(args, "name");
+        assert_non_null(parameter);
+        if(strcmp(parameter, "NetDevName") == 0) {
+            amxc_var_set(cstring_t, ret, "br-guest");
+        }
     }
 }
 
@@ -326,19 +338,31 @@ void change_netdevname(const char* tr181_interface, const char* netdevname) {
     amxc_var_t* data = NULL;
     amxc_var_t* query = NULL;
     amxd_object_t* query_obj = NULL;
-    amxc_var_t* entry = NULL;
     amxc_string_t path;
 
     amxc_string_init(&path, 0);
 
+    amxc_var_init(&sig_data);
+    amxc_var_set_type(&sig_data, AMXC_VAR_ID_HTABLE);
+    data = amxc_var_add_new_key(&sig_data, "Result");
+
     amxc_var_for_each(var, &dummy_open_queries) {
         const char* class = GET_CHAR(var, "class");
         const char* flag = GET_CHAR(var, "flag");
+        const char* name = GET_CHAR(var, "name");
         const char* netmodel_intf_name = GET_CHAR(var, "netmodel_intf_name");
         if((strcmp(netmodel_intf_name, tr181_interface) != 0) ||
-           (strcmp(class, "getAddrs") != 0) ||
+           ((strcmp(class, "getAddrs") != 0) && ((strcmp(class, "getFirstParameter") != 0) || (strcmp(name, "NetDevName") != 0))) ||
            (strcmp(flag, "ipv4 || ipv6") != 0)) {
             continue;
+        }
+        if(strcmp(class, "getAddrs") == 0) {
+            amxc_var_t* entry = NULL;
+            amxc_var_set_type(data, AMXC_VAR_ID_LIST);
+            entry = amxc_var_add(amxc_htable_t, data, NULL);
+            amxc_var_add_key(cstring_t, entry, "NetDevName", netdevname);
+        } else if(strcmp(class, "getFirstParameter") == 0) {
+            amxc_var_set(cstring_t, data, netdevname);
         }
         query = var;
     }
@@ -348,12 +372,6 @@ void change_netdevname(const char* tr181_interface, const char* netdevname) {
     query_obj = amxd_object_findf(amxd_dm_get_root(g_dm), amxc_string_get(&path, 0));
     assert_non_null(query_obj);
 
-    amxc_var_init(&sig_data);
-    amxc_var_set_type(&sig_data, AMXC_VAR_ID_HTABLE);
-    data = amxc_var_add_new_key(&sig_data, "Result");
-    amxc_var_set_type(data, AMXC_VAR_ID_LIST);
-    entry = amxc_var_add(amxc_htable_t, data, NULL);
-    amxc_var_add_key(cstring_t, entry, "NetDevName", netdevname);
     amxd_object_send_signal(query_obj, "query", &sig_data, true);
     amxc_var_clean(&sig_data);
     amxc_string_clean(&path);

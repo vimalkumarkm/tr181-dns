@@ -157,17 +157,15 @@
 }
 
 %populate {
-    on event "dm:instance-added" call forwarding_added
+    on event "dm:instance-added" call core_added
         filter 'path matches "DNS\.Relay\.Forwarding\.$"';
 
-    on event "dm:object-changed" call sub_enable_changed
-        filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+\.$" && contains("parameters.Enable")';
-
-    on event "dm:object-changed" call interface_changed
-        filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+\.$" && contains("parameters.Interface")';
-
-    on event "dm:object-changed" call dnsserver_changed
-        filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+\.$" && contains("parameters.DNSServer")';
+    on event "dm:object-changed" call core_changed
+        filter 'path matches "DNS\.Relay\.Forwarding\.[0-9]+\.$" && (
+                   contains("parameters.Enable") ||
+                   contains("parameters.Interface") ||
+                   contains("parameters.DNSServer"))
+               ';
 
     on event "dm:instance-added" call config_added
         filter 'path matches "DNS\.Relay\.${prefix_}Config\.$"';
@@ -182,6 +180,4 @@
 
     on event "dm:object-changed" call enable_changed
         filter 'path matches "DNS\.Relay\.$" && contains("parameters.Enable")';
-
-    on event "dns:netdevname-changed" call lan_interface_netdevname_changed;
 }

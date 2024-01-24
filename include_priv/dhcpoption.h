@@ -66,17 +66,11 @@
 extern "C" {
 #endif
 
-void clean_dhcpoption(void);
-void initialize_dhcpoption(void);
+#include <netmodel/common_api.h>
+#include "tr181-dns.h"
+#include "dm_common.h"
 
-bool query_dnsservers(const char* tr181_interface, const char* type);
-void close_query_dnsservers(const char* tr181_interface, const char* type);
-
-char* take_dnsserver_from_client_pool(const char* tr181_interface, const char* type);
-char* take_dnsserver_from_relay_pool(const char* tr181_interface, const char* type);
-char* take_dnsserver_from_fwzone_pool(const char* tr181_interface, const char* type);
-void push_dnsserver_to_client_pool(const char* tr181_interface, const char* type, const char* dnsserver);
-void push_dnsserver_to_relay_pool(const char* tr181_interface, const char* type, const char* dnsserver);
+netmodel_query_t* query_dnsservers(const char* tr181_interface, dns_type_t type, netmodel_callback_t query_cb, void* priv);
 
 #ifdef __cplusplus
 }

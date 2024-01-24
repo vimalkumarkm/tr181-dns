@@ -76,11 +76,18 @@ extern "C" {
 #include <debug/sahtrace.h>
 #include <netmodel/common_api.h>
 
-#define string_empty(X) ((X == NULL) || (*X == '\0'))
+#define STRING_EMPTY(X) ((X == NULL) || (*X == '\0'))
 
 #define FREE(X) do { \
         free(X); \
         X = NULL; \
+} while(0);
+
+#define CLOSE_QUERY(X) do { \
+        if(X != NULL) { \
+            netmodel_closeQuery(X); \
+            X = NULL; \
+        } \
 } while(0);
 
 typedef enum {
@@ -143,13 +150,10 @@ bool flush_cache(void);
 bool open_firewall(const char* interface, char** alias);
 void close_firewall(const char* alias);
 
-// common api
-bool common_new(amxd_object_t* obj, dns_handlers_t* handlers);
-
 // helpers
 const char* object_da_string(amxd_object_t* obj, const char* name);
 void set_status(amxd_object_t* obj, status_t status);
-bool set_dnsserver(const char* path, const char* server);
+bool set_dnsserver(amxd_object_t* obj, const char* server);
 dns_type_t to_type(const char* type);
 void hosts_start(void);
 bool private_server_info(amxc_var_t* args);

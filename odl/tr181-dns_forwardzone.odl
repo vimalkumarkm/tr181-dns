@@ -97,19 +97,17 @@
 }
 
 %populate {
-    on event "dm:instance-added" call fwzone_forwarding_added
+    on event "dm:instance-added" call core_added
         filter 'path matches "DNS\.[a-zA-Z0-9_-]*ForwardZone\.[0-9]+\.Forwarding\.$"';
 
-    on event "dm:object-changed" call sub_enable_changed
-        filter 'path matches "DNS\.[a-zA-Z0-9_-]*ForwardZone\.[0-9]+\.Forwarding\.[0-9]+\.$" && contains("parameters.Enable")';
+    on event "dm:object-changed" call core_changed
+        filter 'path matches "DNS\.[a-zA-Z0-9_-]*ForwardZone\.[0-9]+\.Forwarding\.[0-9]+\.$" && (
+                   contains("parameters.Enable") ||
+                   contains("parameters.Interface") ||
+                   contains("parameters.DNSServer"))
+               ';
 
-    on event "dm:object-changed" call interface_changed
-        filter 'path matches "DNS\.[a-zA-Z0-9_-]*ForwardZone\.[0-9]+\.Forwarding\.[0-9]+\.$" && contains("parameters.Interface")';
-
-    on event "dm:object-changed" call dnsserver_changed
-        filter 'path matches "DNS\.[a-zA-Z0-9_-]*ForwardZone\.[0-9]+\.Forwarding\.[0-9]+\.$" && contains("parameters.DNSServer")';
-
-    on event "dm:object-changed" call fwzone_enable_changed
+    on event "dm:object-changed" call enable_changed
         filter 'path matches "DNS\.[a-zA-Z0-9_-]*ForwardZone\.[0-9]+\.$" && contains("parameters.Enable")';
 
     on event "dm:object-changed" call fwzone_name_changed

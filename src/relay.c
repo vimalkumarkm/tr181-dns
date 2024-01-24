@@ -64,9 +64,9 @@
 #include <string.h>
 
 #include "tr181-dns.h"
+#include "dm_common.h"
 #include "dm_relay.h"
 #include "netdevname.h"
-#include "dhcpoption.h"
 
 #include <amxm/amxm.h>
 #include <amxd/amxd_transaction.h>
@@ -75,30 +75,6 @@
 #define ME "relay"
 
 static amxd_object_t* cache_object = NULL;
-
-static bool relay_enable(amxd_object_t* obj);
-static void relay_disable(amxd_object_t* obj);
-
-static dns_handlers_t relay_handlers = {
-    .enable = relay_enable,
-    .disable = relay_disable,
-    .enable_changed = enable_changed,
-    .take_dnsserver_from_pool = take_dnsserver_from_relay_pool,
-    .push_dnsserver_to_pool = push_dnsserver_to_relay_pool,
-};
-
-amxd_object_t* forwarding_template(void) {
-    return amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding.");
-}
-
-void _forwarding_added(UNUSED const char* const sig_name,
-                       const amxc_var_t* const data,
-                       UNUSED void* const priv) {
-    amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
-    obj = amxd_object_get_instance(obj, NULL, GET_UINT32(data, "index"));
-
-    common_new(obj, &relay_handlers);
-}
 
 bool private_server_info(amxc_var_t* server) {
     amxd_object_t* forwarding = NULL;
@@ -119,8 +95,9 @@ bool private_server_info(amxc_var_t* server) {
     when_false_trace(status == amxd_status_ok, exit, ERROR, "Failed to access parameters: %d", status);
 
     tr181_interface = GET_CHAR(&params, "Interface");
-    if(!string_empty(tr181_interface)) {
-        netdevname = get_netdevname(tr181_interface);
+    if(!STRING_EMPTY(tr181_interface)) {
+        common_t* core = forwarding->priv;
+        netdevname = core->netdevname;
         when_str_empty_trace(netdevname, exit, INFO, "Wait for netdevname");
     }
 
@@ -130,7 +107,7 @@ bool private_server_info(amxc_var_t* server) {
     amxc_var_add_key(cstring_t, server, "server", ipaddr);
     amxc_var_add_key(cstring_t, server, "interface", netdevname); // needed for mod-dns-uci (dnsmasq)
     tag = GET_CHAR(&params, "Tag");                               // for backwards compatibility reason. should be removed
-    amxc_var_add_key(cstring_t, server, "tag", string_empty(tag) ? "" : tag);
+    amxc_var_add_key(cstring_t, server, "tag", STRING_EMPTY(tag) ? "" : tag);
     amxc_var_add_key(bool, server, "enable", GET_BOOL(&params, "Enable"));
     rv = true;
 exit:
@@ -138,18 +115,17 @@ exit:
     return rv;
 }
 
-static bool relay_enable(amxd_object_t* obj) {
+bool relay_enable(common_t* core) {
     amxc_var_t* args = NULL;
     amxc_var_t ret;
     int amxm_rv = -1;
     bool rv = false;
-    const char* name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
 
     amxc_var_new(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(args, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, args, "name", name);
+    amxc_var_add_key(cstring_t, args, "name", core->name);
     when_false(private_server_info(args), exit); // for backward compatibility, info is still added here (it is also added if core's set-server is called)
 
     amxm_rv = add_server(args, &ret, true);
@@ -175,6 +151,7 @@ void relay_enable_all(void) {
 
     amxd_object_for_each(instance, it, amxd_dm_findf(get_dm(), "%s", "DNS.Relay.Forwarding.")) {
         amxd_object_t* forwarding = amxc_container_of(it, amxd_object_t, it);
+        common_t* core = (common_t*) forwarding->priv;
         amxc_var_t* server = NULL;
         const char* name = NULL;
 
@@ -184,6 +161,15 @@ void relay_enable_all(void) {
         if(!private_server_info(server)) {
             SAH_TRACEZ_INFO(ME, "remove '%s' from set-server args", name);
             amxc_var_delete(&server);
+            if(core != NULL) {
+                core->is_enabled = false;
+                set_status(core->obj, ERROR);
+            }
+        } else {
+            if(core != NULL) {
+                core->is_enabled = true;
+                set_status(core->obj, ENABLED);
+            }
         }
     }
 
@@ -202,26 +188,25 @@ void relay_enable_all(void) {
     amxc_var_clean(&ret);
 }
 
-static void relay_disable(amxd_object_t* obj) {
+void relay_disable(common_t* core, UNUSED const char* dnsserver) {
     amxc_var_t args;
     amxc_var_t ret;
     int rv = -1;
-    const char* name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, &args, "name", name);
+    amxc_var_add_key(cstring_t, &args, "name", core->name);
 
     rv = remove_server(&args, &ret, true);
-    when_false_trace(rv == 0, exit, INFO, "Failed to disable '%s'", name);
+    when_false_trace(rv == 0, exit, INFO, "Failed to disable '%s'", core->name);
 exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
 }
 
-void update_cache_object(amxd_object_t* object) {
+static void update_cache_object(amxd_object_t* object) {
     if(cache_object == object) {
         uint32_t ttl_max = 86400;
         uint32_t ttl_min = 0;
@@ -258,14 +243,63 @@ void update_cache_object(amxd_object_t* object) {
     }
 }
 
+static void config_netdevname_changed(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
+    relay_config_t* config = (relay_config_t*) priv;
+    const char* netdevname = GETP_CHAR(result, "0.NetDevName");
+    char* old_netdevname = NULL;
+
+    if(netdevname == NULL) {
+        netdevname = "";
+    }
+
+    // hack: If the netdevname didn't change then some other value of getAddrs query changed.
+    // If new ip addresses are added then Unbound has to restart to listen on them.
+    if((config->netdevname == NULL) || (strcmp(config->netdevname, netdevname) != 0)) {
+        old_netdevname = config->netdevname;
+        config->netdevname = strdup(netdevname);
+    }
+
+    SAH_TRACEZ_INFO(ME, "%s netdevname query result changed", amxd_object_get_name(config->obj, AMXD_OBJECT_NAMED));
+
+    if(config->query_netdevname != NULL) {
+        if(old_netdevname != NULL) {
+            remove_lan_interface(old_netdevname);
+        }
+        add_lan_interface(config->netdevname);
+    }  // else called from openQuery
+    free(old_netdevname);
+}
+
+static void config_iface_changed(relay_config_t* config) {
+    const char* iface = NULL;
+
+    if(config->query_netdevname != NULL) {
+        remove_lan_interface(config->netdevname);
+        CLOSE_QUERY(config->query_netdevname);
+        FREE(config->netdevname);
+    }
+
+    iface = object_da_string(config->obj, "Interface");
+    if(!STRING_EMPTY(iface)) {
+        config->query_netdevname = query_netdevname(iface, config_netdevname_changed, config);
+        when_null_trace(config->query_netdevname, exit, ERROR, "Failed to open query");
+        if(!STRING_EMPTY(config->netdevname)) {
+            add_lan_interface(config->netdevname);
+        } // else waiting for query result
+    }
+exit:
+    return;
+}
+
 static void config_init(amxd_object_t* object) {
     relay_config_t* config = NULL;
     const char* tr181_interface = object_da_string(object, "Interface");
-    const char* interface = NULL;
 
     when_false(object->priv == NULL, exit);
-    object->priv = config = (relay_config_t*) calloc(1, sizeof(relay_config_t));
+    config = (relay_config_t*) calloc(1, sizeof(relay_config_t));
+    object->priv = config;
     when_null(object->priv, exit);
+    config->obj = object;
 
     /* For now don't configure cache per lan interface.
        Warn if more then one cache configuration.
@@ -285,41 +319,10 @@ static void config_init(amxd_object_t* object) {
 
     open_firewall(tr181_interface, &config->firewall);
 
-    query_netdevname(tr181_interface, &interface);
-    when_str_empty_trace(interface, exit, INFO, "Waiting for netdevname");
-
-    add_lan_interface(interface);
+    config_iface_changed(config);
 
 exit:
     return;
-}
-
-static int netdevname_cb(UNUSED amxd_object_t* object, UNUSED amxd_object_t* mobject, void* priv) {
-    const amxc_var_t* const data = (const amxc_var_t* const) priv;
-    const char* netdevname = NULL;
-
-    netdevname = GET_CHAR(data, "from");
-    if(!string_empty(netdevname)) {
-        remove_lan_interface(netdevname);
-    }
-    netdevname = GET_CHAR(data, "to");
-    if(!string_empty(netdevname)) {
-        add_lan_interface(netdevname);
-    }
-
-    return 0;
-}
-
-void _lan_interface_netdevname_changed(UNUSED const char* const sig_name,
-                                       const amxc_var_t* const data,
-                                       UNUSED void* const priv) {
-    amxc_string_t expr;
-    const char* tr181_interface = GET_CHAR(data, "tr181_interface");
-
-    amxc_string_init(&expr, 0);
-    amxc_string_setf(&expr, "[Interface=='%s'].", tr181_interface);
-    amxd_object_for_all(relay_config_template(), amxc_string_get(&expr, 0), netdevname_cb, (void*) data);
-    amxc_string_clean(&expr);
 }
 
 void _config_added(UNUSED const char* const sig_name,
@@ -360,29 +363,45 @@ void _config_changed(UNUSED const char* const sig_name,
 
     var = GET_ARG(params, "Interface");
     if(var != NULL) {
-        const char* from = GET_CHAR(var, "from");
-        const char* to = GET_CHAR(var, "to");
-
-        open_firewall(to, &config->firewall);
-
-        if(!string_empty(from)) {
-            const char* interface = get_netdevname(from);
-            if(!string_empty(interface)) {
-                remove_lan_interface(interface);
-            }
-            close_query_netdevname(from);
-        }
-
-        if(!string_empty(to)) {
-            const char* interface = NULL;
-            query_netdevname(to, &interface);
-            if(!string_empty(interface)) {
-                add_lan_interface(interface);
-            }
-        }
+        open_firewall(GET_CHAR(var, "to"), &config->firewall);
+        config_iface_changed(config);
     }
 exit:
     return;
+}
+
+amxd_status_t _config_on_destroy(amxd_object_t* obj,
+                                 UNUSED amxd_param_t* param,
+                                 amxd_action_t reason,
+                                 UNUSED const amxc_var_t* const args,
+                                 UNUSED amxc_var_t* const retval,
+                                 UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    relay_config_t* config = NULL;
+
+    when_true_status(reason != action_object_destroy,
+                     exit,
+                     status = amxd_status_function_not_implemented);
+
+    when_null_status(obj->priv, exit, status = amxd_status_ok);
+    config = (relay_config_t*) obj->priv;
+
+    if(config->firewall != NULL) {
+        close_firewall(config->firewall);
+        free(config->firewall);
+    }
+
+    if(config->netdevname != NULL) {
+        remove_lan_interface(config->netdevname);
+        FREE(config->netdevname);
+    }
+
+    update_cache_object(obj);
+
+    status = amxd_status_ok;
+exit:
+    FREE(obj->priv);
+    return status;
 }
 
 amxd_status_t _FlushCache(UNUSED amxd_object_t* object,
@@ -393,10 +412,7 @@ amxd_status_t _FlushCache(UNUSED amxd_object_t* object,
 }
 
 void relay_start(void) {
-    amxd_object_t* forwarding = forwarding_template();
-    amxd_object_t* pp = amxd_object_get_parent(forwarding);
     amxc_var_t* options = NULL;
-    bool enable = false;
 
     amxd_object_for_each(instance, it, relay_config_template()) {
         amxd_object_t* object = amxc_llist_it_get_data(it, amxd_object_t, it);
@@ -415,13 +431,5 @@ void relay_start(void) {
         set_options("dns", "dns", options);
     }
 
-    pp->priv = &relay_handlers; // for DNS.Relay.Enable on-change event handler
-
-    amxd_object_for_each(instance, it2, forwarding) {
-        amxd_object_t* obj = amxc_llist_it_get_data(it2, amxd_object_t, it);
-        common_new(obj, &relay_handlers);
-    }
-
-    enable = amxd_object_get_value(bool, pp, "Enable", NULL);
-    set_status(pp, enable ? ENABLED : DISABLED);
+    parent_enable_changed(amxd_object_get_parent(amxd_dm_findf(get_dm(), "%s", "DNS.Relay.Forwarding.")));
 }

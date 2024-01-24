@@ -66,12 +66,9 @@
 extern "C" {
 #endif
 
-void clean_netdevname(void);
-void initialize_netdevname(void);
+#include <netmodel/common_api.h>
 
-bool query_netdevname(const char* tr181_interface, const char** netdevname);
-void close_query_netdevname(const char* tr181_interface);
-const char* get_netdevname(const char* tr181_interface);
+netmodel_query_t* query_netdevname(const char* tr181_interface, netmodel_callback_t query_cb, void* priv);
 
 #ifdef __cplusplus
 }

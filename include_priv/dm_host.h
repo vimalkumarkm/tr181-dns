@@ -76,40 +76,42 @@ void _host_added(const char* const sig_name,
                  const amxc_var_t* const data,
                  void* const priv);
 
-void _host_removed(const char* const sig_name,
+void _host_changed(const char* const sig_name,
                    const amxc_var_t* const data,
                    void* const priv);
-
-void _host_name_changed(const char* const sig_name,
-                        const amxc_var_t* const data,
-                        void* const priv);
-
-void _host_interface_changed(const char* const sig_name,
-                             const amxc_var_t* const data,
-                             void* const priv);
-
-void _host_enable_changed(const char* const sig_name,
-                          const amxc_var_t* const data,
-                          void* const priv);
 
 void _host_address_added(const char* const sig_name,
                          const amxc_var_t* const data,
                          void* const priv);
 
-void _host_address_removed(const char* const sig_name,
-                           const amxc_var_t* const data,
-                           void* const priv);
-
 void _host_address_changed(const char* const sig_name,
                            const amxc_var_t* const data,
                            void* const priv);
 
-void _host_netdevname_changed(const char* const sig_name,
-                              const amxc_var_t* const data,
-                              void* const priv);
 // Action handlers
 
+amxd_status_t _host_removed(amxd_object_t* obj,
+                            amxd_param_t* param,
+                            amxd_action_t reason,
+                            const amxc_var_t* const args,
+                            amxc_var_t* const retval,
+                            void* priv);
+
+amxd_status_t _host_address_removed(amxd_object_t* obj,
+                                    amxd_param_t* param,
+                                    amxd_action_t reason,
+                                    const amxc_var_t* const args,
+                                    amxc_var_t* const retval,
+                                    void* priv);
+
 // others
+
+typedef struct {
+    bool is_enabled;
+    const char* name;
+    char* old_ipaddr;
+    amxd_object_t* obj;
+} host_addr_t;
 
 #ifdef __cplusplus
 }

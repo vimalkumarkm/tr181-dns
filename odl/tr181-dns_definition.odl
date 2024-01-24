@@ -4,9 +4,6 @@
      * @version 1.0
      */
     %persistent object DNS {
-        event "dns:netdevname-changed";
-        event "dns:dnsservers-changed";
-
         /**
          * Comma-separated list of strings. The DNS record types that are supported by the device.
          * Each list item is an enumeration of: A (RFC1035), AAAA (RFC3596), SRV (RFC2782), PTR (RFC1035)
@@ -56,6 +53,4 @@ include "tr181-dns_rebindprotection.odl";
 
 %populate {
     on event "app:start" call app_start;
-    on event "dns:netdevname-changed" call common_netdevname_changed;
-    on event "dns:dnsservers-changed" call common_dnsservers_changed;
 }

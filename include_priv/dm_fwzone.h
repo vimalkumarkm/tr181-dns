@@ -73,10 +73,6 @@ void _fwzone_forwarding_added(const char* const sig_name,
                               const amxc_var_t* const data,
                               void* const priv);
 
-void _fwzone_enable_changed(const char* const sig_name,
-                            const amxc_var_t* const data,
-                            void* const priv);
-
 void _fwzone_name_changed(const char* const sig_name,
                           const amxc_var_t* const data,
                           void* const priv);

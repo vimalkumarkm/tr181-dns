@@ -67,8 +67,6 @@
 #include "dm_common.h"
 #include "dm_relay.h"
 #include "dm_client.h"
-#include "netdevname.h"
-#include "dhcpoption.h"
 #include "dm_fwzone.h"
 #include "dm_rebind.h"
 
@@ -136,8 +134,9 @@ amxc_var_t* get_config(void) {
 }
 
 const char* get_prefix(void) {
-    amxc_var_t* prefix = amxo_parser_get_config(get_parser(), "prefix_");
-    return GET_CHAR(prefix, NULL);
+    amxc_var_t* var = amxo_parser_get_config(get_parser(), "prefix_");
+    const char* prefix = GET_CHAR(var, NULL);
+    return (prefix != NULL) ? prefix : "";
 }
 
 static bool load_module(const char* dir, const char* module, const char* controller) {
@@ -252,15 +251,11 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
         goto exit;
     }
 
-    initialize_netdevname();
-    initialize_dhcpoption();
 exit:
     return 0;
 }
 
 static int cleanup(void) {
-    clean_netdevname();
-    clean_dhcpoption();
     unload_modules();
     netmodel_cleanup();
 

@@ -178,9 +178,9 @@ void test_host_change_enable(UNUSED void** state) {
     amxd_trans_select_pathf(&trans, "DNS.Host.host-1.");
     amxd_trans_set_value(bool, &trans, "Enable", false);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    expect_check(unit_tests_remove_host, args, host_equal_check, h1);
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host' of the dns controller is called\n");
-    expect_check(unit_tests_remove_host, args, host_equal_check, h1);
     handle_events();
 
     print_message("step: change parameter 'DNS.Host.host-1.Enable' to enable\n");
@@ -213,9 +213,9 @@ void test_host_change_name(UNUSED void** state) {
     amxd_trans_select_pathf(&trans, "DNS.Host.host-1.");
     amxd_trans_set_value(cstring_t, &trans, "Name", host_to_add[0].name);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    expect_check(unit_tests_remove_host, args, host_equal_check, h1);
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host' and then 'add_host' of the dns controller are called\n");
-    expect_check(unit_tests_remove_host, args, host_equal_check, h1);
     expect_check(unit_tests_add_host, args, host_equal_check, h2);
     handle_events();
 
@@ -238,10 +238,10 @@ void test_host_change_interface(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Host.host-1.");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.3.");
+    expect_check(unit_tests_remove_host, args, host_equal_check, h1);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host' and then 'add_host' of the dns controller are called\n");
-    expect_check(unit_tests_remove_host, args, host_equal_check, h1);
     expect_check(unit_tests_add_host, args, host_equal_check, h2);
     handle_events();
 
@@ -283,10 +283,10 @@ void test_host_address_change_second(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Host.host-1.IPAddress.address-2.");
     amxd_trans_set_value(cstring_t, &trans, "IPAddress", "192.168.1.102");
+    expect_check(unit_tests_remove_host_address, args, host_equal_check, h1);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host_address' and then 'add_host' of the dns controller is called\n");
-    expect_check(unit_tests_remove_host_address, args, host_equal_check, h1);
     expect_check(unit_tests_add_host, args, host_equal_check, h2);
     handle_events();
 
@@ -305,10 +305,10 @@ void test_host_address_remove_second(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Host.host-1.IPAddress.");
     amxd_trans_del_inst(&trans, 0, "address-2");
+    expect_check(unit_tests_remove_host_address, args, host_equal_check, h1);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host_address' of the dns controller is called\n");
-    expect_check(unit_tests_remove_host_address, args, host_equal_check, h1);
     handle_events();
 
     amxc_var_delete(&h1);
@@ -320,18 +320,24 @@ void test_host_remove(UNUSED void** state) {
         {.name = "another.com", .interface = "br-guest"},
     };
     amxc_var_t* h1 = new_remove_host(&host[0]);
+    nah_t add_host[] = {
+        {.name = "another.com", .interface = "br-guest", .ipv4_addresses = "192.168.1.100", .ipv6_addresses = ""},
+    };
+    amxc_var_t* h2 = new_add_host(&add_host[0]); // reuse 'new_add_host' for 'remove_host_address' because the args are the same
 
     print_message("step: remove 'DNS.Host.host-1.'\n");
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Host.");
     amxd_trans_del_inst(&trans, 0, "host-1");
+    expect_check(unit_tests_remove_host_address, args, host_equal_check, h2);
+    expect_check(unit_tests_remove_host, args, host_equal_check, h1);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host' of the dns controller is called\n");
-    expect_check(unit_tests_remove_host, args, host_equal_check, h1);
     handle_events();
 
     amxc_var_delete(&h1);
+    amxc_var_delete(&h2);
 }
 
 void test_2_hosts_with_same_interface(UNUSED void** state) {
@@ -387,9 +393,9 @@ void test_2_hosts_with_same_interface(UNUSED void** state) {
     amxd_trans_select_pathf(&trans, "DNS.Host.host-2.");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.3.");
     print_message("expectation: 'remove_host_address' and then 'add_host' of the dns controller is called\n");
+    expect_check(unit_tests_remove_host, args, host_equal_check, h2_b);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    expect_check(unit_tests_remove_host, args, host_equal_check, h2_b);
     expect_check(unit_tests_add_host, args, host_equal_check, h3);
     handle_events();
 
@@ -408,10 +414,12 @@ void test_2_hosts_with_same_interface(UNUSED void** state) {
     amxd_trans_del_inst(&trans, 0, "host-1");
     amxd_trans_del_inst(&trans, 0, "host-2");
     print_message("expectation: 'remove_host' of the dns controller is called for each host\n");
+    expect_check(unit_tests_remove_host_address, args, host_equal_check, h4);
+    expect_check(unit_tests_remove_host, args, host_equal_check, h4_b);
+    expect_check(unit_tests_remove_host_address, args, host_equal_check, h1);
+    expect_check(unit_tests_remove_host, args, host_equal_check, h1_b);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    expect_check(unit_tests_remove_host, args, host_equal_check, h1_b);
-    expect_check(unit_tests_remove_host, args, host_equal_check, h4_b);
     handle_events();
 
     amxc_var_delete(&h1);

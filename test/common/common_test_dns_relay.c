@@ -113,8 +113,8 @@ void test_relay_type_static_change_enable(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.dns-1.");
     amxd_trans_set_value(bool, &trans, "Enable", false);
-    assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
     expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
+    assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
     amxd_trans_clean(&trans);
     handle_events();
 
@@ -143,9 +143,9 @@ void test_relay_type_static_change_dnsserver(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.dns-1.");
     amxd_trans_set_value(cstring_t, &trans, "DNSServer", "8.8.4.4");
+    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
     assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
     amxd_trans_clean(&trans);
-    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
     expect_check(unit_tests_add_server, args, server_equal_check, s2);
     handle_events();
 
@@ -220,6 +220,17 @@ void test_relay_change_enable(UNUSED void** state) {
     amxd_trans_t trans;
     amxc_var_t var;
     amxc_var_init(&var);
+    amxc_var_t* s1 = NULL;
+    amxc_var_t* s2 = NULL;
+
+    amxc_var_new(&s1);
+    amxc_var_init(s1);
+    amxc_var_set_type(s1, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, s1, "name", "dns-1");
+    amxc_var_new(&s2);
+    amxc_var_init(s2);
+    amxc_var_set_type(s2, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, s2, "name", "dns-2");
 
     print_message("step: change parameter 'DNS.Relay.Enable' to false\n");
     amxc_var_set(bool, &var, false);
@@ -229,8 +240,19 @@ void test_relay_change_enable(UNUSED void** state) {
     print_message("expectation: function 'enable_changed' of dns controller is called\n");
     assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
     amxd_trans_clean(&trans);
-    expect_check(unit_tests_enable_changed, args, enable_equal_check, &var);
+    expect_check(unit_tests_remove_server, args, server_equal_check, s1);
+    expect_check(unit_tests_remove_server, args, server_equal_check, s2);
     handle_events();
+
+    amxc_var_add_key(cstring_t, s1, "server", "8.8.8.8");
+    amxc_var_add_key(cstring_t, s1, "tag", "");
+    amxc_var_add_key(cstring_t, s1, "interface", "eth0");
+    amxc_var_add_key(bool, s1, "enable", true);
+
+    amxc_var_add_key(cstring_t, s2, "server", "8.8.4.4");
+    amxc_var_add_key(cstring_t, s2, "tag", "");
+    amxc_var_add_key(cstring_t, s2, "interface", "eth0");
+    amxc_var_add_key(bool, s2, "enable", true);
 
     print_message("step: change parameter 'DNS.Relay.Enable' to true\n");
     amxc_var_set(bool, &var, true);
@@ -240,10 +262,13 @@ void test_relay_change_enable(UNUSED void** state) {
     print_message("expectation: function 'enable_changed' of dns controller is called\n");
     assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
     amxd_trans_clean(&trans);
-    expect_check(unit_tests_enable_changed, args, enable_equal_check, &var);
+    expect_check(unit_tests_add_server, args, server_equal_check, s1);
+    expect_check(unit_tests_add_server, args, server_equal_check, s2);
     handle_events();
 
     amxc_var_clean(&var);
+    amxc_var_delete(&s1);
+    amxc_var_delete(&s2);
 }
 
 void test_relay_type_dhcpv4_add_third(UNUSED void** state) {
@@ -266,13 +291,12 @@ void test_relay_type_dhcpv4_remove(UNUSED void** state) {
     amxd_trans_t trans;
     amxc_var_t* s1_b = new_remove_server("dns-1");
     amxc_var_t* s2_b = new_remove_server("dns-2");
-    amxc_var_t* s3_b = new_remove_server("dns-3");
 
     print_message("step: remove instance 'DNS.Relay.Forwarding.dns-3.'\n");
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
     amxd_trans_del_inst(&trans, 0, "dns-3");
-    expect_check(unit_tests_remove_server, args, server_equal_check, s3_b); // before amxd_trans_apply because server is removed by destroy-action handler
+    // mod-dns's remove_server is not called because DNSServer parameter was empty (only 2 dhcpv4 option 6 ip addresses, 1 for dns-1 and 1 for dns-2)
     assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
     amxd_trans_clean(&trans);
     print_message("expectation : nothing should change for dns-1 and dns-2\n");
@@ -299,7 +323,6 @@ void test_relay_type_dhcpv4_remove(UNUSED void** state) {
 
     amxc_var_delete(&s1_b);
     amxc_var_delete(&s2_b);
-    amxc_var_delete(&s3_b);
 }
 
 void test_relay_type_ppp_add(UNUSED void** state) {
@@ -368,13 +391,12 @@ void test_relay_type_ppp_remove(UNUSED void** state) {
     amxd_trans_t trans;
     amxc_var_t* s1_b = new_remove_server("ppp-1");
     amxc_var_t* s2_b = new_remove_server("ppp-2");
-    amxc_var_t* s3_b = new_remove_server("ppp-3");
 
     print_message("step: remove instance 'DNS.Relay.Forwarding.ppp-3.'\n");
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
     amxd_trans_del_inst(&trans, 0, "ppp-3");
-    expect_check(unit_tests_remove_server, args, server_equal_check, s3_b); // before amxd_trans_apply because server is removed by destroy-action handler
+    // mod-dns's remove_server is not called because DNSServer parameter was empty (only 2 ipcp ip addresses, 1 for ppp-1 and 1 for ppp-2)
     assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
     amxd_trans_clean(&trans);
     print_message("expectation : nothing should change for ppp-1 and ppp-2\n");
@@ -401,7 +423,6 @@ void test_relay_type_ppp_remove(UNUSED void** state) {
 
     amxc_var_delete(&s1_b);
     amxc_var_delete(&s2_b);
-    amxc_var_delete(&s3_b);
 }
 
 void test_relay_type_dhcpv4_change_interface(UNUSED void** state) {
@@ -432,10 +453,10 @@ void test_relay_type_dhcpv4_change_interface(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.dns-1.");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.3.");
+    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
     assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: function 'remove_server' and then 'add_server' of dns controller is called\n");
-    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
     expect_check(unit_tests_add_server, args, server_equal_check, s2);
     handle_events();
 

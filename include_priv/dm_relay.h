@@ -71,6 +71,9 @@ extern "C"
 
 typedef struct {
     char* firewall;
+    char* netdevname;
+    amxd_object_t* obj;
+    netmodel_query_t* query_netdevname;
 } relay_config_t;
 
 // Datamodel functions
@@ -92,10 +95,6 @@ void _config_changed(const char* const sig_name,
                      const amxc_var_t* const data,
                      void* const priv);
 
-void _lan_interface_netdevname_changed(const char* const sig_name,
-                                       const amxc_var_t* const data,
-                                       void* const priv);
-
 // Action handlers
 amxd_status_t _config_on_destroy(amxd_object_t* object,
                                  amxd_param_t* param,
@@ -105,9 +104,7 @@ amxd_status_t _config_on_destroy(amxd_object_t* object,
                                  void* priv);
 
 // others
-amxd_object_t* forwarding_template(void);
 void relay_start(void);
-void update_cache_object(amxd_object_t* object);
 
 #ifdef __cplusplus
 }

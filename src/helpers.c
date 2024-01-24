@@ -92,34 +92,29 @@ static const char* to_string(status_t statust) {
     return status;
 }
 
-void set_status(amxd_object_t* obj, status_t statust) {
+void set_status(amxd_object_t* obj, status_t status) {
     amxd_trans_t trans;
-    const char* status = to_string(statust);
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
     amxd_trans_select_object(&trans, obj);
-    amxd_trans_set_value(cstring_t, &trans, "Status", status);
+    amxd_trans_set_value(cstring_t, &trans, "Status", to_string(status));
 
-    if(amxd_status_ok != amxd_trans_apply(&trans, get_dm())) {
-        const char* name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
-        (void) name; // use variable when tracing is disabled
-        SAH_TRACEZ_WARNING(ME, "Object[%s] failed to update status to '%s'", name, status);
-    }
-
+    when_failed_trace(amxd_trans_apply(&trans, get_dm()), exit, INFO, "Transaction failed");
+exit:
     amxd_trans_clean(&trans);
 }
 
-bool set_dnsserver(const char* path, const char* server) {
+bool set_dnsserver(amxd_object_t* obj, const char* server) {
     amxd_trans_t trans;
     bool rv = false;
 
     amxd_trans_init(&trans);
 
-    amxd_trans_select_pathf(&trans, "%s", path);
+    amxd_trans_select_object(&trans, obj);
     amxd_trans_set_value(cstring_t, &trans, "DNSServer", server);
-    when_false_trace(amxd_status_ok == amxd_trans_apply(&trans, get_dm()), exit, ERROR, "Object[%s] failed to set DNSServer[%s]", path, server);
+    when_failed_trace(amxd_trans_apply(&trans, get_dm()), exit, INFO, "Transaction failed");
 
     rv = true;
 exit:
