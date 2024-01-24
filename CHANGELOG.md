@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.4 - 2024-01-24(16:11:43 +0000)
+
+### Fixes
+
+- refactor spaghetti code
+
 ## Release v2.7.3 - 2024-01-23(10:40:22 +0000)
 
 ### Fixes

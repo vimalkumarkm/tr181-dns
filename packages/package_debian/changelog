@@ -1,3 +1,9 @@
+tr181-dns (2.7.4) unstable; urgency=medium
+
+  * refactor spaghetti code
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 24 Jan 2024 16:11:44 +0000
+
 tr181-dns (2.7.3) unstable; urgency=medium
 
   * no case to set Status to Disabled
