@@ -15,7 +15,7 @@ case $1 in
         fi
         ;;
     debuginfo)
-        ubus-cli "DNS.?"
+        ba-cli "ubus-protected; pcb-protected; DNS.?"
         if [ -f /etc/unbound/unbound.conf ]; then
             printf "\ncat /etc/unbound/unbound.conf\n"
             cat /etc/unbound/unbound.conf
