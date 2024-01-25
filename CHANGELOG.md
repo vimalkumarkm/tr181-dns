@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.5 - 2024-01-25(14:29:01 +0000)
+
+### Fixes
+
+- getdebuginfo is missing protected parameters
+
 ## Release v2.7.4 - 2024-01-24(16:11:43 +0000)
 
 ### Fixes

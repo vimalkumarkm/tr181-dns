@@ -1,3 +1,9 @@
+tr181-dns (2.7.5) unstable; urgency=medium
+
+  * getdebuginfo is missing protected parameters
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 25 Jan 2024 14:29:01 +0000
+
 tr181-dns (2.7.4) unstable; urgency=medium
 
   * refactor spaghetti code
