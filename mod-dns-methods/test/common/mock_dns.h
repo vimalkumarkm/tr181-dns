@@ -63,8 +63,7 @@
 #ifndef __MOCK_DNS_H__
 #define __MOCK_DNS_H__
 
-void mock_dns_init(amxd_dm_t* dm, amxo_parser_t* parser, amxd_object_t* root);
-void mock_dns_clean(void);
+void mock_dns_init(amxo_parser_t* parser, amxd_object_t* root);
 
 void _unit_test_server_added(const char* const sig_name, const amxc_var_t* const data, void* const priv);
 void _unit_test_server_changed(const char* const sig_name, const amxc_var_t* const data, void* const priv);

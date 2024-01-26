@@ -70,11 +70,11 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_fwzone_forwarding_add),
-        cmocka_unit_test(test_fwzone_enable_change),
-        cmocka_unit_test(test_fwzone_name_change),
-        cmocka_unit_test(test_fwzone_forwarding_server_change),
-        cmocka_unit_test(test_fwzone_forwarding_remove)
+        cmocka_unit_test_setup_teardown(test_fwzone_forwarding_add, test_fwzone_setup, NULL),
+        cmocka_unit_test_setup_teardown(test_fwzone_enable_change, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_fwzone_name_change, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_fwzone_forwarding_server_change, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_fwzone_forwarding_remove, NULL, test_fwzone_teardown),
     };
-    return cmocka_run_group_tests(tests, test_fwzone_setup, test_fwzone_teardown);
+    return cmocka_run_group_tests(tests, NULL, NULL);
 }

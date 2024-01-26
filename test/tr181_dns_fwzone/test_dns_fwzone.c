@@ -82,45 +82,22 @@
 static amxd_dm_t* dm = NULL;
 static amxo_parser_t* parser = NULL;
 
-int test_fwzone_setup(UNUSED void** state) {
-    dns_unit_test_setup(&dm, &parser, NULL);
+int test_fwzone_setup(void** state) {
+    dns_unit_test_setup(state);
+    dm = amxut_bus_dm();
+    parser = amxut_bus_parser();
     return 0;
 }
 
-int test_fwzone_teardown(UNUSED void** state) {
-    dns_unit_test_teardown();
+int test_fwzone_teardown(void** state) {
+    dns_unit_test_teardown(state);
+    dm = NULL;
+    parser = NULL;
     return 0;
-}
-
-static amxc_var_t* new_add_fwzone_forwarding(naf_t* ctx) {
-    amxc_var_t* var = NULL;
-    amxc_var_new(&var);
-    amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, var, "name", ctx->name);
-    amxc_var_add_key(cstring_t, var, "interface", ctx->interface);
-    amxc_var_add_key(cstring_t, var, "server", ctx->server);
-    amxc_var_add_key(bool, var, "enable", ctx->enable);
-    amxc_var_add_key(cstring_t, var, "zone_name", ctx->zone_name);
-    return var;
-}
-
-static amxc_var_t* new_remove_fwzone_forwarding(const char* name, const char* zone_name) {
-    amxc_var_t* var = NULL;
-    amxc_var_new(&var);
-    amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, var, "name", name);
-    amxc_var_add_key(cstring_t, var, "zone_name", zone_name);
-    return var;
 }
 
 void test_fwzone_forwarding_add(UNUSED void** state) {
     amxd_trans_t trans;
-    naf_t server[] = {
-        {.enable = true, .interface = "eth0", .zone_name = "google.com", .name = "8.8.8.8", .server = "8.8.8.8"},
-        {.enable = true, .interface = "eth0", .zone_name = "google.com", .name = "8.8.4.4", .server = "8.8.4.4"}
-    };
-    amxc_var_t* s1 = new_add_fwzone_forwarding(&server[0]);
-    amxc_var_t* s2 = new_add_fwzone_forwarding(&server[1]);
 
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.ForwardZone.");
@@ -132,112 +109,69 @@ void test_fwzone_forwarding_add(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
     amxd_trans_set_value(bool, &trans, "Enable", true);
-    assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
     amxd_trans_clean(&trans);
-    expect_check(unit_tests_add_server, args, server_equal_check, s1);
-    expect_check(unit_tests_add_server, args, server_equal_check, s2);
-    handle_events();
-
-    amxc_var_delete(&s1);
-    amxc_var_delete(&s2);
+    expect_check_add_server_fwzone(true, "eth0", "8.8.8.8", "8.8.8.8", "google.com");
+    expect_check_add_server_fwzone(true, "eth0", "8.8.4.4", "8.8.4.4", "google.com");
+    amxut_bus_handle_events();
 }
 
 void test_fwzone_enable_change(UNUSED void** state) {
     amxd_trans_t trans;
-    naf_t server[] = {
-        {.enable = true, .interface = "eth0", .zone_name = "google.com", .name = "8.8.8.8", .server = "8.8.8.8"},
-        {.enable = true, .interface = "eth0", .zone_name = "google.com", .name = "8.8.4.4", .server = "8.8.4.4"}
-    };
-    amxc_var_t* s1 = new_add_fwzone_forwarding(&server[0]);
-    amxc_var_t* s2 = new_add_fwzone_forwarding(&server[1]);
-    amxc_var_t* s1_b = new_remove_fwzone_forwarding("8.8.8.8", "google.com");
-    amxc_var_t* s2_b = new_remove_fwzone_forwarding("8.8.4.4", "google.com");
+
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
     amxd_trans_set_value(bool, &trans, "Enable", false);
 
-    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
-    expect_check(unit_tests_remove_server, args, server_equal_check, s2_b);
+    expect_check_remove_server_fwzone("8.8.8.8", "google.com");
+    expect_check_remove_server_fwzone("8.8.4.4", "google.com");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    handle_events();
+    amxut_bus_handle_events();
 
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
     amxd_trans_set_value(bool, &trans, "Enable", true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    expect_check(unit_tests_add_server, args, server_equal_check, s1);
-    expect_check(unit_tests_add_server, args, server_equal_check, s2);
+    expect_check_add_server_fwzone(true, "eth0", "8.8.8.8", "8.8.8.8", "google.com");
+    expect_check_add_server_fwzone(true, "eth0", "8.8.4.4", "8.8.4.4", "google.com");
     amxd_trans_clean(&trans);
-    handle_events();
-
-    amxc_var_delete(&s1);
-    amxc_var_delete(&s2);
-    amxc_var_delete(&s1_b);
-    amxc_var_delete(&s2_b);
+    amxut_bus_handle_events();
 }
 
 void test_fwzone_name_change(UNUSED void** state) {
     amxd_trans_t trans;
-    naf_t server[] = {
-        {.enable = true, .interface = "eth0", .zone_name = "reddit.com", .name = "8.8.8.8", .server = "8.8.8.8"},
-        {.enable = true, .interface = "eth0", .zone_name = "reddit.com", .name = "8.8.4.4", .server = "8.8.4.4"}
-    };
-    amxc_var_t* s1 = new_add_fwzone_forwarding(&server[0]);
-    amxc_var_t* s2 = new_add_fwzone_forwarding(&server[1]);
-    amxc_var_t* s1_b = new_remove_fwzone_forwarding("8.8.8.8", "google.com");
-    amxc_var_t* s2_b = new_remove_fwzone_forwarding("8.8.4.4", "google.com");
 
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
     amxd_trans_set_value(cstring_t, &trans, "Name", "reddit.com");
 
-    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
-    expect_check(unit_tests_remove_server, args, server_equal_check, s2_b);
+    expect_check_remove_server_fwzone("8.8.8.8", "google.com");
+    expect_check_remove_server_fwzone("8.8.4.4", "google.com");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    expect_check(unit_tests_add_server, args, server_equal_check, s1);
-    expect_check(unit_tests_add_server, args, server_equal_check, s2);
-
-    handle_events();
-
-    amxc_var_delete(&s1);
-    amxc_var_delete(&s2);
-    amxc_var_delete(&s1_b);
-    amxc_var_delete(&s2_b);
+    expect_check_add_server_fwzone(true, "eth0", "8.8.8.8", "8.8.8.8", "reddit.com");
+    expect_check_add_server_fwzone(true, "eth0", "8.8.4.4", "8.8.4.4", "reddit.com");
+    amxut_bus_handle_events();
 }
 
 void test_fwzone_forwarding_server_change(UNUSED void** state) {
-    naf_t server[] = {
-        {.enable = true, .interface = "eth0", .zone_name = "reddit.com", .name = "2a02:1802:94:4200::10", .server = "2a02:1802:94:4200::10"},
-    };
-    amxc_var_t* s1 = new_add_fwzone_forwarding(&server[0]);
-    amxc_var_t* s1_b = new_remove_fwzone_forwarding("8.8.8.8", "reddit.com");
-    amxc_var_t* s2_b = new_remove_fwzone_forwarding("8.8.4.4", "reddit.com");
     change_dhcp_option("ip-wan", "2a02:1802:94:4200::10");
 
-    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
-    expect_check(unit_tests_remove_server, args, server_equal_check, s2_b);
-    expect_check(unit_tests_add_server, args, server_equal_check, s1);
-    handle_events();
-
-    amxc_var_delete(&s1);
-    amxc_var_delete(&s1_b);
-    amxc_var_delete(&s2_b);
+    expect_check_remove_server_fwzone("8.8.8.8", "reddit.com");
+    expect_check_remove_server_fwzone("8.8.4.4", "reddit.com");
+    expect_check_add_server_fwzone(true, "eth0", "2a02:1802:94:4200::10", "2a02:1802:94:4200::10", "reddit.com");
+    amxut_bus_handle_events();
 }
 
 void test_fwzone_forwarding_remove(UNUSED void** state) {
     amxd_trans_t trans;
-    amxc_var_t* s1_b = new_remove_fwzone_forwarding("2a02:1802:94:4200::10", "reddit.com");
 
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.Forwarding.");
     amxd_trans_del_inst(&trans, 0, "fwzone-forwarding-1");
-    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b);
+    expect_check_remove_server_fwzone("2a02:1802:94:4200::10", "reddit.com");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    handle_events();
-
-    amxc_var_delete(&s1_b);
-
+    amxut_bus_handle_events();
 }

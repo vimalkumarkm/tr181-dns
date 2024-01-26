@@ -83,23 +83,22 @@
 static amxd_dm_t* dm = NULL;
 static amxo_parser_t* parser = NULL;
 
-int test_setup(UNUSED void** state) {
-    dns_unit_test_setup(&dm, &parser, NULL);
+int test_setup(void** state) {
+    dns_unit_test_setup(state);
+    dm = amxut_bus_dm();
+    parser = amxut_bus_parser();
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
-    dns_unit_test_teardown();
+int test_teardown(void** state) {
+    dns_unit_test_teardown(state);
+    dm = NULL;
+    parser = NULL;
     return 0;
 }
 
 void test_relay_type_router_advertisement_add(UNUSED void** state) {
     amxd_trans_t trans;
-    nas_t server[] = {
-        {.enable = true, .interface = "eth0", .name = "dns-1", .server = "2a02:1802:94:4200::10"},
-    };
-    amxc_var_t* s1 = new_add_server(&server[0]);
-    amxc_var_t* s1_b = new_remove_server("dns-1");
 
     print_message("step: add 1 instance of 'DNS.Relay.Forwarding.' (Type==RouterAdvertisement)\n");
     amxd_trans_init(&trans);
@@ -108,23 +107,20 @@ void test_relay_type_router_advertisement_add(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "Type", "RouterAdvertisement");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
     amxd_trans_set_value(bool, &trans, "Enable", true);
-    assert_int_equal(amxd_trans_apply(&trans, unit_tests_dm()), 0);
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: 'DNS.Relay.Forwarding.dns-1.DNSServer' should have the first RDNSS option\n");
-    expect_check(unit_tests_add_server, args, server_equal_check, s1);
-    handle_events();
+    expect_check_add_server(true, "eth0", "dns-1", "2a02:1802:94:4200::10");
+    amxut_bus_handle_events();
 
     print_message("step: remove instance 'DNS.Relay.Forwarding.dns-1.'\n");
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
     amxd_trans_del_inst(&trans, 0, "dns-1");
-    expect_check(unit_tests_remove_server, args, server_equal_check, s1_b); // before amxd_trans_apply because server is removed by destroy-action handler
+    expect_check_remove_server("dns-1");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    handle_events();
-
-    amxc_var_delete(&s1);
-    amxc_var_delete(&s1_b);
+    amxut_bus_handle_events();
 }
 
 void test_config_add(UNUSED void** state) {
@@ -135,7 +131,7 @@ void test_config_add(UNUSED void** state) {
     amxd_trans_add_inst(&trans, 0, "config-1");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    handle_events();
+    amxut_bus_handle_events();
 }
 
 void test_config_change_cache(UNUSED void** state) {
@@ -148,29 +144,20 @@ void test_config_change_cache(UNUSED void** state) {
     amxd_trans_set_value(uint32_t, &trans, "CacheMaxTTL", 20000);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    handle_events();
+    amxut_bus_handle_events();
 }
-
-static amxc_var_t* i1 = NULL;
 
 void test_config_change_interface(UNUSED void** state) {
     amxd_trans_t trans;
-    nss_t service[] = {
-        {.id = "dns-1", .interface = "Device.Logical.Interface.3.", .protocol = "17,6", .enable = true, .ipversion = 0, .destination_port = 53},
-    };
-    amxc_var_t* s1 = new_set_service(&service[0]);
-    i1 = new_set_interface("br-guest");
 
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.3.");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    expect_check(unit_tests_set_service, args, service_equal_check, s1);
-    expect_check(unit_tests_set_interface, args, interface_equal_check, i1);
-    handle_events();
-
-    amxc_var_delete(&s1);
+    expect_check_set_service("dns-1", "Device.Logical.Interface.3.", "17,6", true, 0, 53);
+    expect_check_set_interface("br-guest");
+    amxut_bus_handle_events();
 }
 
 void test_config_flush_cache(UNUSED void** state) {
@@ -188,7 +175,7 @@ void test_config_flush_cache(UNUSED void** state) {
 
     rv = amxd_object_invoke_function(object, "FlushCache", &args, &ret);
     assert_int_equal(rv, 0);
-    handle_events();
+    amxut_bus_handle_events();
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
@@ -196,17 +183,13 @@ void test_config_flush_cache(UNUSED void** state) {
 
 void test_config_remove(UNUSED void** state) {
     amxd_trans_t trans;
-    amxc_var_t* s1 = new_delete_service("dns-1");
 
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Relay.Config.");
     amxd_trans_del_inst(&trans, 0, "config-1");
-    expect_check(unit_tests_remove_interface, args, interface_equal_check, i1);
-    expect_check(unit_tests_delete_service, args, service_equal_check, s1);
+    expect_check_remove_interface("br-guest");
+    expect_check_delete_service("dns-1");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    handle_events();
-
-    amxc_var_delete(&s1);
-    amxc_var_delete(&i1);
+    amxut_bus_handle_events();
 }

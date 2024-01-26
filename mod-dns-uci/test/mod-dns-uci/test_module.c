@@ -90,9 +90,11 @@ static void handler(int sig) {
     hosts_reloaded = 1;
 }
 
-int test_setup(UNUSED void** state) {
+int test_setup(void** state) {
     FILE* file = NULL;
-    dns_unit_test_setup(&dm, &parser);
+    dns_unit_test_setup(state);
+    dm = amxut_bus_dm();
+    parser = amxut_bus_parser();
 
     // mod-dns-uci will read this file to send SIGHUP to dnsmasq to reload hosts file
     file = fopen("/tmp/dnsmasq.pid", "w");
@@ -105,10 +107,12 @@ int test_setup(UNUSED void** state) {
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
+int test_teardown(void** state) {
     amxm_close_all();
 
-    dns_unit_test_teardown();
+    dns_unit_test_teardown(state);
+    dm = NULL;
+    parser = NULL;
 
     return 0;
 }
@@ -140,11 +144,12 @@ void test_add_server(UNUSED void** state) {
     expect_check(_commit, args, uci_commit_equal_check, commit);
     rv = amxm_execute_function("dns", "dns", "add-server", &args, &ret);
     assert_int_equal(rv, 0);
-    wait_for_sigalarm(1);
+
+    amxut_timer_go_to_future_ms(1000);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-    amxc_var_delete(&set);
+    amxc_var_delete(&set); // todo remove
     amxc_var_delete(&commit);
 }
 
@@ -172,7 +177,7 @@ void test_add_host(UNUSED void** state) {
 
     rv = amxm_execute_function("dns", "dns", "add-host", &args, &ret);
     assert_int_equal(rv, 0);
-    wait_for_sigalarm(1);
+    amxut_timer_go_to_future_ms(1000);
     assert_int_equal(hosts_reloaded, 1);
 
     amxc_var_clean(&args);
@@ -201,7 +206,7 @@ void test_remove_host_address(UNUSED void** state) {
 
     rv = amxm_execute_function("dns", "dns", "remove-host-address", &args, &ret);
     assert_int_equal(rv, 0);
-    wait_for_sigalarm(1);
+    amxut_timer_go_to_future_ms(1000);
     assert_int_equal(hosts_reloaded, 1);
 
     amxc_var_clean(&args);
@@ -224,7 +229,7 @@ void test_remove_host(UNUSED void** state) {
 
     rv = amxm_execute_function("dns", "dns", "remove-host", &args, &ret);
     assert_int_equal(rv, 0);
-    wait_for_sigalarm(1);
+    amxut_timer_go_to_future_ms(1000);
     assert_int_equal(hosts_reloaded, 1);
 
     amxc_var_clean(&args);
@@ -249,14 +254,14 @@ void test_change_enable(UNUSED void** state) {
     expect_check(_commit, args, uci_commit_equal_check, commit);
     rv = amxm_execute_function("dns", "dns", "enable-changed", &args, &ret);
     assert_int_equal(rv, 0);
-    wait_for_sigalarm(1);
+    amxut_timer_go_to_future_ms(1000);
 
     amxc_var_set(bool, &args, true);
     expect_check(_set, args, uci_set_equal_check, set);
     expect_check(_commit, args, uci_commit_equal_check, commit);
     rv = amxm_execute_function("dns", "dns", "enable-changed", &args, &ret);
     assert_int_equal(rv, 0);
-    wait_for_sigalarm(1);
+    amxut_timer_go_to_future_ms(1000);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
@@ -284,7 +289,7 @@ void test_remove_server(UNUSED void** state) {
     expect_check(_commit, args, uci_commit_equal_check, commit);
     rv = amxm_execute_function("dns", "dns", "remove-server", &args, &ret);
     assert_int_equal(rv, 0);
-    wait_for_sigalarm(1);
+    amxut_timer_go_to_future_ms(1000);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);

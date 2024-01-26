@@ -78,7 +78,6 @@
 #include <amxm/amxm.h>
 
 #include "mock.h"
-#include "dummy_backend.h"
 #include "mock_netmodel.h"
 #include "dm_relay.h"
 #include "dm_client.h"
@@ -90,27 +89,18 @@
 #include "common_test_dns_rebind.h"
 #include "dm_validators.h"
 
-static amxd_dm_t* g_dm = NULL;
-static amxo_parser_t* g_parser = NULL;
-
-void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
-}
-
-amxd_dm_t* unit_tests_dm(void) {
-    return g_dm;
-}
-
-void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl) {
+void dns_unit_test_setup(void** state) {
     amxd_object_t* root = NULL;
     amxm_module_t* mod = NULL;
+    amxd_dm_t* g_dm = NULL;
+    amxo_parser_t* g_parser = NULL;
     int retval = 0;
-    const char* default_odl =
+    const char* odl =
         "%config {"
         "    prefix_ = \"\";"
         "    include-dirs = ["
-        "        \"../../odl/\""
+        "        \"../../odl/\","
+        "        \".\""
         "    ];"
         "    modules = {"
         "        dns-directory = \"../common/modules/\","
@@ -119,6 +109,7 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
         "    };"
         "}"
         "include \"tr181-dns_definition.odl\";"
+        "#include \"test.odl\";"
         "%define {"
         "}"
         "%populate {"
@@ -128,12 +119,11 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
         "    }"
         "}";
 
-    if(odl == NULL) {
-        odl = default_odl;
-    }
-
-    assert_int_equal(amxd_dm_new(&g_dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_new(&g_parser), 0);
+    amxut_bus_setup(state);
+    g_dm = amxut_bus_dm();
+    assert_non_null(g_dm);
+    g_parser = amxut_bus_parser();
+    assert_non_null(g_parser);
 
     root = amxd_dm_get_root(g_dm);
     assert_non_null(root);
@@ -181,34 +171,29 @@ void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl
     amxm_module_add_function(mod, "dns_enable_changed", unit_tests_enable_changed);
     amxm_module_add_function(mod, "dns_rebind_changed", unit_tests_rebind_changed);
 
-    mock_netmodel_init(g_dm, g_parser, root);
-
-    dummy_backend_init(g_dm, g_parser);
+    mock_netmodel_init(g_parser, root);
 
     retval = amxo_parser_parse_string(g_parser, odl, root);
     printf("PARSER MESSAGE = %s\n", amxc_string_get(&g_parser->msg, 0));
     assert_int_equal(retval, 0);
 
     assert_int_equal(_tr181_dns_main(AMXO_START, g_dm, g_parser), 0);
-    handle_events();
+    amxut_bus_handle_events();
 
     amxp_sigmngr_emit_signal(&g_dm->sigmngr, "app:start", NULL);
-    handle_events();
-
-    *dm = g_dm;
-    *parser = g_parser;
+    amxut_bus_handle_events();
 }
 
-void dns_unit_test_teardown(void) {
-    assert_int_equal(_tr181_dns_main(AMXO_STOP, g_dm, g_parser), 0);
+void dns_unit_test_teardown(void** state) {
+    amxd_dm_t* g_dm = NULL;
+
+    g_dm = amxut_bus_dm();
+    assert_int_equal(_tr181_dns_main(AMXO_STOP, g_dm, amxut_bus_parser()), 0);
 
     amxp_sigmngr_emit_signal(&g_dm->sigmngr, "app:stop", NULL);
-    handle_events();
+    amxut_bus_handle_events();
 
     mock_netmodel_clean();
 
-    dummy_backend_clean();
-
-    amxo_parser_delete(&g_parser);
-    amxd_dm_delete(&g_dm);
+    amxut_bus_teardown(state);
 }

@@ -70,23 +70,23 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_relay_type_static_add),
-        cmocka_unit_test(test_relay_type_static_change_enable),
-        cmocka_unit_test(test_relay_type_static_change_dnsserver),
-        cmocka_unit_test(test_relay_type_static_remove),
-        cmocka_unit_test(test_relay_type_dhcpv4_add),
-        cmocka_unit_test(test_relay_type_dhcpv4_add_second),
-        cmocka_unit_test(test_relay_change_enable),
-        cmocka_unit_test(test_relay_type_dhcpv4_add_third),
-        cmocka_unit_test(test_relay_type_dhcpv4_remove),
-        cmocka_unit_test(test_relay_type_dhcpv4_change_interface),
-        cmocka_unit_test(test_relay_type_dhcpv4_change_netdevname),
-        cmocka_unit_test(test_relay_type_dhcpv4_change_dhcp_option),
-        cmocka_unit_test(test_relay_type_ppp_add),
-        cmocka_unit_test(test_relay_type_ppp_add_second),
-        cmocka_unit_test(test_relay_type_ppp_add_third),
-        cmocka_unit_test(test_relay_type_ppp_remove),
-        cmocka_unit_test(test_relay_type_ppp_change_query_result_dnsserver),
+        cmocka_unit_test_setup_teardown(test_relay_type_static_add, test_setup, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_static_change_enable, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_static_change_dnsserver, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_static_remove, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_add, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_add_second, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_change_enable, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_add_third, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_remove, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_interface, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_netdevname, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_dhcp_option, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_ppp_add, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_ppp_add_second, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_ppp_add_third, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_ppp_remove, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_relay_type_ppp_change_query_result_dnsserver, NULL, test_teardown),
     };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+    return cmocka_run_group_tests(tests, NULL, NULL);
 }

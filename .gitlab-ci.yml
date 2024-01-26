@@ -3,6 +3,7 @@ variables:
   BUILD_TARGET: tr181-dns
   PC_DOC_CHECK: "on"
   COMPONENT_EXTRA_TOOLS: "amxo-cg amxo-xml-to"
+  TEST_DEPS: "libamxut amxb-dummy"
 
 include:
   - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'

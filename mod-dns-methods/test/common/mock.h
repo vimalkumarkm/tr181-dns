@@ -63,39 +63,28 @@
 #ifndef __COMMON_MOCK_H__
 #define __COMMON_MOCK_H__
 
-typedef struct {
-    const char* alias;
-    const char* dnsserver;
-    const char* interface;
-    const char* type;
-    bool enable;
-} na_t;
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_timer.h>
+#include <amxut/amxut_dm.h>
 
-typedef na_t nc_t; // alias
-
-typedef struct {
-    const char* alias;
-    const char* name;
-    const char* interface;
-    const char* origin;
-    bool enable;
-} nah_t;
-
-typedef nah_t nch_t; // alias
-
-void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser);
-void dns_unit_test_teardown(void);
-void handle_events(void);
+void dns_unit_test_setup(void** state);
+void dns_unit_test_teardown(void** state);
 
 int data_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
 
-amxc_var_t* new_add_forwarding(na_t* ctx);
-amxc_var_t* new_change_forwarding(nc_t* ctx);
-amxc_var_t* new_add_server(na_t* ctx);
-amxc_var_t* new_change_server(nc_t* ctx);
-amxc_var_t* new_add_host(nah_t* ctx);
-amxc_var_t* new_change_host(nch_t* ctx);
-amxc_var_t* new_host_addresses(const char* host_alias, const char* ip_addresses_csv);
+amxc_var_t* new_add_forwarding(const char* alias, const char* dnsserver, const char* interface, const char* type, bool enable);
+amxc_var_t* new_change_forwarding(const char* alias, const char* dnsserver, const char* interface, bool enable);
+amxc_var_t* new_remove_forwarding(const char* alias, const char* dnsserver, const char* interface, const char* type, bool enable);
 
+amxc_var_t* new_add_server(const char* alias, const char* dnsserver, const char* interface, const char* type, bool enable);
+amxc_var_t* new_change_server(const char* alias, const char* dnsserver, const char* interface, bool enable);
+amxc_var_t* new_remove_server(const char* alias, const char* dnsserver, const char* interface, const char* type, bool enable);
+
+amxc_var_t* new_add_host(const char* alias, const char* name, const char* interface, const char* origin, bool enable);
+amxc_var_t* new_change_host(const char* alias, const char* name, const char* interface, const char* origin, bool enable);
+amxc_var_t* new_remove_host(const char* alias, const char* name, const char* interface, const char* origin, bool enable);
+
+amxc_var_t* new_add_host_address(const char* host_alias, const char* ip_addresses);
+amxc_var_t* new_remove_host_address(const char* host_alias, const char* ip_address);
 
 #endif // __COMMON_MOCK_H__

@@ -75,48 +75,27 @@
 #include "mock.h"
 #include "common_test_dns_rebind.h"
 
-#define COMPARE(DBG, VAL_A, VAL_B) do { \
-        amxc_var_t* a = (amxc_var_t*) VAL_A; \
-        amxc_var_t* b = (amxc_var_t*) VAL_B; \
-        int result = -1; \
-        print_message("<" DBG " from plugin>\n"); \
-        amxc_var_dump(a, 1); \
-        print_message("<" DBG " from unit test>\n"); \
-        amxc_var_dump(b, 1); \
-        if((amxc_var_compare(a, b, &result) != 0) || \
-           (result != 0)) { \
-            return 0; \
-        } \
-} while(0);
+int var_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
+    amxc_var_t* a = (amxc_var_t*) value;
+    amxc_var_t* b = (amxc_var_t*) check_value_data;
+    int result = -1;
+    int rv = 0;
 
-int service_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
-    COMPARE("firewall service", value, check_value_data);
-    return 1;
-}
+    print_message("<from plugin>\n");
+    amxc_var_dump(a, 1);
+    print_message("<from unit test>\n");
+    amxc_var_dump(b, 1);
 
-int server_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
-    COMPARE("dns server", value, check_value_data);
-    return 1;
-}
+    if((amxc_var_compare(a, b, &result) != 0) ||
+       (result != 0)) {
+        goto exit;
+    }
 
-int interface_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
-    COMPARE("dns interface", value, check_value_data);
-    return 1;
-}
+    rv = 1;
 
-int host_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
-    COMPARE("dns host", value, check_value_data);
-    return 1;
-}
-
-int enable_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
-    COMPARE("dns enable", value, check_value_data);
-    return 1;
-}
-
-int rebind_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
-    COMPARE("dns rebind", value, check_value_data);
-    return 1;
+exit:
+    amxc_var_delete(&b);
+    return rv;
 }
 
 int unit_tests_set_service(UNUSED const char* function_name,
@@ -198,16 +177,16 @@ int unit_tests_rebind_changed(UNUSED const char* function_name,
     return 0;
 }
 
-amxc_var_t* new_set_service(nss_t* ctx) {
+amxc_var_t* new_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t destination_port, uint32_t ipversion) {
     amxc_var_t* var = NULL;
     amxc_var_new(&var);
     amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, var, "id", ctx->id);
-    amxc_var_add_key(cstring_t, var, "interface", ctx->interface);
-    amxc_var_add_key(cstring_t, var, "protocol", ctx->protocol);
-    amxc_var_add_key(bool, var, "enable", ctx->enable);
-    amxc_var_add_key(uint32_t, var, "destination_port", ctx->destination_port);
-    amxc_var_add_key(uint32_t, var, "ipversion", ctx->ipversion);
+    amxc_var_add_key(cstring_t, var, "id", id);
+    amxc_var_add_key(cstring_t, var, "interface", interface);
+    amxc_var_add_key(cstring_t, var, "protocol", protocol);
+    amxc_var_add_key(bool, var, "enable", enable);
+    amxc_var_add_key(uint32_t, var, "destination_port", destination_port);
+    amxc_var_add_key(uint32_t, var, "ipversion", ipversion);
     return var;
 }
 
@@ -219,23 +198,29 @@ amxc_var_t* new_delete_service(const char* id) {
     return var;
 }
 
-amxc_var_t* new_add_server(nas_t* ctx) {
-    amxc_var_t* var = NULL;
-    amxc_var_new(&var);
-    amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, var, "name", ctx->name);
-    amxc_var_add_key(cstring_t, var, "interface", ctx->interface);
-    amxc_var_add_key(cstring_t, var, "server", ctx->server);
-    amxc_var_add_key(bool, var, "enable", ctx->enable);
-    amxc_var_add_key(cstring_t, var, "tag", "");
-    return var;
-}
-
-amxc_var_t* new_remove_server(const char* name) {
+amxc_var_t* new_add_server(const char* name, const char* interface, const char* server, bool enable, const char* zonename) {
     amxc_var_t* var = NULL;
     amxc_var_new(&var);
     amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, var, "name", name);
+    amxc_var_add_key(cstring_t, var, "interface", interface);
+    amxc_var_add_key(cstring_t, var, "server", server);
+    amxc_var_add_key(bool, var, "enable", enable);
+    amxc_var_add_key(cstring_t, var, "tag", "");
+    if(zonename != NULL) {
+        amxc_var_add_key(cstring_t, var, "zone_name", zonename);
+    }
+    return var;
+}
+
+amxc_var_t* new_remove_server(const char* name, const char* zonename) {
+    amxc_var_t* var = NULL;
+    amxc_var_new(&var);
+    amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, var, "name", name);
+    if(zonename != NULL) {
+        amxc_var_add_key(cstring_t, var, "zone_name", zonename);
+    }
     return var;
 }
 
@@ -247,7 +232,11 @@ amxc_var_t* new_set_interface(const char* interface) {
     return var;
 }
 
-amxc_var_t* new_add_host(nah_t* ctx) {
+amxc_var_t* new_remove_interface(const char* interface) {
+    return new_set_interface(interface); // same as add
+}
+
+amxc_var_t* new_add_host(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
     amxc_var_t* var = NULL;
     amxc_var_t ip_addresses;
 
@@ -255,14 +244,14 @@ amxc_var_t* new_add_host(nah_t* ctx) {
 
     amxc_var_new(&var);
     amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, var, "name", ctx->name);
-    amxc_var_add_key(cstring_t, var, "interface", ctx->interface);
+    amxc_var_add_key(cstring_t, var, "name", name);
+    amxc_var_add_key(cstring_t, var, "interface", interface);
 
-    amxc_var_set(cstring_t, &ip_addresses, ctx->ipv4_addresses);
+    amxc_var_set(cstring_t, &ip_addresses, ipv4_addresses);
     amxc_var_cast(&ip_addresses, AMXC_VAR_ID_LIST);
     amxc_var_add_key(amxc_llist_t, var, "ipv4_addresses", amxc_var_constcast(amxc_llist_t, &ip_addresses));
 
-    amxc_var_set(cstring_t, &ip_addresses, ctx->ipv6_addresses);
+    amxc_var_set(cstring_t, &ip_addresses, ipv6_addresses);
     amxc_var_cast(&ip_addresses, AMXC_VAR_ID_LIST);
     amxc_var_add_key(amxc_llist_t, var, "ipv6_addresses", amxc_var_constcast(amxc_llist_t, &ip_addresses));
 
@@ -270,11 +259,15 @@ amxc_var_t* new_add_host(nah_t* ctx) {
     return var;
 }
 
-amxc_var_t* new_remove_host(nrh_t* ctx) {
+amxc_var_t* new_remove_host(const char* name, const char* interface) {
     amxc_var_t* var = NULL;
     amxc_var_new(&var);
     amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, var, "name", ctx->name);
-    amxc_var_add_key(cstring_t, var, "interface", ctx->interface);
+    amxc_var_add_key(cstring_t, var, "name", name);
+    amxc_var_add_key(cstring_t, var, "interface", interface);
     return var;
+}
+
+amxc_var_t* new_remove_host_address(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
+    return new_add_host(name, interface, ipv4_addresses, ipv6_addresses); // same as add_host
 }

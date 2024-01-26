@@ -63,7 +63,7 @@
 #ifndef __MOCK_NETMODEL_H__
 #define __MOCK_NETMODEL_H__
 
-void mock_netmodel_init(amxd_dm_t* dm, amxo_parser_t* parser, amxd_object_t* root);
+void mock_netmodel_init(amxo_parser_t* parser, amxd_object_t* root);
 void mock_netmodel_clean(void);
 
 #endif // __MOCK_NETMODEL_H__

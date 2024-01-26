@@ -1,0 +1,3 @@
+%config {
+    %global modules.failover-controller = "mod-failover-dummy";
+}

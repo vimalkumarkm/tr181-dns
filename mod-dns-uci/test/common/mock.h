@@ -63,10 +63,12 @@
 #ifndef __COMMON_MOCK_H__
 #define __COMMON_MOCK_H__
 
-void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser);
-void dns_unit_test_teardown(void);
-void handle_events(void);
-void wait_for_sigalarm(int seconds);
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_timer.h>
+#include <amxut/amxut_dm.h>
+
+void dns_unit_test_setup(void** state);
+void dns_unit_test_teardown(void** state);
 
 int uci_set_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
 int uci_delete_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);

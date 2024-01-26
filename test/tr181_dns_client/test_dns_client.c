@@ -79,16 +79,13 @@
 #include "test_dns_client.h"
 #include "mock.h"
 
-static amxd_dm_t* dm = NULL;
-static amxo_parser_t* parser = NULL;
-
-int test_setup(UNUSED void** state) {
-    dns_unit_test_setup(&dm, &parser, NULL);
+int test_setup(void** state) {
+    dns_unit_test_setup(state);
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
-    dns_unit_test_teardown();
+int test_teardown(void** state) {
+    dns_unit_test_teardown(state);
     return 0;
 }
 

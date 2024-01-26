@@ -80,36 +80,12 @@
 #include "common_test_dns_relay.h"
 #include "mock.h"
 
-static amxd_dm_t* dm = NULL;
-static amxo_parser_t* parser = NULL;
-
-int test_setup(UNUSED void** state) {
-    const char* odl =
-        "%config {"
-        "    include-dirs = ["
-        "        \"../../odl/\""
-        "    ];"
-        "    modules = {"
-        "        dns-directory = \"../common/modules/\","
-        "        fw-directory = \"../common/modules/\","
-        "        failover-controller = \"mod-failover-dummy\""
-        "    };"
-        "}"
-        "include \"tr181-dns_definition.odl\";"
-        "%define {"
-        "}"
-        "%populate {"
-        "    object DNS {"
-        "        parameter SupportedDNSControllers = \"mod-dns-dummy\";"
-        "        parameter DNSController = \"mod-dns-dummy\";"
-        "    }"
-        "}";
-
-    dns_unit_test_setup(&dm, &parser, odl);
+int test_setup(void** state) {
+    dns_unit_test_setup(state); // will include test.odl
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
-    dns_unit_test_teardown();
+int test_teardown(void** state) {
+    dns_unit_test_teardown(state);
     return 0;
 }

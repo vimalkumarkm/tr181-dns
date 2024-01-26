@@ -69,18 +69,18 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_firewall_open),
-        cmocka_unit_test(test_host_add),
-        cmocka_unit_test(test_host_address_add),
-        cmocka_unit_test(test_host_change_enable),
-        cmocka_unit_test(test_host_change_name),
-        cmocka_unit_test(test_host_change_interface),
-        cmocka_unit_test(test_host_address_add_second),
-        cmocka_unit_test(test_host_address_change_second),
-        cmocka_unit_test(test_host_address_remove_second),
-        cmocka_unit_test(test_host_remove),
-        cmocka_unit_test(test_2_hosts_with_same_interface),
-        cmocka_unit_test(test_firewall_close),
+        cmocka_unit_test_setup_teardown(test_firewall_open, test_setup, NULL),
+        cmocka_unit_test_setup_teardown(test_host_add, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_address_add, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_change_enable, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_change_name, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_change_interface, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_address_add_second, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_address_change_second, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_address_remove_second, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_remove, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_2_hosts_with_same_interface, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_firewall_close, NULL, test_teardown),
     };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+    return cmocka_run_group_tests(tests, NULL, NULL);
 }

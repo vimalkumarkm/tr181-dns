@@ -63,57 +63,18 @@
 #ifndef __COMMON_MOCK_H__
 #define __COMMON_MOCK_H__
 
-typedef struct {
-    const char* id;
-    const char* interface;
-    const char* protocol;
-    bool enable;
-    uint32_t ipversion;
-    uint32_t destination_port;
-} nss_t;
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_timer.h>
+#include <amxut/amxut_dm.h>
 
-typedef struct {
-    bool enable;
-    const char* interface;
-    const char* name;
-    const char* server;
-} nas_t;
-
-typedef struct {
-    bool enable;
-    const char* interface;
-    const char* name;
-    const char* server;
-    const char* zone_name;
-} naf_t;
-
-typedef struct {
-    const char* name;
-    const char* interface;
-    const char* ipv4_addresses;
-    const char* ipv6_addresses;
-} nah_t;
-
-typedef struct {
-    const char* name;
-    const char* interface;
-} nrh_t;
-
-void dns_unit_test_setup(amxd_dm_t** dm, amxo_parser_t** parser, const char* odl);
-void dns_unit_test_teardown(void);
-void handle_events(void);
-amxd_dm_t* unit_tests_dm(void);
+void dns_unit_test_setup(void** state);
+void dns_unit_test_teardown(void** state);
 
 void change_netdevname(const char* tr181_interface, const char* netdevname);
 void change_dhcp_option(const char* tr181_interface, const char* dnsservers);
 void change_dnsservers(const char* tr181_interface, const char* dnsservers);
 
-int service_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
-int server_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
-int interface_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
-int host_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
-int enable_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
-int rebind_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
+int var_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
 
 int unit_tests_set_service(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_delete_service(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
@@ -127,12 +88,64 @@ int unit_tests_remove_host_address(const char* function_name, amxc_var_t* args, 
 int unit_tests_enable_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_rebind_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
-amxc_var_t* new_set_service(nss_t* ctx);
+amxc_var_t* new_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t destination_port, uint32_t ipversion);
 amxc_var_t* new_delete_service(const char* id);
-amxc_var_t* new_add_server(nas_t* ctx);
-amxc_var_t* new_remove_server(const char* name);
+amxc_var_t* new_add_server(const char* name, const char* interface, const char* server, bool enable, const char* zonename);
+amxc_var_t* new_remove_server(const char* name, const char* zonename);
 amxc_var_t* new_set_interface(const char* interface);
-amxc_var_t* new_add_host(nah_t* ctx);
-amxc_var_t* new_remove_host(nrh_t* ctx);
+amxc_var_t* new_remove_interface(const char* interface);
+amxc_var_t* new_add_host(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses);
+amxc_var_t* new_remove_host(const char* name, const char* interface);
+amxc_var_t* new_remove_host_address(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses);
+
+static inline void expect_check_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t ipversion, uint32_t destination_port) {
+    expect_check(unit_tests_set_service, args, var_equal_check, new_set_service(id, interface, protocol, enable, destination_port, ipversion));
+}
+
+static inline void expect_check_delete_service(const char* id) {
+    expect_check(unit_tests_delete_service, args, var_equal_check, new_delete_service(id));
+}
+
+static inline void expect_check_set_interface(const char* interface) {
+    expect_check(unit_tests_set_interface, args, var_equal_check, new_set_interface(interface));
+}
+
+static inline void expect_check_remove_interface(const char* interface) {
+    expect_check(unit_tests_remove_interface, args, var_equal_check, new_remove_interface(interface));
+}
+
+static inline void expect_check_add_server(bool enable, const char* interface, const char* name, const char* server) {
+    expect_check(unit_tests_add_server, args, var_equal_check, new_add_server(name, interface, server, enable, NULL));
+}
+
+static inline void expect_check_remove_server(const char* name) {
+    expect_check(unit_tests_remove_server, args, var_equal_check, new_remove_server(name, NULL));
+}
+
+static inline void expect_check_add_server_fwzone(bool enable, const char* interface, const char* name, const char* server, const char* zonename) {
+    amxc_var_t* ut_var = new_add_server(name, interface, server, enable, zonename);
+    amxc_var_t* tag = GET_ARG(ut_var, "tag");
+    amxc_var_delete(&tag);
+    expect_check(unit_tests_add_server, args, var_equal_check, ut_var);
+}
+
+static inline void expect_check_remove_server_fwzone(const char* name, const char* zonename) {
+    amxc_var_t* ut_var = new_remove_server(name, zonename);
+    amxc_var_t* tag = GET_ARG(ut_var, "tag");
+    amxc_var_delete(&tag);
+    expect_check(unit_tests_remove_server, args, var_equal_check, ut_var);
+}
+
+static inline void expect_check_add_host(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
+    expect_check(unit_tests_add_host, args, var_equal_check, new_add_host(name, interface, ipv4_addresses, ipv6_addresses));
+}
+
+static inline void expect_check_remove_host(const char* name, const char* interface) {
+    expect_check(unit_tests_remove_host, args, var_equal_check, new_remove_host(name, interface));
+}
+
+static inline void expect_check_remove_host_address(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
+    expect_check(unit_tests_remove_host_address, args, var_equal_check, new_remove_host_address(name, interface, ipv4_addresses, ipv6_addresses));
+}
 
 #endif // __COMMON_MOCK_H__

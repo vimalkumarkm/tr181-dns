@@ -84,7 +84,6 @@
 #include "mock.h"
 
 static amxc_var_t dummy_open_queries;
-static amxd_dm_t* g_dm = NULL;
 
 typedef void (* get_result_t)(amxc_var_t* args, amxc_var_t* ret);
 
@@ -233,7 +232,7 @@ static amxd_status_t _openQuery(amxd_object_t* object,
     amxd_trans_select_object(&trans, object);
     amxd_trans_select_pathf(&trans, ".Query.");
     amxd_trans_add_inst(&trans, 0, NULL);
-    assert_int_equal(amxd_trans_apply(&trans, g_dm), 0);
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
     amxc_var_for_each(subvar, &trans.retvals) {
         if(GET_ARG(subvar, "index") != NULL) {
             index = GET_UINT32(subvar, "index");
@@ -369,7 +368,7 @@ void change_netdevname(const char* tr181_interface, const char* netdevname) {
     assert_non_null(query);
 
     amxc_string_setf(&path, "NetModel.Intf.%s.Query.%d.", tr181_interface, GET_INT32(query, "query_index"));
-    query_obj = amxd_object_findf(amxd_dm_get_root(g_dm), amxc_string_get(&path, 0));
+    query_obj = amxd_object_findf(amxd_dm_get_root(amxut_bus_dm()), amxc_string_get(&path, 0));
     assert_non_null(query_obj);
 
     amxd_object_send_signal(query_obj, "query", &sig_data, true);
@@ -402,7 +401,7 @@ void change_dhcp_option(const char* tr181_interface, const char* dnsservers) {
     assert_non_null(query);
 
     amxc_string_setf(&path, "NetModel.Intf.%s.Query.%d.", tr181_interface, GET_INT32(query, "query_index"));
-    query_obj = amxd_object_findf(amxd_dm_get_root(g_dm), amxc_string_get(&path, 0));
+    query_obj = amxd_object_findf(amxd_dm_get_root(amxut_bus_dm()), amxc_string_get(&path, 0));
 
     amxc_var_init(&sig_data);
     amxc_var_set_type(&sig_data, AMXC_VAR_ID_HTABLE);
@@ -442,7 +441,7 @@ void change_dnsservers(const char* tr181_interface, const char* dnsservers) {
     assert_non_null(query);
 
     amxc_string_setf(&path, "NetModel.Intf.%s.Query.%d.", tr181_interface, GET_INT32(query, "query_index"));
-    query_obj = amxd_object_findf(amxd_dm_get_root(g_dm), amxc_string_get(&path, 0));
+    query_obj = amxd_object_findf(amxd_dm_get_root(amxut_bus_dm()), amxc_string_get(&path, 0));
 
     amxc_var_init(&sig_data);
     amxc_var_set_type(&sig_data, AMXC_VAR_ID_HTABLE);
@@ -456,8 +455,7 @@ void change_dnsservers(const char* tr181_interface, const char* dnsservers) {
     amxc_string_clean(&path);
 }
 
-void mock_netmodel_init(amxd_dm_t* dm, amxo_parser_t* parser, amxd_object_t* root) {
-    g_dm = dm;
+void mock_netmodel_init(amxo_parser_t* parser, amxd_object_t* root) {
     amxc_var_init(&dummy_open_queries);
     amxc_var_set_type(&dummy_open_queries, AMXC_VAR_ID_LIST);
 
@@ -470,5 +468,4 @@ void mock_netmodel_init(amxd_dm_t* dm, amxo_parser_t* parser, amxd_object_t* roo
 
 void mock_netmodel_clean(void) {
     amxc_var_clean(&dummy_open_queries);
-    g_dm = NULL;
 }

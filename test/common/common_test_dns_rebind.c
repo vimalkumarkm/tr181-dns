@@ -77,7 +77,7 @@ void expect_rebind_changed_event(bool enable,
     amxc_var_add_key(csv_string_t, rebind_changed_data, "IPExceptions", ip_exceptions);
     amxc_var_add_key(csv_string_t, rebind_changed_data, "DomainExceptions", domain_exceptions);
 
-    expect_check(unit_tests_rebind_changed, args, rebind_equal_check, rebind_changed_data);
+    expect_check(unit_tests_rebind_changed, args, var_equal_check, rebind_changed_data);
 }
 
 void dns_unit_test_rebind_setup(void) {

@@ -128,7 +128,7 @@ void _unit_test_host_address_removed(UNUSED const char* const sig_name, const am
     check_expected(data);
 }
 
-void mock_dns_init(UNUSED amxd_dm_t* dm, amxo_parser_t* parser, amxd_object_t* root) {
+void mock_dns_init(amxo_parser_t* parser, amxd_object_t* root) {
     amxo_resolver_ftab_add(parser, "unit_test_server_added", AMXO_FUNC(_unit_test_server_added));
     amxo_resolver_ftab_add(parser, "unit_test_server_changed", AMXO_FUNC(_unit_test_server_changed));
     amxo_resolver_ftab_add(parser, "unit_test_server_removed", AMXO_FUNC(_unit_test_server_removed));

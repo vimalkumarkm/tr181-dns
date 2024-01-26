@@ -84,16 +84,20 @@
 static amxd_dm_t* dm = NULL;
 static amxo_parser_t* parser = NULL;
 
-int test_setup(UNUSED void** state) {
+int test_setup(void** state) {
     dns_unit_test_rebind_setup();
 
     expect_rebind_changed_event(true, "", "");
-    dns_unit_test_setup(&dm, &parser, NULL);
+    dns_unit_test_setup(state);
+    dm = amxut_bus_dm();
+    parser = amxut_bus_parser();
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
-    dns_unit_test_teardown();
+int test_teardown(void** state) {
+    dns_unit_test_teardown(state);
+    dm = NULL;
+    parser = NULL;
     dns_unit_test_rebind_teardown();
     return 0;
 }
@@ -113,7 +117,7 @@ static void set_rebind_protection_enable(bool enable) {
 
     assert_int_equal(amxd_trans_apply(&trans, dm), amxd_status_ok);
     amxd_trans_clean(&trans);
-    handle_events();
+    amxut_bus_handle_events();
 }
 
 void test_rebind_is_enabled_by_default(UNUSED void** state) {
@@ -145,7 +149,7 @@ static amxd_status_t add_rebind_exception(const cstring_t exception, const cstri
     assert_int_equal(amxd_trans_set_cstring_t(&trans, "Address", address), amxd_status_ok);
 
     rv = amxd_trans_apply(&trans, dm);
-    handle_events();
+    amxut_bus_handle_events();
 
     amxd_trans_clean(&trans);
     return rv;
