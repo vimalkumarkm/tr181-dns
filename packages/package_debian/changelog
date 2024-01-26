@@ -1,3 +1,9 @@
+tr181-dns (2.7.6) unstable; urgency=medium
+
+  * add dependency on libamxut for unit tests
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 26 Jan 2024 09:14:41 +0000
+
 tr181-dns (2.7.5) unstable; urgency=medium
 
   * getdebuginfo is missing protected parameters

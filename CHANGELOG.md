@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.7.6 - 2024-01-26(09:14:40 +0000)
+
+### Changes
+
+- add dependency on libamxut for unit tests
+
 ## Release v2.7.5 - 2024-01-25(14:29:01 +0000)
 
 ### Fixes
