@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.8.0 - 2024-02-01(15:46:36 +0000)
+
+### New
+
+- Unable to set static DNS Mode for WAN IPv4 and IPv6 separately
+
 ## Release v2.7.6 - 2024-01-26(09:14:40 +0000)
 
 ### Changes
