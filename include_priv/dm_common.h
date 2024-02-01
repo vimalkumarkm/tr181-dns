@@ -110,6 +110,8 @@ typedef struct {
     char* netdevname;
     char* old_dnsserver;
     bool is_enabled;
+    bool is_blocked;
+    bool is_validated;
     core_type_t type;
     amxd_object_t* obj;
     netmodel_query_t* query_netdevname;
@@ -126,10 +128,16 @@ typedef struct {
 } host_t;
 
 void parent_enable_changed(amxd_object_t* parent_obj);
+void core_block(common_t* core);
+void core_unblock(common_t* core);
+
 bool relay_enable(common_t* core);
 void relay_disable(common_t* core, const char* dnsserver);
+bool relay_is_blocked(common_t* core);
+
 bool client_enable(common_t* core);
 void client_disable(common_t* core, const char* dnsserver);
+
 bool fwzone_enable(common_t* core);
 void fwzone_disable(common_t* core, const char* dnsserver);
 

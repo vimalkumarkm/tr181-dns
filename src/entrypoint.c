@@ -75,10 +75,17 @@
 
 #define ME "dns"
 
+typedef enum {
+    SO_DNS,
+    SO_FAILOVER,
+    SO_FIREWALL,
+    NUM_OF_SO
+} so_index_t;
+
 typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
-    amxm_shared_object_t* so;
+    amxm_shared_object_t* so[NUM_OF_SO];
     struct {
         bool present;
         bool active;
@@ -139,7 +146,7 @@ const char* get_prefix(void) {
     return (prefix != NULL) ? prefix : "";
 }
 
-static bool load_module(const char* dir, const char* module, const char* controller) {
+static bool load_module(const char* dir, const char* module, const char* controller, so_index_t index) {
     const char* path = NULL;
     amxc_string_t path_str;
     int rv = -1;
@@ -154,7 +161,7 @@ static bool load_module(const char* dir, const char* module, const char* control
 
     SAH_TRACEZ_NOTICE(ME, "Load module[%s] for %s", path, controller);
 
-    rv = amxm_so_open(&dns.so, controller, path);
+    rv = amxm_so_open(&dns.so[index], controller, path);
     if(rv != 0) {
         SAH_TRACEZ_ERROR(ME, "Failed to load module[%s]", path);
         goto exit;
@@ -169,14 +176,14 @@ static bool load_dns_module(amxd_object_t* obj) {
     const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "DNSController"));
     const char* dir = GETP_CHAR(get_config(), "modules.dns-directory");
 
-    return load_module(dir, module, "dns");
+    return load_module(dir, module, "dns", SO_DNS);
 }
 
 static bool load_firewall_module(amxd_object_t* obj) {
     const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "FWController"));
     const char* dir = GETP_CHAR(get_config(), "modules.fw-directory");
 
-    return load_module(dir, module, "fw");
+    return load_module(dir, module, "fw", SO_FIREWALL);
 }
 
 static bool load_failover_module(void) {
@@ -191,6 +198,7 @@ static bool load_failover_module(void) {
 
         dns.modfailover.present = true;
         dns.modfailover.soname = NULL; // self
+        dns.so[SO_FAILOVER] = NULL;    // don't want to close "self"
         amxm_execute_function(dns.modfailover.soname, "failover", "is-failover-activated", &args, &ret);
         dns.modfailover.active = GET_BOOL(&ret, NULL);
         rv = true;
@@ -204,7 +212,7 @@ static bool load_failover_module(void) {
         const char* module = GETP_CHAR(var, "modules.failover-controller");
         const char* dir = GETP_CHAR(var, "modules.dns-directory");
         when_str_empty(module, exit);
-        rv = load_module(dir, module, "failover");
+        rv = load_module(dir, module, "failover", SO_FAILOVER);
         dns.modfailover.present = rv;
         dns.modfailover.active = rv;
         dns.modfailover.soname = "failover";
@@ -237,8 +245,16 @@ static bool load_modules(amxd_object_t* obj) {
 }
 
 static void unload_modules(void) {
-    dns.so = NULL;
-    amxm_close_all();
+    amxm_module_t* mod = NULL;
+
+    // don't call amxm_close_all because this gives issues with unit test setup/teardown
+
+    for(int i = 0; i < NUM_OF_SO; i++) {
+        amxm_so_close(&dns.so[i]);
+    }
+
+    mod = amxm_so_get_module(NULL, "core");
+    amxm_module_deregister(&mod);
 }
 
 static int init(amxd_dm_t* dm, amxo_parser_t* parser) {

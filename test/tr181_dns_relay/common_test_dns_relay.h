@@ -63,10 +63,6 @@
 #ifndef __COMMON_TEST_DNS_RELAY_H__
 #define __COMMON_TEST_DNS_RELAY_H__
 
-int test_setup(void** state);
-int test_setup_failover(void** state);
-int test_teardown(void** state);
-
 void test_relay_change_enable(void** state);
 
 void test_relay_type_static_add(void** state);

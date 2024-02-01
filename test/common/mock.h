@@ -67,6 +67,8 @@
 #include <amxut/amxut_timer.h>
 #include <amxut/amxut_dm.h>
 
+extern const char* mod_failover_dummy_whitelist;
+
 void dns_unit_test_setup(void** state);
 void dns_unit_test_teardown(void** state);
 
@@ -79,6 +81,7 @@ int var_equal_check(const LargestIntegralType value, const LargestIntegralType c
 int unit_tests_set_service(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_delete_service(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_add_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_set_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_remove_server(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_set_interface(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_remove_interface(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
@@ -116,6 +119,13 @@ static inline void expect_check_remove_interface(const char* interface) {
 
 static inline void expect_check_add_server(bool enable, const char* interface, const char* name, const char* server) {
     expect_check(unit_tests_add_server, args, var_equal_check, new_add_server(name, interface, server, enable, NULL));
+}
+
+static inline void expect_check_set_server(amxc_var_t** ut_var) {
+    assert_non_null(ut_var);
+    assert_non_null(*ut_var);
+    expect_check(unit_tests_set_server, args, var_equal_check, *ut_var);
+    *ut_var = NULL;
 }
 
 static inline void expect_check_remove_server(const char* name) {

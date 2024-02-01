@@ -63,6 +63,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <ipat/ipat.h>
+
 #include "tr181-dns.h"
 #include "dm_common.h"
 #include "dm_relay.h"
@@ -73,6 +75,9 @@
 #include <debug/sahtrace_macros.h>
 
 #define ME "dns"
+
+static bool core_can_enable(common_t* core);
+static bool core_iface_changed(common_t* core);
 
 static core_type_t get_core_type(amxd_object_t* obj) {
     amxd_object_t* unknown_obj = NULL;
@@ -115,6 +120,13 @@ static void core_close_queries(common_t* core) {
 
 static bool core_enable(common_t* core) {
     when_true_trace(core->is_enabled, exit, INFO, "%s is already enabled", core->name);
+    when_true_trace(core->is_blocked, exit, INFO, "%s is blocked", core->name);
+
+    if(!core->is_validated) {
+        core->is_validated = core_can_enable(core);
+        when_false(core->is_validated, skip_status); // core_can_enable sets the status if it returned false
+        when_false(core_iface_changed(core), exit);
+    }
 
     if(!STRING_EMPTY(core->netdevname) && (object_da_string(core->obj, "DNSServer") != NULL)) {
         if(core->type == CORE_IS_RELAY) {
@@ -135,9 +147,9 @@ static bool core_enable(common_t* core) {
         core->is_enabled = false; // for sanity?
     }
 
-    set_status(core->obj, core->is_enabled ? ENABLED : ERROR);
-
 exit:
+    set_status(core->obj, core->is_enabled ? ENABLED : ERROR);
+skip_status:
     return core->is_enabled;
 }
 
@@ -263,6 +275,7 @@ exit:
 static bool core_can_enable(common_t* core) {
     bool can_enable = false;
     const char* iface = NULL;
+    dns_type_t type = DNS_TYPE_ERROR;
 
     if(!amxd_object_get_value(bool, core->obj, "Enable", NULL)) {
         set_status(core->obj, DISABLED);
@@ -282,10 +295,22 @@ static bool core_can_enable(common_t* core) {
         goto exit;
     }
 
-    if(to_type(object_da_string(core->obj, "Type")) == DNS_TYPE_ERROR) {
+    type = to_type(object_da_string(core->obj, "Type"));
+    if(type == DNS_TYPE_ERROR) {
         SAH_TRACEZ_ERROR(ME, "%s misconfigured because of Type", core->name);
         set_status(core->obj, ERROR);
         goto exit;
+    }
+
+    if(type == DNS_STATIC) {
+        const char* ipaddr = NULL;
+        int ipaddr_family = AF_INET_INVALID;
+
+        ipaddr = object_da_string(core->obj, "DNSServer");
+        when_str_empty_trace(ipaddr, exit, ERROR, "%s misconfigured because DSNServer is empty", core->name);
+
+        ipaddr_family = ipat_text_family(ipaddr);
+        when_false_trace(ipaddr_family, exit, ERROR, "%s is misconfigured because bad value of DNSServer", core->name);
     }
 
     can_enable = true;
@@ -297,6 +322,12 @@ static bool core_iface_changed(common_t* core) {
     bool rv = false;
     dns_type_t type = DNS_TYPE_ERROR;
     const char* iface = NULL;
+
+    if(core->query_netdevname != NULL) {
+        SAH_TRACEZ_INFO(ME, "%s already has open queries", core->name);
+        rv = true;
+        goto exit;
+    }
 
     iface = object_da_string(core->obj, "Interface");
     when_str_empty_trace(iface, exit, ERROR, "%s misconfigured because Interface is empty", core->name);
@@ -317,7 +348,17 @@ exit:
     return rv;
 }
 
-static bool common_new(amxd_object_t* obj) {
+void core_block(common_t* core) {
+    core->is_blocked = true;
+    core_disable(core, false); // sets status to Disabled
+}
+
+void core_unblock(common_t* core) {
+    core->is_blocked = false;
+    core_enable(core);
+}
+
+static bool core_changed(amxd_object_t* obj) {
     common_t* core = NULL;
     bool rv = false;
 
@@ -326,25 +367,32 @@ static bool common_new(amxd_object_t* obj) {
         when_null(core, exit);
 
         core->obj = obj;
+        obj->priv = core;
         core->name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
         core->type = get_core_type(obj);
         if(core->type == CORE_DONT_CARE) {
             free(core);
             goto exit;
         }
-        obj->priv = core;
+        if(core->type == CORE_IS_RELAY) {
+            if(relay_is_blocked(core)) {
+                core_block(core);
+                goto exit;
+            }
+        }
     } else {
         core = (common_t*) obj->priv;
         core_disable(core, true);
     }
 
-    when_false(core_can_enable(core), skip_status); // core_can_enable sets the status if it returned false
-    when_false(core_iface_changed(core), exit);
-    when_false(core_enable(core), exit);
+    core->is_validated = false;
+    when_false(core_enable(core), skip_status); // core_enable sets the status
     rv = true;
 
 exit:
-    set_status(obj, rv ? ENABLED : ERROR);
+    if(!rv) {
+        set_status(obj, ERROR);
+    }
 skip_status:
     return rv;
 }
@@ -355,9 +403,10 @@ void _core_added(UNUSED const char* const sig_name,
     amxd_object_t* templ = amxd_dm_signal_get_object(get_dm(), data);
     amxd_object_t* obj = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
 
+    when_null_trace(obj, exit, INFO, "object is NULL");
     when_false(obj->priv == NULL, exit); // already handled
 
-    common_new(obj);
+    core_changed(obj);
 exit:
     return;
 }
@@ -401,7 +450,7 @@ void parent_enable_changed(amxd_object_t* parent_obj) { // is parent object DNS.
 
     amxd_object_for_each(instance, it, child) {
         amxd_object_t* core_obj = amxc_container_of(it, amxd_object_t, it);
-        common_new(core_obj);
+        core_changed(core_obj);
     }
 
     rv = true;
@@ -460,7 +509,7 @@ void _core_changed(UNUSED const char* const sig_name,
             SAH_TRACEZ_INFO(ME, "dnsserver to be removed is '%s'", core->old_dnsserver);
         }
     }
-    common_new(obj);
+    core_changed(obj);
 
 exit:
     return;

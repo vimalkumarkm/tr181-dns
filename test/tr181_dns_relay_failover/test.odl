@@ -1,3 +1,9 @@
 %config {
-    %global modules.failover-controller = "mod-failover-dummy";
+    import-dirs = [ "../common/modules/" ];
+}
+
+import "mod-failover-dummy.so" as mod;
+
+%define {
+    entry-point mod.dummy_failover_main;
 }

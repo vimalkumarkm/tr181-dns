@@ -71,15 +71,74 @@
 #include <amxm/amxm.h>
 #include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
+#include <ipat/ipat.h>
 
 #define ME "relay"
 
 static amxd_object_t* cache_object = NULL;
 
+static amxd_object_t* relay_get_config_object(void) {
+    return cache_object;
+}
+
+static bool type_is_ipv4(dns_type_t type) {
+    return ((type == DNS_DHCPv4) ||
+            (type == DNS_IPCP));
+}
+
+bool relay_is_blocked(common_t* core) {
+    amxd_object_t* config_obj = NULL;
+    const char* param = NULL;
+    const char* expected_value = NULL;
+    const char* dnsmode = NULL;
+    bool is_blocked = true;
+    dns_type_t type = DNS_TYPE_ERROR;
+
+#ifndef SAHTRACES_ENABLED
+    (void) core;
+#endif
+
+    config_obj = relay_get_config_object();
+    if(config_obj == NULL) {
+        SAH_TRACEZ_INFO(ME, "%s failed to find config object", core->name);
+        is_blocked = false; // I allow it because object DNS.Relay.X_PRPL-COM_Config has a vendor prefix.
+        goto exit;
+    }
+
+    type = to_type(object_da_string(core->obj, "Type"));
+    when_true(type == DNS_TYPE_ERROR, exit);
+
+    if(type == DNS_STATIC) {
+        const char* ipaddr = NULL;
+        int ipaddr_family = AF_INET_INVALID;
+
+        ipaddr = object_da_string(core->obj, "DNSServer");
+        when_str_empty_trace(ipaddr, exit, ERROR, "%s misconfigured because DSNServer is empty", core->name);
+
+        ipaddr_family = ipat_text_family(ipaddr);
+        when_false_trace(ipaddr_family, exit, ERROR, "%s is misconfigured because bad value of DNSServer", core->name);
+
+        param = (ipaddr_family == AF_INET) ? "DNSMode" : "IPv6DNSMode";
+        expected_value = "Static";
+    } else {
+        param = type_is_ipv4(type) ? "DNSMode" : "IPv6DNSMode";
+        expected_value = "Dynamic";
+    }
+
+    dnsmode = object_da_string(config_obj, param);
+
+    is_blocked = ((dnsmode == NULL) || ((strcmp(dnsmode, "Any") != 0) && (strcmp(dnsmode, expected_value) != 0)));
+    when_true_trace(is_blocked, exit, INFO, "%s is blocked because %s (%s != %s)", core->name, param, dnsmode, expected_value);
+
+exit:
+    return is_blocked;
+}
+
 bool private_server_info(amxc_var_t* server) {
     amxd_object_t* forwarding = NULL;
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t params;
+    common_t* core = NULL;
     const char* ipaddr = NULL;
     const char* tag = NULL;
     const char* netdevname = "";
@@ -91,12 +150,15 @@ bool private_server_info(amxc_var_t* server) {
     forwarding = amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding.%s.", GET_CHAR(server, "name"));
     when_null_trace(forwarding, exit, ERROR, "object '%s' not found", GET_CHAR(server, "name"));
 
+    when_null_trace(forwarding->priv, exit, ERROR, "object %s has no private data", GET_CHAR(server, "name"));
+    core = (common_t*) forwarding->priv;
+    when_true_trace(core->is_blocked, exit, INFO, "object %s is blocked", GET_CHAR(server, "name"));
+
     status = amxd_object_get_params(forwarding, &params, amxd_dm_access_protected);
     when_false_trace(status == amxd_status_ok, exit, ERROR, "Failed to access parameters: %d", status);
 
     tr181_interface = GET_CHAR(&params, "Interface");
     if(!STRING_EMPTY(tr181_interface)) {
-        common_t* core = forwarding->priv;
         netdevname = core->netdevname;
         when_str_empty_trace(netdevname, exit, INFO, "Wait for netdevname");
     }
@@ -162,8 +224,10 @@ void relay_enable_all(void) {
             SAH_TRACEZ_INFO(ME, "remove '%s' from set-server args", name);
             amxc_var_delete(&server);
             if(core != NULL) {
-                core->is_enabled = false;
-                set_status(core->obj, ERROR);
+                if(!core->is_blocked) {
+                    core->is_enabled = false;
+                    set_status(core->obj, ERROR);
+                } // else is blocked and status will be set already
             }
         } else {
             if(core != NULL) {
@@ -370,6 +434,35 @@ exit:
     return;
 }
 
+void _dnsmode_changed(UNUSED const char* const sig_name,
+                      const amxc_var_t* const data,
+                      UNUSED void* const priv) {
+    amxd_object_t* config_obj = amxd_dm_signal_get_object(get_dm(), data);
+
+    when_null_trace(config_obj, exit, INFO, "object is NULL");
+    when_false_trace(config_obj == relay_get_config_object(), exit, WARNING, "Limitation: only the [IPv6]DNSMode of %s is used", amxd_object_get_name(relay_get_config_object(), AMXD_OBJECT_NAMED))
+
+    amxd_object_for_each(instance, it, amxd_object_findf(config_obj, ".^.^.Forwarding.")) {
+        amxd_object_t* forwarding_obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        common_t* core = NULL;
+
+        if(forwarding_obj->priv == NULL) {
+            SAH_TRACEZ_INFO(ME, "%s has no private data", amxd_object_get_name(forwarding_obj, AMXD_OBJECT_NAMED));
+            continue;
+        }
+        core = (common_t*) forwarding_obj->priv;
+
+        if(relay_is_blocked(core)) {
+            core_block(core);
+        } else {
+            core_unblock(core);
+        }
+    }
+
+exit:
+    return;
+}
+
 amxd_status_t _config_on_destroy(amxd_object_t* obj,
                                  UNUSED amxd_param_t* param,
                                  amxd_action_t reason,
@@ -421,7 +514,7 @@ void relay_start(void) {
 
     options = GETP_ARG(get_config(), "modules.failover-options"); // leaving this in for backward compatibility
     if(options != NULL) {
-        SAH_TRACEZ_INFO(ME, "load modules.failover-options");
+        SAH_TRACEZ_WARNING(ME, "deprecated use of modules.failover-options, it will be removed");
         set_options(failover_shared_object_name(), "failover", options);
     }
 

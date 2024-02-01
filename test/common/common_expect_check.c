@@ -119,6 +119,13 @@ int unit_tests_add_server(UNUSED const char* function_name,
     return 0;
 }
 
+int unit_tests_set_server(UNUSED const char* function_name,
+                          UNUSED amxc_var_t* args,
+                          UNUSED amxc_var_t* ret) {
+    check_expected(args);
+    return 0;
+}
+
 int unit_tests_remove_server(UNUSED const char* function_name,
                              amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {

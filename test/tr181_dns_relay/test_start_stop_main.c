@@ -93,6 +93,8 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_config_change_interface, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_config_flush_cache, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_config_remove, NULL, test_teardown),
+        cmocka_unit_test_setup_teardown(test_change_dnsmode, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_change_ipv6dnsmode, test_setup, test_teardown),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

@@ -72,13 +72,13 @@
 #include <debug/sahtrace_macros.h>
 
 #define ME "relay"
+#define DEPRECATED_WARNING SAH_TRACEZ_WARNING(ME, "use of deprecated function")
 
-#define GET_UINT64(a, n) amxc_var_dyncast(uint64_t, n == NULL ? a : GET_ARG(a, n))
-
-// can be called by dns controller
+// DEPRECATED[reason = this plugin will now set the status parameter] can be called by dns controller
 int update_forwarding_status(UNUSED const char* function_name,
                              UNUSED amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
+    DEPRECATED_WARNING;
     return 0;
 }
 
@@ -98,46 +98,15 @@ exit:
     return 0;
 }
 
-// can be called by failover controller
+// DEPRECATED[reason = State will be removed] can be called by failover controller
 int update_forwarding_state(UNUSED const char* function_name,
-                            amxc_var_t* args,
+                            UNUSED amxc_var_t* args,
                             UNUSED amxc_var_t* ret) {
-    amxd_trans_t trans;
-    amxd_status_t rv = amxd_status_unknown_error;
-    amxc_string_t alias_str;
-
-    amxc_string_init(&alias_str, 0);
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-
-    amxc_var_for_each(var, args) {
-        const char* alias = amxc_var_key(var);
-        const char* state = GET_CHAR(var, NULL);
-        const char* path = "";
-
-        amxc_string_setf(&alias_str, "DNS.Relay.Forwarding.%s.", alias);
-        path = amxc_string_get(&alias_str, 0);
-
-        rv = amxd_trans_select_pathf(&trans, "%s", path);
-        if(amxd_status_ok != rv) {
-            SAH_TRACEZ_WARNING(ME, "Failed to update %sState to %s", path, state);
-            continue;
-        }
-
-        amxd_trans_set_value(cstring_t, &trans, "State", state);
-    }
-
-    rv = amxd_trans_apply(&trans, get_dm());
-    when_false_trace(amxd_status_ok == rv, exit, WARNING, "Failed to update state");
-
-exit:
-    amxd_trans_clean(&trans);
-    amxc_string_clean(&alias_str);
-
+    DEPRECATED_WARNING;
     return 0;
 }
 
-// can be called by failover controller
+// can be called by failover controller (for DNS.Relay.Forwarding)
 int core_set_server(UNUSED const char* function_name,
                     amxc_var_t* args,
                     amxc_var_t* ret) {
@@ -164,21 +133,23 @@ exit:
     return rv;
 }
 
-// can be called by failover controller
-int core_add_server(UNUSED const char* function_name,
+// DEPRECATED[reason = mod-failover should use set_server] can be called by failover controller (for DNS.Relay.Forwarding)
+int core_add_server(UNUSED const char* function_name, // todo same as set_server, use private_server_info instead of depending on failover module for data
                     amxc_var_t* args,
                     amxc_var_t* ret) {
+    DEPRECATED_WARNING;
     return add_server(args, ret, false);
 }
 
-// can be called by failover controller
+// DEPRECATED[reason = mod-failover should use set_server] can be called by failover controller (for DNS.Relay.Forwarding)
 int core_remove_server(UNUSED const char* function_name,
                        amxc_var_t* args,
                        amxc_var_t* ret) {
+    DEPRECATED_WARNING;
     return remove_server(args, ret, false);
 }
 
-// can be called by failover controller
+// can be called by failover controller (for DNS.Relay.Forwarding)
 int core_failover_enable_changed(UNUSED const char* function_name,
                                  amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {

@@ -193,3 +193,355 @@ void test_config_remove(UNUSED void** state) {
     amxd_trans_clean(&trans);
     amxut_bus_handle_events();
 }
+
+void test_change_dnsmode(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    print_message("add config, no DNS.Relay.Forwarding instances so expect nothing to happen\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.");
+    amxd_trans_add_inst(&trans, 0, "config-1");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Any");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    print_message("add relays (dhcpv4, dhcpv6, ppp, ra, static) DNSMode = any IPV6DNSMode = any\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "staticv4-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100.100.0.1");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "staticv4-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100.100.0.2");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "staticv6-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100::1");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "staticv6-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100::2");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "ppp-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "IPCP");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "ppp-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "IPCP");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "ra-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "RouterAdvertisement");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "ra-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "RouterAdvertisement");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    expect_check_add_server(true, "eth0", "staticv4-1", "100.100.0.1");
+    expect_check_add_server(true, "eth0", "staticv6-1", "100::1");
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    expect_check_add_server(true, "eth0", "ppp-1", "1.2.3.4");
+    expect_check_add_server(true, "eth0", "ra-1", "2a02:1802:94:4200::10");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Static (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Static");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("dhcpv4-1");
+    expect_check_remove_server("ppp-1");
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Any (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    expect_check_add_server(true, "eth0", "ppp-1", "1.2.3.4");
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Dynamic (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Dynamic");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("staticv4-1");
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Any (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "staticv4-1", "100.100.0.1");
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Static (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Static");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("dhcpv4-1");
+    expect_check_remove_server("ppp-1");
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Dynamic (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Dynamic");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    expect_check_add_server(true, "eth0", "ppp-1", "1.2.3.4");
+    expect_check_remove_server("staticv4-1");
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Static (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Static");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("dhcpv4-1");
+    expect_check_remove_server("ppp-1");
+    expect_check_add_server(true, "eth0", "staticv4-1", "100.100.0.1");
+    amxut_bus_handle_events();
+
+    print_message("change staticv6-1 DNSServer to ipv4 (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.staticv6-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "30.30.30.30");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("staticv6-1"); // because IPv6DNSMode = Any
+    expect_check_add_server(true, "eth0", "staticv6-1", "30.30.30.30");
+    amxut_bus_handle_events();
+
+    print_message("change staticv6-1 DNSServer to ipv6 (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.staticv6-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100::1");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("staticv6-1");
+    expect_check_add_server(true, "eth0", "staticv6-1", "100::1"); // because IPv6DNSMode = Any
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Any (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    expect_check_add_server(true, "eth0", "ppp-1", "1.2.3.4");
+    amxut_bus_handle_events();
+}
+
+void test_change_ipv6dnsmode(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    print_message("add config, no DNS.Relay.Forwarding instances so expect nothing to happen\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.");
+    amxd_trans_add_inst(&trans, 0, "config-1");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Any");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    print_message("add relays (dhcpv4, dhcpv6, ppp, ra, static) DNSMode = any IPV6DNSMode = any\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "staticv4-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100.100.0.1");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "staticv4-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100.100.0.2");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "staticv6-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100::1");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "staticv6-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100::2");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "ppp-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "IPCP");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "ppp-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "IPCP");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "ra-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "RouterAdvertisement");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "ra-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "RouterAdvertisement");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    expect_check_add_server(true, "eth0", "staticv4-1", "100.100.0.1");
+    expect_check_add_server(true, "eth0", "staticv6-1", "100::1");
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    expect_check_add_server(true, "eth0", "ppp-1", "1.2.3.4");
+    expect_check_add_server(true, "eth0", "ra-1", "2a02:1802:94:4200::10");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Static (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Static");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("ra-1");
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Any (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "ra-1", "2a02:1802:94:4200::10");
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Dynamic (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Dynamic");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("staticv6-1");
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Any (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "staticv6-1", "100::1");
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Static (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Static");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("ra-1");
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Dynamic (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Dynamic");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "ra-1", "2a02:1802:94:4200::10");
+    expect_check_remove_server("staticv6-1");
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Static (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Static");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("ra-1");
+    expect_check_add_server(true, "eth0", "staticv6-1", "100::1");
+    amxut_bus_handle_events();
+
+    print_message("change staticv4-1 DNSServer to ipv6 (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.staticv4-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "30::30");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("staticv4-1"); // because DNSMode = Any
+    expect_check_add_server(true, "eth0", "staticv4-1", "30::30");
+    amxut_bus_handle_events();
+
+    print_message("change staticv4-1 DNSServer to ipv4 (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.staticv4-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "100.100.0.1");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("staticv4-1");
+    expect_check_add_server(true, "eth0", "staticv4-1", "100.100.0.1"); // because DNSMode = Any
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Any (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "ra-1", "2a02:1802:94:4200::10");
+    amxut_bus_handle_events();
+}

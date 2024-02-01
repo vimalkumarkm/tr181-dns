@@ -5,5 +5,8 @@
 **/core
 **/*.o
 **/*.d
+!defaults.d
+!defaults-gw.d
+!defaults-ap.d
 **/*.so
 **/*.swp

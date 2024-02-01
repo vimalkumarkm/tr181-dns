@@ -66,27 +66,13 @@
 #include <cmocka.h>
 
 #include "test_dns_relay_failover.h"
-#include "common_test_dns_relay.h"
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_relay_type_static_add, test_setup, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_static_change_enable, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_static_change_dnsserver, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_static_remove, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_add, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_add_second, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_change_enable, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_add_third, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_remove, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_interface, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_netdevname, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_dhcp_option, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_ppp_add, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_ppp_add_second, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_ppp_add_third, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_ppp_remove, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_ppp_change_query_result_dnsserver, NULL, test_teardown),
+        cmocka_unit_test_setup_teardown(test_mod_failover_is_used, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_mod_failover_with_forwarding_blocked_by_dnsmode, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_mod_failover_with_forwarding_blocked_by_ipv6dnsmode, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_mod_failover_disable_failover, test_setup, test_teardown),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

@@ -95,6 +95,10 @@ void _config_changed(const char* const sig_name,
                      const amxc_var_t* const data,
                      void* const priv);
 
+void _dnsmode_changed(const char* const sig_name,
+                      const amxc_var_t* const data,
+                      void* const priv);
+
 // Action handlers
 amxd_status_t _config_on_destroy(amxd_object_t* object,
                                  amxd_param_t* param,

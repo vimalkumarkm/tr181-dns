@@ -44,6 +44,34 @@
                 }
 
                 /**
+                 * (IPv4)DNSMode filters which entries of the DNS.Relay.Forwarding. table will be used based on parameter Type.
+                 * If Type is Static, the DNS.Relay.Forwarding.i.DNSServer is checked for IPv4 address.
+                 * If the Type doesn't match, the Status of DNS.Relay.Forwarding.i. entry will be Disabled.
+                 * Enumeration of:
+                 * - Static Filter accepts Type Static.
+                 * - Dynamic Filter accepts Type DHCPv4 or IPCP.
+                 * - Any Filter accepts all IPv4 enums of Type.
+                 * @version 1.0
+                 */
+                %persistent string DNSMode = "Any" {
+                    on action validate call check_enum ["Static", "Dynamic", "Any"];
+                }
+
+                /**
+                 * IPv6DNSMode filters which entries of the DNS.Relay.Forwarding. table will be used based on parameter Type.
+                 * If Type is Static, the DNS.Relay.Forwarding.i.DNSServer is checked for IPv6 address.
+                 * If the Type doesn't match, the Status of DNS.Relay.Forwarding.i. entry will be Disabled.
+                 * Enumeration of:
+                 * - Static Filter accepts Type Static.
+                 * - Dynamic Filter accepts Type DHCPv6 or RouterAdvertisement.
+                 * - Any Filter accepts all IPv6 enums of Type.
+                 * @version 1.0
+                 */
+                %persistent string IPv6DNSMode = "Any" {
+                    on action validate call check_enum ["Static", "Dynamic", "Any"];
+                }
+
+                /**
                  * The value MUST be the Path Name of a row in the IP.Interface table.
                  * Specifies the IP interface over which the DNS query is received.
                  * @version 1.0
@@ -176,6 +204,12 @@
                    contains("parameters.CacheSize") ||
                    contains("parameters.CacheMaxTTL") ||
                    contains("parameters.CacheMinTTL")
+               )';
+
+    on event "dm:object-changed" call dnsmode_changed
+        filter 'path matches "DNS\.Relay\.${prefix_}Config\.[0-9]+\.$" && (
+                   contains("parameters.DNSMode") ||
+                   contains("parameters.IPv6DNSMode")
                )';
 
     on event "dm:object-changed" call enable_changed

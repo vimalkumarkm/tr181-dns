@@ -90,6 +90,13 @@ static int dummy_add_server(UNUSED const char* function_name,
     return 0;
 }
 
+static int dummy_set_server(UNUSED const char* function_name,
+                            amxc_var_t* args,
+                            UNUSED amxc_var_t* ret) {
+    call_mod_unit_test("dns_set_server", args);
+    return 0;
+}
+
 static int dummy_remove_server(UNUSED const char* function_name,
                                amxc_var_t* args,
                                UNUSED amxc_var_t* ret) {
@@ -156,6 +163,7 @@ static AMXM_CONSTRUCTOR module_start(void) {
     amxm_module_t* mod = NULL;
     function_t function[] = {
         {"add-server", dummy_add_server},
+        {"set-server", dummy_set_server},
         {"remove-server", dummy_remove_server},
         {"add-host", dummy_add_host},
         {"remove-host", dummy_remove_host},

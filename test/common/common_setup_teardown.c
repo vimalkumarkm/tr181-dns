@@ -89,6 +89,16 @@
 #include "common_test_dns_rebind.h"
 #include "dm_validators.h"
 
+const char* mod_failover_dummy_whitelist = NULL;
+
+static int unit_tests_failover_get_whitelist(UNUSED const char* function_name,
+                                             UNUSED amxc_var_t* args,
+                                             amxc_var_t* ret) {
+    assert_non_null(mod_failover_dummy_whitelist);
+    amxc_var_set(cstring_t, ret, mod_failover_dummy_whitelist);
+    return 0;
+}
+
 void dns_unit_test_setup(void** state) {
     amxd_object_t* root = NULL;
     amxm_module_t* mod = NULL;
@@ -104,8 +114,7 @@ void dns_unit_test_setup(void** state) {
         "    ];"
         "    modules = {"
         "        dns-directory = \"../common/modules/\","
-        "        fw-directory = \"../common/modules/\","
-        "        failover-controller = \"\""
+        "        fw-directory = \"../common/modules/\""
         "    };"
         "}"
         "include \"tr181-dns_definition.odl\";"
@@ -137,6 +146,7 @@ void dns_unit_test_setup(void** state) {
     amxo_resolver_ftab_add(g_parser, "config_changed", AMXO_FUNC(_config_changed));
     amxo_resolver_ftab_add(g_parser, "config_on_destroy", AMXO_FUNC(_config_on_destroy));
     amxo_resolver_ftab_add(g_parser, "enable_changed", AMXO_FUNC(_enable_changed));
+    amxo_resolver_ftab_add(g_parser, "dnsmode_changed", AMXO_FUNC(_dnsmode_changed));
 
     amxo_resolver_ftab_add(g_parser, "fwzone_added", AMXO_FUNC(_fwzone_added));
     amxo_resolver_ftab_add(g_parser, "fwzone_name_changed", AMXO_FUNC(_fwzone_name_changed));
@@ -158,10 +168,11 @@ void dns_unit_test_setup(void** state) {
     amxo_resolver_ftab_add(g_parser, "FlushCache", AMXO_FUNC(_FlushCache));
 
     // to be able to use cmocka's expect_check
-    amxm_module_register(&mod, NULL, "unit_tests");
+    amxm_module_register(&mod, NULL, "unit_tests"); // will be called by dummy modules
     amxm_module_add_function(mod, "fw_set_service", unit_tests_set_service);
     amxm_module_add_function(mod, "fw_delete_service", unit_tests_delete_service);
     amxm_module_add_function(mod, "dns_add_server", unit_tests_add_server);
+    amxm_module_add_function(mod, "dns_set_server", unit_tests_set_server);
     amxm_module_add_function(mod, "dns_remove_server", unit_tests_remove_server);
     amxm_module_add_function(mod, "dns_set_interface", unit_tests_set_interface);
     amxm_module_add_function(mod, "dns_remove_interface", unit_tests_remove_interface);
@@ -170,12 +181,17 @@ void dns_unit_test_setup(void** state) {
     amxm_module_add_function(mod, "dns_remove_host_address", unit_tests_remove_host_address);
     amxm_module_add_function(mod, "dns_enable_changed", unit_tests_enable_changed);
     amxm_module_add_function(mod, "dns_rebind_changed", unit_tests_rebind_changed);
+    amxm_module_add_function(mod, "failover_get_whitelist", unit_tests_failover_get_whitelist);
 
     mock_netmodel_init(g_parser, root);
 
     retval = amxo_parser_parse_string(g_parser, odl, root);
     printf("PARSER MESSAGE = %s\n", amxc_string_get(&g_parser->msg, 0));
     assert_int_equal(retval, 0);
+
+    retval = amxo_parser_invoke_entry_points(g_parser, g_dm, AMXO_START);
+    assert_int_equal(retval, 0);
+    amxut_bus_handle_events();
 
     assert_int_equal(_tr181_dns_main(AMXO_START, g_dm, g_parser), 0);
     amxut_bus_handle_events();
@@ -186,9 +202,15 @@ void dns_unit_test_setup(void** state) {
 
 void dns_unit_test_teardown(void** state) {
     amxd_dm_t* g_dm = NULL;
+    int retval = 0;
 
     g_dm = amxut_bus_dm();
+
+    retval = amxo_parser_invoke_entry_points(amxut_bus_parser(), g_dm, AMXO_STOP);
+    assert_int_equal(retval, 0);
+    amxut_bus_handle_events();
     assert_int_equal(_tr181_dns_main(AMXO_STOP, g_dm, amxut_bus_parser()), 0);
+    amxut_bus_handle_events();
 
     amxp_sigmngr_emit_signal(&g_dm->sigmngr, "app:stop", NULL);
     amxut_bus_handle_events();

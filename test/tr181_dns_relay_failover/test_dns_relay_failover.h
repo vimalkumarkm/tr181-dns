@@ -65,5 +65,9 @@
 
 int test_setup(void** state);
 int test_teardown(void** state);
+void test_mod_failover_is_used(void** state);
+void test_mod_failover_with_forwarding_blocked_by_dnsmode(void** state);
+void test_mod_failover_with_forwarding_blocked_by_ipv6dnsmode(void** state);
+void test_mod_failover_disable_failover(void** state);
 
 #endif // __TEST_START_STOP_H__

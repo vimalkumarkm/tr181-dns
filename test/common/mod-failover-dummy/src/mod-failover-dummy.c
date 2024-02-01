@@ -59,9 +59,12 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
@@ -69,6 +72,32 @@
 #include <amxd/amxd_dm.h>
 #include <amxm/amxm.h>
 #include <amxb/amxb.h>
+#include <amxo/amxo.h>
+
+static amxd_dm_t* g_dm = NULL;
+static amxo_parser_t* g_parser = NULL;
+
+static amxc_var_t added_servers;
+
+static char* wl = NULL;
+
+static const char* update_whitelist(void) {
+    int amxm_rv = 0;
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxm_rv = amxm_execute_function(NULL, "unit_tests", "failover_get_whitelist", &args, &ret);
+    assert_int_equal(amxm_rv, 0);
+    free(wl);
+    wl = strdup(GET_CHAR(&ret, NULL));
+    assert_non_null(wl);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return wl;
+}
 
 static int not_implemented(UNUSED const char* function_name,
                            UNUSED amxc_var_t* args,
@@ -76,41 +105,112 @@ static int not_implemented(UNUSED const char* function_name,
     return 0;
 }
 
+static void dummy_call_set_server(void) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* servers = NULL;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    servers = amxc_var_add_key(amxc_htable_t, &args, "servers", NULL);
+
+    amxc_var_for_each(server, &added_servers) {
+        amxc_var_add_key(amxc_htable_t, servers, GET_CHAR(server, NULL), NULL);
+    }
+
+    amxm_execute_function(NULL, "core", "set-server", &args, &ret);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
+
 static int dummy_add_server(UNUSED const char* function_name,
                             amxc_var_t* args,
                             UNUSED amxc_var_t* ret) {
-    return amxm_execute_function(NULL, "core", "add-server", args, ret);
+    const char* name = GET_CHAR(args, "name");
+    amxc_var_t* var = NULL;
+    assert_non_null(name);
+    when_null(strstr(update_whitelist(), name), exit); // not interested in this server, should not call set_server
+    var = GET_ARG(&added_servers, name);
+    if(var == NULL) {
+        amxc_var_add_key(cstring_t, &added_servers, name, name);
+    }
+    dummy_call_set_server(); // the module assumes any call to add_server indicates something changed
+exit:
+    return 0;
 }
 
 static int dummy_remove_server(UNUSED const char* function_name,
                                amxc_var_t* args,
                                UNUSED amxc_var_t* ret) {
-    return amxm_execute_function(NULL, "core", "remove-server", args, ret);
+    const char* name = GET_CHAR(args, "name");
+    amxc_var_t* var = GET_ARG(&added_servers, name);
+    assert_non_null(name);
+    if(var != NULL) {
+        amxc_var_delete(&var);
+        dummy_call_set_server();
+    } // else ok if null, mod-failover knows which servers it configured
+    return 0;
+}
+
+static int dummy_is_failover_activated(UNUSED const char* function_name,
+                                       UNUSED amxc_var_t* args,
+                                       amxc_var_t* ret) {
+    amxc_var_set(bool, ret, true);
+    return 0;
 }
 
 typedef struct {
     const char* name;
-    amxm_callback_t callback;
+    amxm_callback_t amxm_cb;
 } function_t;
 
-static AMXM_CONSTRUCTOR module_start(void) {
+static void module_init(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
-    function_t function[] = {
+    function_t modfunction[] = {
         {"add-server", dummy_add_server},
         {"remove-server", dummy_remove_server},
         {"server-failure", not_implemented},
+        {"is-failover-activated", dummy_is_failover_activated},
+        {"set-options", not_implemented},
         {NULL, 0}
     };
 
-    amxm_module_register(&mod, so, "failover");
-    for(size_t i = 0; function[i].name != NULL; i++) {
-        amxm_module_add_function(mod, function[i].name, function[i].callback);
+    assert_int_equal(amxm_module_register(&mod, so, "failover"), 0);
+
+    for(size_t i = 0; modfunction[i].name != NULL; i++) {
+        assert_int_equal(amxm_module_add_function(mod, modfunction[i].name, modfunction[i].amxm_cb), 0);
+    }
+
+    amxc_var_init(&added_servers);
+    amxc_var_set_type(&added_servers, AMXC_VAR_ID_HTABLE);
+}
+
+int _dummy_failover_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
+
+int _dummy_failover_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
+    amxm_module_t* mod = NULL;
+    switch(reason) {
+    case 0:     // START
+        g_dm = dm;
+        g_parser = parser;
+        module_init();
+        break;
+    case 1:     // STOP
+        g_parser = NULL;
+        g_dm = NULL;
+        mod = amxm_so_get_module(NULL, "failover");
+        amxm_module_deregister(&mod);
+        amxc_var_clean(&added_servers);
+        free(wl);
+        wl = NULL;
+        break;
+    default:
+        break;
     }
 
     return 0;
 }
 
-static AMXM_DESTRUCTOR module_clean(void) {
-    return 0;
-}

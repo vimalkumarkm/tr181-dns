@@ -74,4 +74,7 @@ void test_config_change_interface(void** state);
 void test_config_flush_cache(void** state);
 void test_config_remove(void** state);
 
+void test_change_dnsmode(void** state);
+void test_change_ipv6dnsmode(void** state);
+
 #endif // __TEST_START_STOP_H__

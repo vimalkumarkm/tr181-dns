@@ -491,6 +491,8 @@ amxd_status_t _SetMode(UNUSED amxd_object_t* object,
     bool (* compare)(const char*, const char*) = NULL;
     bool enable = false;
 
+    SAH_TRACEZ_WARNING(ME, "DNS.SetMode() is deprecated and this api will be removed, use DNS.Relay.Config.i.[IPv6]DNSMode");
+
     when_str_empty_trace(mode, exit, ERROR, "Missing mode");
 
     if(strcmp(mode, "Any") == 0) {
