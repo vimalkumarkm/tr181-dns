@@ -36,7 +36,7 @@ import "mod-dns-methods.so" as dns_methods;
         /**
          * Method to remove one or more Forwarding instance(s) that match IP address, interface and type.
          * The default type is: Static
-         * @param DNSServers Htable of static DNS server IP addresses. E.g.: {"Device.Logical.Interface.2.":["8.8.8.8","4.4.4.4"], "Device.Logical.Interface.5.":["1.1.1.1"]}
+         * @param DNSServers Htable of static DNS server IP addresses.
          * @param Type One of: DHCPv4, DHCPv6, IPCP, RouterAdvertisement, Static
          * @error invalid_function_argument
          * @return none.
@@ -109,7 +109,7 @@ import "mod-dns-methods.so" as dns_methods;
          * Other modes compare the instance's Type parameter with the DNS mode.
          * Instances will be created for ip addresses in DNSServers that do not yet exist.
          * @param Mode One of: DHCPv4, DHCPv6, IPCP, RouterAdvertisement, Static, Dynamic, Any
-         * @param DNSServers Htable of static DNS server IP addresses. E.g.: {"Device.Logical.Interface.2.":["8.8.8.8","4.4.4.4"], "Device.Logical.Interface.5.":["1.1.1.1"]}
+         * @param DNSServers Htable of static DNS server IP addresses.
          * @error invalid_function_argument
          * @return none.
          * @version 1.0
