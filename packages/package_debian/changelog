@@ -1,3 +1,9 @@
+tr181-dns (2.8.1) unstable; urgency=medium
+
+  * doc string breaks markdown of confluence
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 06 Feb 2024 14:46:33 +0000
+
 tr181-dns (2.8.0) unstable; urgency=medium
 
   * Unable to set static DNS Mode for WAN IPv4 and IPv6 separately

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.8.1 - 2024-02-06(14:46:33 +0000)
+
+### Changes
+
+- doc string breaks markdown of confluence
+
 ## Release v2.8.0 - 2024-02-01(15:46:36 +0000)
 
 ### New
