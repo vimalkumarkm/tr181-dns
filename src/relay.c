@@ -177,6 +177,26 @@ exit:
     return rv;
 }
 
+static bool add_object_path_to_args(amxd_object_t* obj, amxc_var_t* args) {
+    amxc_var_t* var = NULL;
+    char* path = NULL;
+    bool rv = false;
+
+    path = amxd_object_get_path(obj, AMXD_OBJECT_INDEXED | AMXD_OBJECT_TERMINATE);
+    when_str_empty(path, exit);
+
+    var = amxc_var_add_new_key(args, "path");
+    when_null_trace(var, exit, ERROR, "failed to add key");
+    when_failed_trace(amxc_var_push(cstring_t, var, path), exit, ERROR, "failed to push string");
+    path = NULL; // should not be freed at end of scope of this function (var is the new owner)
+
+    rv = true;
+
+exit:
+    free(path);
+    return rv;
+}
+
 bool relay_enable(common_t* core) {
     amxc_var_t* args = NULL;
     amxc_var_t ret;
@@ -188,7 +208,8 @@ bool relay_enable(common_t* core) {
     amxc_var_set_type(args, AMXC_VAR_ID_HTABLE);
 
     amxc_var_add_key(cstring_t, args, "name", core->name);
-    when_false(private_server_info(args), exit); // for backward compatibility, info is still added here (it is also added if core's set-server is called)
+    when_false(add_object_path_to_args(core->obj, args), exit); // add object path for failover module
+    when_false(private_server_info(args), exit);                // for backward compatibility, info is still added here (it is also added if core's set-server is called)
 
     amxm_rv = add_server(args, &ret, true);
     when_false_trace(amxm_rv == 0, exit, INFO, "Failed to add server '%s'", GET_CHAR(args, "name"));
@@ -262,6 +283,7 @@ void relay_disable(common_t* core, UNUSED const char* dnsserver) {
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
     amxc_var_add_key(cstring_t, &args, "name", core->name);
+    when_false(add_object_path_to_args(core->obj, &args), exit); // add object path for failover module
 
     rv = remove_server(&args, &ret, true);
     when_false_trace(rv == 0, exit, INFO, "Failed to disable '%s'", core->name);

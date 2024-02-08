@@ -115,6 +115,10 @@ int unit_tests_delete_service(UNUSED const char* function_name,
 int unit_tests_add_server(UNUSED const char* function_name,
                           UNUSED amxc_var_t* args,
                           UNUSED amxc_var_t* ret) {
+    amxc_var_t* var = GET_ARG(args, "path");
+    if(var != NULL) { // unit tests call expect_check_add_server before amxd_trans_apply is called so at that time the instance doesn't exist and guessing the path isn't easy for transactions that add multiple instances
+        amxc_var_delete(&var);
+    }
     check_expected(args);
     return 0;
 }
@@ -129,6 +133,10 @@ int unit_tests_set_server(UNUSED const char* function_name,
 int unit_tests_remove_server(UNUSED const char* function_name,
                              amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
+    amxc_var_t* var = GET_ARG(args, "path");
+    if(var != NULL) { // don't check like unit_tests_add_server
+        amxc_var_delete(&var);
+    }
     check_expected(args);
     return 0;
 }
