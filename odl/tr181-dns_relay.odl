@@ -55,6 +55,7 @@
                  */
                 %persistent string DNSMode = "Any" {
                     on action validate call check_enum ["Static", "Dynamic", "Any"];
+                    userflags %usersetting;
                 }
 
                 /**
@@ -69,6 +70,7 @@
                  */
                 %persistent string IPv6DNSMode = "Any" {
                     on action validate call check_enum ["Static", "Dynamic", "Any"];
+                    userflags %usersetting;
                 }
 
                 /**
