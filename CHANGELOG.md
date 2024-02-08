@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.8.3 - 2024-02-08(09:04:19 +0000)
+
+### Fixes
+
+- DNSMode and IPv6DNSMode should be upgrade persistent
+
 ## Release v2.8.2 - 2024-02-08(08:58:37 +0000)
 
 ### Changes

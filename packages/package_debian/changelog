@@ -1,3 +1,9 @@
+tr181-dns (2.8.3) unstable; urgency=medium
+
+  * DNSMode and IPv6DNSMode should be upgrade persistent
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 08 Feb 2024 09:04:20 +0000
+
 tr181-dns (2.8.2) unstable; urgency=medium
 
   * The DUT uses the primary IPv4 DNS server address instead of IPv6
