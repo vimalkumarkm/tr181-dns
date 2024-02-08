@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.8.2 - 2024-02-08(08:58:37 +0000)
+
+### Changes
+
+- The DUT uses the primary IPv4 DNS server address instead of IPv6
+
 ## Release v2.8.1 - 2024-02-06(14:46:33 +0000)
 
 ### Changes

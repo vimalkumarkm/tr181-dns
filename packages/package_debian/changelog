@@ -1,3 +1,9 @@
+tr181-dns (2.8.2) unstable; urgency=medium
+
+  * The DUT uses the primary IPv4 DNS server address instead of IPv6
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 08 Feb 2024 08:58:38 +0000
+
 tr181-dns (2.8.1) unstable; urgency=medium
 
   * doc string breaks markdown of confluence
