@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.10.0 - 2024-02-20(11:44:13 +0000)
+
+### New
+
+- DUT doesn't resolve its hostname
+
 ## Release v2.9.0 - 2024-02-15(10:57:28 +0000)
 
 ### New
