@@ -51,6 +51,12 @@
             }
 
             /**
+             * If set to true, NetModel is queried for ipv4 and ipv6 addresses of Interface.
+             * @version 1.0
+             */
+            %persistent %protected %read-only bool QueryAddresses = false;
+
+            /**
              * IP addresses associated with this host.
              * @version 1.0
              */

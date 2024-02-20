@@ -1,0 +1,10 @@
+%populate {
+    object DNS {
+        object '${prefix_}Host' {
+            instance add("deviceinfo-lan") {
+                parameter Interface = "Device.Logical.Interface.2.";
+                parameter QueryAddresses = true;
+            }
+        }
+    }
+}

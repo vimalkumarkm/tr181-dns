@@ -81,6 +81,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_host_remove, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_2_hosts_with_same_interface, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_firewall_close, NULL, test_teardown),
+        cmocka_unit_test_setup_teardown(test_host_with_queried_addresses, test_setup, test_teardown),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

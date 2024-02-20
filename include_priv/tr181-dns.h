@@ -120,7 +120,6 @@ const char* get_prefix(void);
 bool supports_failover(void);
 void set_failover_active(bool active);
 const char* failover_shared_object_name(void);
-amxd_object_t* relay_config_template(void);
 void relay_enable_all(void);
 
 // module 'core' handlers

@@ -118,15 +118,6 @@ typedef struct {
     netmodel_query_t* query_dnsserver;
 } common_t;
 
-typedef struct {
-    const char* name;
-    char* netdevname;
-    char* old_hostname;
-    bool is_enabled;
-    amxd_object_t* obj;
-    netmodel_query_t* query_netdevname;
-} host_t;
-
 void parent_enable_changed(amxd_object_t* parent_obj);
 void core_block(common_t* core);
 void core_unblock(common_t* core);

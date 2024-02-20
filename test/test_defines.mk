@@ -9,6 +9,9 @@ HEADERS = $(wildcard $(INCDIR)/*.h)
 SOURCES = $(wildcard $(SRCDIR)/*.c) \
 		  $(wildcard $(MOCK_SRCDIR)/*.c)
 
+WRAP_FUNC=-Wl,--wrap=
+MOCK_WRAP = amxm_close_all
+
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 		  --std=gnu99 -fPIC -g3 -Wmissing-declarations \
 		  $(addprefix -I ,$(INCDIR)) -I$(OBJDIR)/.. \
@@ -18,4 +21,5 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
-		   -lamxb -lamxc -lamxd -lamxo -lamxp -lamxm -lamxut -ldl -lsahtrace -lnetmodel -lipat -lpthread
+		   -lamxb -lamxc -lamxd -lamxo -lamxp -lamxm -lamxut -ldl -lsahtrace -lnetmodel -lipat -lpthread \
+		   $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

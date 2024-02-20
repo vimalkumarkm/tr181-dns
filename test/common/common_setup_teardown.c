@@ -99,6 +99,20 @@ static int unit_tests_failover_get_whitelist(UNUSED const char* function_name,
     return 0;
 }
 
+int __wrap_amxm_close_all(void) {
+    // calling amxm_close_all closes "self" which is bad for unit tests
+    amxc_llist_for_each(it, amxm_get_so_list()) {
+        amxm_shared_object_t* so = amxc_llist_it_get_data(it, amxm_shared_object_t, it);
+        if(strcmp(so->name, "self") == 0) {
+            amxm_module_t* mod = amxm_so_get_module(NULL, "core");
+            amxm_module_deregister(&mod);
+            continue;
+        }
+        amxm_so_close(&so);
+    }
+    return 0;
+}
+
 void dns_unit_test_setup(void** state) {
     amxd_object_t* root = NULL;
     amxm_module_t* mod = NULL;

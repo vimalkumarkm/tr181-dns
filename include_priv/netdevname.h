@@ -69,6 +69,7 @@ extern "C" {
 #include <netmodel/common_api.h>
 
 netmodel_query_t* query_netdevname(const char* tr181_interface, netmodel_callback_t query_cb, void* priv);
+netmodel_query_t* query_getaddrs(const char* tr181_interface, netmodel_callback_t query_cb, void* priv);
 
 #ifdef __cplusplus
 }

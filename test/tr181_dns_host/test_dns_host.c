@@ -262,6 +262,11 @@ void test_host_remove(UNUSED void** state) {
 
 void test_2_hosts_with_same_interface(UNUSED void** state) {
     amxd_trans_t trans;
+    amxc_var_t query_result;
+    amxc_var_t* var = NULL;
+
+    amxc_var_init(&query_result);
+    amxc_var_set_type(&query_result, AMXC_VAR_ID_LIST); // assuming getAddress query is used and not getFirstParameter
 
     print_message("step: add 2 instances of 'DNS.Host.'\n");
     amxd_trans_init(&trans);
@@ -298,7 +303,9 @@ void test_2_hosts_with_same_interface(UNUSED void** state) {
     amxut_bus_handle_events();
 
     print_message("step: update query result for 'NetDevName' to 'br-guest2'\n");
-    change_netdevname("guest", "br-guest2");
+    var = amxc_var_add(amxc_htable_t, &query_result, NULL);
+    amxc_var_add_key(cstring_t, var, "NetDevName", "br-guest2");
+    change_netdevname("guest", &query_result);
     print_message("expectation: 'remove_interface', 'set_interface', 'remove_host_address' and then 'add_host' of the dns controller is called\n");
     expect_check_remove_interface("br-guest");
     expect_check_set_interface("br-guest2");
@@ -319,6 +326,8 @@ void test_2_hosts_with_same_interface(UNUSED void** state) {
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     amxut_bus_handle_events();
+
+    amxc_var_clean(&query_result);
 }
 
 void test_firewall_close(UNUSED void** state) {
@@ -337,4 +346,39 @@ void test_firewall_close(UNUSED void** state) {
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     amxut_bus_handle_events();
+}
+
+void test_host_with_queried_addresses(UNUSED void** state) {
+    amxd_trans_t trans;
+    amxc_var_t query_result;
+    amxc_var_t* var = NULL;
+
+    amxc_var_init(&query_result);
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_add_inst(&trans, 0, "host-1");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "prplOS");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "QueryAddresses", true);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_host("prplOS", "br-lan", "192.168.1.1", "fe80::2ca0:2bff:fec2:3b91,2a02:1802:94:4330::1");
+    amxut_bus_handle_events();
+
+    // remove 1 ipv6 address from query result
+    amxc_var_set_type(&query_result, AMXC_VAR_ID_LIST); // assuming getAddress query is used and not getFirstParameter
+    var = amxc_var_add(amxc_htable_t, &query_result, NULL);
+    amxc_var_add_key(cstring_t, var, "NetDevName", "br-lan");
+    amxc_var_add_key(cstring_t, var, "Address", "192.168.1.1");
+    var = amxc_var_add(amxc_htable_t, &query_result, NULL);
+    amxc_var_add_key(cstring_t, var, "NetDevName", "br-lan");
+    amxc_var_add_key(cstring_t, var, "Address", "fe80::2ca0:2bff:fec2:3b91");
+    change_netdevname("lan", &query_result);
+    expect_check_remove_host("prplOS", "br-lan");
+    expect_check_add_host("prplOS", "br-lan", "192.168.1.1", "fe80::2ca0:2bff:fec2:3b91");
+    amxut_bus_handle_events();
+
+    amxc_var_clean(&query_result);
 }

@@ -145,6 +145,13 @@ void lan_get_result(amxc_var_t* args, amxc_var_t* ret) {
         amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
         amxc_var_t* entry = amxc_var_add(amxc_htable_t, ret, NULL);
         amxc_var_add_key(cstring_t, entry, "NetDevName", "br-lan");
+        amxc_var_add_key(cstring_t, entry, "Address", "192.168.1.1");
+        entry = amxc_var_add(amxc_htable_t, ret, NULL);
+        amxc_var_add_key(cstring_t, entry, "NetDevName", "br-lan");
+        amxc_var_add_key(cstring_t, entry, "Address", "2a02:1802:94:4330::1");
+        entry = amxc_var_add(amxc_htable_t, ret, NULL);
+        amxc_var_add_key(cstring_t, entry, "NetDevName", "br-lan");
+        amxc_var_add_key(cstring_t, entry, "Address", "fe80::2ca0:2bff:fec2:3b91");
     } else if(strcmp(class, "getFirstParameter") == 0) {
         const char* parameter = GET_CHAR(args, "name");
         assert_non_null(parameter);
@@ -332,7 +339,7 @@ static amxd_status_t _resolvePath(UNUSED amxd_object_t* object,
     return amxd_status_ok;
 }
 
-void change_netdevname(const char* tr181_interface, const char* netdevname) {
+void change_netdevname(const char* tr181_interface, amxc_var_t* result) {
     amxc_var_t sig_data;
     amxc_var_t* data = NULL;
     amxc_var_t* query = NULL;
@@ -344,6 +351,7 @@ void change_netdevname(const char* tr181_interface, const char* netdevname) {
     amxc_var_init(&sig_data);
     amxc_var_set_type(&sig_data, AMXC_VAR_ID_HTABLE);
     data = amxc_var_add_new_key(&sig_data, "Result");
+    amxc_var_copy(data, result);
 
     amxc_var_for_each(var, &dummy_open_queries) {
         const char* class = GET_CHAR(var, "class");
@@ -355,14 +363,7 @@ void change_netdevname(const char* tr181_interface, const char* netdevname) {
            (strcmp(flag, "ipv4 || ipv6") != 0)) {
             continue;
         }
-        if(strcmp(class, "getAddrs") == 0) {
-            amxc_var_t* entry = NULL;
-            amxc_var_set_type(data, AMXC_VAR_ID_LIST);
-            entry = amxc_var_add(amxc_htable_t, data, NULL);
-            amxc_var_add_key(cstring_t, entry, "NetDevName", netdevname);
-        } else if(strcmp(class, "getFirstParameter") == 0) {
-            amxc_var_set(cstring_t, data, netdevname);
-        }
+
         query = var;
     }
     assert_non_null(query);

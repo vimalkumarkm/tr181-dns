@@ -69,14 +69,25 @@
 #include "dm_common.h"
 #include "netdevname.h"
 
+#include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
 #include <ipat/ipat.h>
 
 #define ME "host"
 
+typedef struct {
+    const char* name;
+    char* netdevname;
+    char* old_hostname;
+    bool is_enabled;
+    amxd_object_t* obj;
+    netmodel_query_t* query_getaddrs;
+} host_t;
+
 static bool host_remove_host(const char* interface, const char* name) {
     amxc_var_t args;
     amxc_var_t ret;
+    bool rv = false;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
@@ -85,12 +96,16 @@ static bool host_remove_host(const char* interface, const char* name) {
     amxc_var_add_key(cstring_t, &args, "name", name);
     amxc_var_add_key(cstring_t, &args, "interface", interface);
 
-    remove_host(&args, &ret);
+    when_failed_trace(remove_host(&args, &ret), exit, ERROR, "Failed to remove %s", name);
 
+    SAH_TRACEZ_INFO(ME, "remove %s", name);
+
+    rv = true;
+
+exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-
-    return true;
+    return rv;
 }
 
 static host_addr_t* new_host_addr(amxd_object_t* obj) {
@@ -149,13 +164,16 @@ static bool host_add_host(const char* interface, const char* name, amxd_object_t
         count++;
     }
 
-    if(count > 0) {
-        rv = add_host(&args, &ret) == 0;
-    }
+    when_false_trace(count > 0, exit, INFO, "don't add %s because it has no addresses", name);
+    when_failed_trace(add_host(&args, &ret), exit, ERROR, "Failed to add %s", name);
 
+    SAH_TRACEZ_INFO(ME, "add %s", name);
+
+    rv = true;
+
+exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-
     return rv;
 }
 
@@ -164,6 +182,7 @@ static bool host_remove_host_address(const char* interface, const char* name, co
     amxc_var_t ret;
     amxc_var_t* ipv4 = NULL;
     amxc_var_t* ipv6 = NULL;
+    bool rv = false;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
@@ -174,12 +193,15 @@ static bool host_remove_host_address(const char* interface, const char* name, co
     ipv6 = amxc_var_add_key(amxc_llist_t, &args, "ipv6_addresses", NULL);
     amxc_var_add(cstring_t, family == AF_INET ? ipv4 : ipv6, ip_address);
 
-    remove_host_address(&args, &ret);
+    when_failed_trace(remove_host_address(&args, &ret), exit, ERROR, "Failed to remove address of %s", name);
 
+    SAH_TRACEZ_INFO(ME, "remove %s from %s", ip_address, name);
+    rv = true;
+
+exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-
-    return true;
+    return rv;
 }
 
 static bool host_add_host_address(const char* interface, const char* name, const char* ip_address, int family) {
@@ -198,17 +220,16 @@ static bool host_add_host_address(const char* interface, const char* name, const
     ipv6 = amxc_var_add_key(amxc_llist_t, &args, "ipv6_addresses", NULL);
     amxc_var_add(cstring_t, family == AF_INET ? ipv4 : ipv6, ip_address);
 
-    rv = add_host(&args, &ret) == 0;
+    when_failed_trace(add_host(&args, &ret), exit, ERROR, "Failed to add %s", name);
 
+    SAH_TRACEZ_INFO(ME, "add %s for %s", ip_address, name);
+
+    rv = true;
+
+exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-
     return rv;
-}
-
-static void host_close_queries(host_t* host) {
-    CLOSE_QUERY(host->query_netdevname);
-    FREE(host->netdevname);
 }
 
 static void host_disable(host_t* host, bool cleanup) {
@@ -221,7 +242,8 @@ static void host_disable(host_t* host, bool cleanup) {
         host->is_enabled = false;
     }
     if(cleanup) {
-        host_close_queries(host);
+        CLOSE_QUERY(host->query_getaddrs);
+        FREE(host->netdevname);
     }
     FREE(host->old_hostname);
 }
@@ -331,7 +353,57 @@ exit:
     FREE(host_addr->old_ipaddr);
 }
 
-static void host_netdevname_changed(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
+static void update_ipaddress_objects(host_t* host, const amxc_var_t* result) {
+    amxd_trans_t trans;
+    amxc_var_t addresses_to_add;
+
+    amxd_trans_init(&trans);
+    amxc_var_init(&addresses_to_add);
+    amxc_var_set_type(&addresses_to_add, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_for_each(var, result) {
+        amxc_var_add_new_key(&addresses_to_add, GET_CHAR(var, "Address"));
+    }
+
+    // try to reuse existing objects
+    amxd_object_for_each(instance, it, amxd_object_findf(host->obj, ".IPAddress")) {
+        amxd_object_t* ipaddr_obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        const char* ipaddr = NULL;
+        amxc_var_t* addresses_var = NULL;
+
+        ipaddr = object_da_string(ipaddr_obj, "IPAddress");
+
+        addresses_var = GET_ARG(&addresses_to_add, ipaddr);
+        if(addresses_var == NULL) {
+            amxd_trans_select_object(&trans, ipaddr_obj);
+            amxd_trans_select_pathf(&trans, ".^");
+            amxd_trans_del_inst(&trans, amxd_object_get_index(ipaddr_obj), NULL);
+            if(ipaddr_obj->priv != NULL) {
+                host_addr_t* host_addr = (host_addr_t*) ipaddr_obj->priv;
+                host_addr->is_enabled = false; // the destroy handler should not let the backend remove the host address
+            }
+            continue;
+        }
+
+        amxc_var_delete(&addresses_var); // remove from list so no new object is created
+    }
+
+    amxc_var_for_each(var, &addresses_to_add) {
+        amxd_trans_select_object(&trans, host->obj);
+        amxd_trans_select_pathf(&trans, ".IPAddress");
+        amxd_trans_add_inst(&trans, 0, NULL);
+        amxd_trans_set_value(cstring_t, &trans, "IPAddress", amxc_var_key(var));
+    }
+
+    if(amxd_trans_apply(&trans, get_dm()) != amxd_status_ok) {
+        SAH_TRACEZ_ERROR(ME, "Transaction failed");
+    }
+
+    amxd_trans_clean(&trans);
+    amxc_var_clean(&addresses_to_add);
+}
+
+static void host_getaddrs_changed(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     host_t* host = (host_t*) priv;
     const char* netdevname = GETP_CHAR(result, "0.NetDevName");
     char* old_netdevname = NULL;
@@ -347,14 +419,20 @@ static void host_netdevname_changed(UNUSED const char* sig_name, const amxc_var_
         host->netdevname = strdup(netdevname);
     }
 
-    SAH_TRACEZ_INFO(ME, "%s netdevname query result changed", host->name);
+    SAH_TRACEZ_INFO(ME, "%s getaddrs query result changed", host->name);
 
-    if(host->query_netdevname != NULL) {
+    if(amxd_object_get_value(bool, host->obj, "QueryAddresses", NULL)) {
+        update_ipaddress_objects(host, result);
+    }
+
+    if(host->query_getaddrs != NULL) {
         if(old_netdevname != NULL) {
             char* tmp = host->netdevname;
             host->netdevname = old_netdevname;
             host_disable(host, false);
             host->netdevname = tmp;
+        } else {
+            host_disable(host, false);
         }
         host_enable(host);
     } // else called from openQuery
@@ -365,18 +443,20 @@ static bool host_iface_changed(host_t* host) {
     bool rv = false;
     const char* iface = NULL;
 
+    when_false_status(host->query_getaddrs == NULL, exit, rv = true);
+
     iface = object_da_string(host->obj, "Interface");
     when_str_empty_trace(iface, exit, ERROR, "%s misconfigured because Interface is empty", host->name);
 
-    host->query_netdevname = query_netdevname(iface, host_netdevname_changed, host);
-    when_null_trace(host->query_netdevname, exit, ERROR, "Failed to open query");
+    host->query_getaddrs = query_getaddrs(iface, host_getaddrs_changed, host);
+    when_null_trace(host->query_getaddrs, exit, ERROR, "Failed to open query");
 
     rv = true;
 exit:
     return rv;
 }
 
-static void new_host(amxd_object_t* obj) {
+static void host_changed(amxd_object_t* obj) {
     host_t* host = NULL;
 
     if(obj->priv == NULL) {
@@ -393,10 +473,13 @@ static void new_host(amxd_object_t* obj) {
         amxd_object_set_attr(obj, amxd_oattr_persistent, ((origin == NULL) || (strcmp(origin, "Static") == 0)));
     } else {
         host = (host_t*) obj->priv;
-        host_disable(host, true);
+        host_disable(host, false); // close queries only if Interface changed (not if Name changed)
     }
 
-    when_false(host_can_enable(host), exit);
+    if(!host_can_enable(host)) {
+        host_disable(host, true); // close queries
+        goto exit;
+    }
     when_false(host_iface_changed(host), exit);
 
     host_enable(host);
@@ -411,7 +494,7 @@ void _host_added(UNUSED const char* const sig_name,
     amxd_object_t* templ = amxd_dm_signal_get_object(get_dm(), data);
     amxd_object_t* obj = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
 
-    new_host(obj);
+    host_changed(obj);
 }
 
 amxd_status_t _host_removed(amxd_object_t* obj,
@@ -462,7 +545,11 @@ void _host_changed(UNUSED const char* const sig_name,
         host->old_hostname = strdup(old_hostname);
     }
 
-    new_host(obj);
+    if(GETP_ARG(data, "parameters.Interface.to")) {
+        host_disable(host, true);
+    }
+
+    host_changed(obj);
 exit:
     return;
 }
@@ -472,9 +559,13 @@ void _host_address_added(UNUSED const char* const sig_name,
                          UNUSED void* const priv) {
     amxd_object_t* templ = amxd_dm_signal_get_object(get_dm(), data);
     amxd_object_t* ipaddress_obj = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
+    amxd_object_t* host_obj = NULL;
     host_addr_t* host_addr = NULL;
 
     when_null(ipaddress_obj, exit);
+    host_obj = amxd_object_findf(ipaddress_obj, ".^.^");
+    when_true_trace(amxd_object_get_value(bool, host_obj, "QueryAddresses", NULL), exit, INFO, "%s change ignored", amxd_object_get_name(ipaddress_obj, AMXD_OBJECT_NAMED));
+
     if(ipaddress_obj->priv == NULL) {
         host_addr = new_host_addr(ipaddress_obj);
         when_null(host_addr, exit);
@@ -518,10 +609,15 @@ void _host_address_changed(UNUSED const char* const sig_name,
                            const amxc_var_t* const data,
                            UNUSED void* const priv) {
     amxd_object_t* ipaddress_obj = amxd_dm_signal_get_object(get_dm(), data);
+    amxd_object_t* host_obj = NULL;
     host_addr_t* host_addr = NULL;
     const char* from = NULL;
 
     when_null(ipaddress_obj, exit);
+
+    host_obj = amxd_object_findf(ipaddress_obj, ".^.^");
+    when_true_trace(amxd_object_get_value(bool, host_obj, "QueryAddresses", NULL), exit, INFO, "%s change ignored", amxd_object_get_name(ipaddress_obj, AMXD_OBJECT_NAMED));
+
     when_null_trace(ipaddress_obj->priv, exit, ERROR, "%s priv data is NULL", amxd_object_get_name(ipaddress_obj, AMXD_OBJECT_NAMED));
     host_addr = (host_addr_t*) ipaddress_obj->priv;
 
@@ -539,6 +635,6 @@ exit:
 void hosts_start(void) {
     amxd_object_for_each(instance, it, amxd_dm_findf(get_dm(), "DNS.%sHost.", get_prefix())) {
         amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
-        new_host(obj);
+        host_changed(obj);
     }
 }
