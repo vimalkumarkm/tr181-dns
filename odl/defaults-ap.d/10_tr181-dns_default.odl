@@ -38,7 +38,7 @@
             object Server {
                 instance add("lo") {
                     parameter Type = "Static";
-                    parameter Interface = "Device.IP.Interface.1.";
+                    parameter Interface = "${ip_intf_lo}";
                     parameter DNSServer = "127.0.0.1";
                     parameter Enable = true;
                 }

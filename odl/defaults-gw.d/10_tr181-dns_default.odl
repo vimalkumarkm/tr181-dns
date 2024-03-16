@@ -10,7 +10,7 @@
                     parameter Interface = "Device.Logical.Interface.3.";
                 }
                 instance add("lcm") {
-                    parameter Interface = "Device.IP.Interface.5.";
+                    parameter Interface = "${ip_intf_lcm}";
                 }
             }
 
@@ -61,7 +61,7 @@
             object Server {
                 instance add("lo") {
                     parameter Type = "Static";
-                    parameter Interface = "Device.IP.Interface.1.";
+                    parameter Interface = "${ip_intf_lo}";
                     parameter DNSServer = "127.0.0.1";
                     parameter Enable = true;
                 }
