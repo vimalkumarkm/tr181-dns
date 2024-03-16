@@ -1,3 +1,9 @@
+tr181-dns (2.10.1) unstable; urgency=medium
+
+  * Rework TR-181 interface stacks indexing number
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 16 Mar 2024 17:12:35 +0000
+
 tr181-dns (2.10.0) unstable; urgency=medium
 
   * DUT doesn't resolve its hostname
