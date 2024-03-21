@@ -1,3 +1,9 @@
+tr181-dns (2.10.2) unstable; urgency=medium
+
+  * After reboot all hosts are disconnected (AKA amb timeouts)
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 21 Mar 2024 09:05:11 +0000
+
 tr181-dns (2.10.1) unstable; urgency=medium
 
   * Rework TR-181 interface stacks indexing number
