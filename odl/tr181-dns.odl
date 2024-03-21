@@ -34,6 +34,14 @@
     pcm_svc_config = {
         "Objects" = "DNS"
     };
+
+    ubus = {
+        register-on-start-event = true
+    };
+
+    pcb = {
+        register-on-start-event = true
+    };
 }
 
 requires "Firewall.";
