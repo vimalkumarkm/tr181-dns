@@ -76,14 +76,16 @@
 
 #define ME "dns"
 
+#define DNSSERVER_DEFAULT ""
+
 static bool core_can_enable(common_t* core);
 static bool core_iface_changed(common_t* core);
 
-static core_type_t get_core_type(amxd_object_t* obj) {
+static core_type_t set_core_type(common_t* core) {
     amxd_object_t* unknown_obj = NULL;
     core_type_t core_type = CORE_DONT_CARE;
 
-    unknown_obj = amxd_object_findf(obj, ".^.^");
+    unknown_obj = amxd_object_findf(core->obj, ".^.^");
     if(unknown_obj == amxd_dm_findf(get_dm(), "DNS.Client.")) {
         core_type = CORE_IS_CLIENT;
         goto exit;
@@ -94,16 +96,79 @@ static core_type_t get_core_type(amxd_object_t* obj) {
         goto exit;
     }
 
-    unknown_obj = amxd_object_findf(obj, ".^.^.^");
+    unknown_obj = amxd_object_findf(core->obj, ".^.^.^");
     if(unknown_obj == amxd_dm_findf(get_dm(), "DNS.%sForwardZone.", get_prefix())) {
         core_type = CORE_IS_FWZONE;
         goto exit;
     }
 
-    SAH_TRACEZ_ERROR(ME, "Unknown object type");
+    SAH_TRACEZ_ERROR(ME, "Failed to identify object %s", core->name);
 
 exit:
+    core->type = core_type;
     return core_type;
+}
+
+static dns_type_t set_core_origin(common_t* core) {
+    dns_type_t origin = DNS_TYPE_ERROR;
+    const char* type = NULL;
+
+    type = object_da_string(core->obj, "Type");
+    when_str_empty_trace(type, exit, ERROR, "Type of %s is empty", core->name);
+
+    if(strcmp(type, "Static") == 0) {
+        origin = DNS_STATIC;
+    } else if(strcmp(type, "DHCPv4") == 0) {
+        origin = DNS_DHCPv4;
+    } else if(strcmp(type, "DHCPv6") == 0) {
+        origin = DNS_DHCPv6;
+    } else if(strcmp(type, "RouterAdvertisement") == 0) {
+        origin = DNS_RA;
+    } else if(strcmp(type, "IPCP") == 0) {
+        origin = DNS_IPCP;
+    } else {
+        SAH_TRACEZ_ERROR(ME, "%s has unsupported type: '%s'", core->name, type);
+    }
+
+exit:
+    core->origin = origin;
+    return origin;
+}
+
+static void set_upgrade_and_reboot_persistence(common_t* core) {
+    bool persistent = true;
+    const char* params[] = {
+        "DNSServer",
+        NULL
+    };
+
+    persistent = (core->origin == DNS_STATIC);
+
+    for(int i = 0; params[i] != NULL; i++) {
+        amxd_param_t* param = NULL;
+        param = amxd_object_get_param_def(core->obj, params[i]);
+        if(param == NULL) {
+            SAH_TRACEZ_WARNING(ME, "%s can't update persistency of parameter %s", core->name, params[i]);
+            continue;
+        }
+        amxd_param_set_attr(param, amxd_pattr_persistent, persistent);
+    }
+}
+
+static bool core_set_dnsserver(common_t* core, const char* server) {
+    amxd_trans_t trans;
+    bool rv = false;
+
+    amxd_trans_init(&trans);
+
+    amxd_trans_select_object(&trans, core->obj);
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", server);
+    when_failed_trace(amxd_trans_apply(&trans, get_dm()), exit, INFO, "Transaction failed");
+
+    rv = true;
+exit:
+    amxd_trans_clean(&trans);
+    return rv;
 }
 
 static void core_close_queries(common_t* core) {
@@ -114,7 +179,7 @@ static void core_close_queries(common_t* core) {
 
     if(core->query_dnsserver != NULL) {
         CLOSE_QUERY(core->query_dnsserver);
-        set_dnsserver(core->obj, "");
+        core_set_dnsserver(core, DNSSERVER_DEFAULT);
     } // else don't set DNSServer because type might be Static
 }
 
@@ -246,6 +311,8 @@ static void core_dnsserver_changed(UNUSED const char* sig_name, const amxc_var_t
             break;
         }
 
+        when_true_trace(object == core->obj, exit, INFO, "%s already uses dnsserver '%s'", core->name, dnsserver);
+
         SAH_TRACEZ_INFO(ME, "dnsserver %s already in use by %s", dnsserver, amxd_object_get_path(object, AMXD_OBJECT_NAMED));
         dnsserver = NULL;
     }
@@ -257,10 +324,10 @@ update_dnsserver:
     }
 
     if(dnsserver == NULL) {
-        dnsserver = "";
+        dnsserver = DNSSERVER_DEFAULT;
     }
 
-    set_dnsserver(core->obj, dnsserver);
+    core_set_dnsserver(core, dnsserver);
 
     SAH_TRACEZ_INFO(ME, "%s uses dnsserver '%s'", core->name, dnsserver);
 
@@ -275,7 +342,6 @@ exit:
 static bool core_can_enable(common_t* core) {
     bool can_enable = false;
     const char* iface = NULL;
-    dns_type_t type = DNS_TYPE_ERROR;
 
     if(!amxd_object_get_value(bool, core->obj, "Enable", NULL)) {
         set_status(core->obj, DISABLED);
@@ -295,14 +361,7 @@ static bool core_can_enable(common_t* core) {
         goto exit;
     }
 
-    type = to_type(object_da_string(core->obj, "Type"));
-    if(type == DNS_TYPE_ERROR) {
-        SAH_TRACEZ_ERROR(ME, "%s misconfigured because of Type", core->name);
-        set_status(core->obj, ERROR);
-        goto exit;
-    }
-
-    if(type == DNS_STATIC) {
+    if(core->origin == DNS_STATIC) {
         const char* ipaddr = NULL;
         int ipaddr_family = AF_INET_INVALID;
 
@@ -320,7 +379,6 @@ exit:
 
 static bool core_iface_changed(common_t* core) {
     bool rv = false;
-    dns_type_t type = DNS_TYPE_ERROR;
     const char* iface = NULL;
 
     if(core->query_netdevname != NULL) {
@@ -332,14 +390,12 @@ static bool core_iface_changed(common_t* core) {
     iface = object_da_string(core->obj, "Interface");
     when_str_empty_trace(iface, exit, ERROR, "%s misconfigured because Interface is empty", core->name);
 
-    type = to_type(object_da_string(core->obj, "Type"));
-    when_false_trace(type != DNS_TYPE_ERROR, exit, ERROR, "%s misconfigured because of Type", core->name);
-
     core->query_netdevname = query_netdevname(iface, core_netdevname_changed, core);
     when_null_trace(core->query_netdevname, exit, ERROR, "Failed to open query");
 
-    if(type != DNS_STATIC) {
-        core->query_dnsserver = query_dnsservers(iface, type, core_dnsserver_changed, core);
+    if(core->origin != DNS_STATIC) {
+        core_set_dnsserver(core, DNSSERVER_DEFAULT);
+        core->query_dnsserver = query_dnsservers(iface, core->origin, core_dnsserver_changed, core);
         when_null_trace(core->query_dnsserver, exit, ERROR, "Failed to open query");
     }
 
@@ -369,11 +425,12 @@ static bool core_changed(amxd_object_t* obj) {
         core->obj = obj;
         obj->priv = core;
         core->name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
-        core->type = get_core_type(obj);
-        if(core->type == CORE_DONT_CARE) {
+        if((set_core_type(core) == CORE_DONT_CARE) ||
+           (set_core_origin(core) == DNS_TYPE_ERROR)) {
             free(core);
             goto exit;
         }
+        set_upgrade_and_reboot_persistence(core);
         if(core->type == CORE_IS_RELAY) {
             if(relay_is_blocked(core)) {
                 core_block(core);
@@ -495,8 +552,7 @@ void _core_changed(UNUSED const char* const sig_name,
     core = (common_t*) obj->priv;
 
     if(is_only_change(GET_ARG(data, "parameters"), "DNSServer")) {
-        dns_type_t type = to_type(object_da_string(obj, "Type"));
-        when_true_trace(type != DNS_STATIC, exit, INFO, "Ignore DNSServer change because Type!=Static");
+        when_true_trace(core->origin != DNS_STATIC, exit, INFO, "Ignore DNSServer change because Type!=Static");
     }
 
     if(core->old_dnsserver != NULL) {

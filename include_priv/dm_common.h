@@ -113,6 +113,7 @@ typedef struct {
     bool is_blocked;
     bool is_validated;
     core_type_t type;
+    dns_type_t origin;
     amxd_object_t* obj;
     netmodel_query_t* query_netdevname;
     netmodel_query_t* query_dnsserver;

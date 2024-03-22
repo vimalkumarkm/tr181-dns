@@ -77,4 +77,6 @@ void test_config_remove(void** state);
 void test_change_dnsmode(void** state);
 void test_change_ipv6dnsmode(void** state);
 
+void test_relay_type_dynamic_with_static_dnsserver(void** state);
+
 #endif // __TEST_START_STOP_H__

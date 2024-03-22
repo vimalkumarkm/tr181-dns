@@ -92,11 +92,6 @@ bool relay_is_blocked(common_t* core) {
     const char* expected_value = NULL;
     const char* dnsmode = NULL;
     bool is_blocked = true;
-    dns_type_t type = DNS_TYPE_ERROR;
-
-#ifndef SAHTRACES_ENABLED
-    (void) core;
-#endif
 
     config_obj = relay_get_config_object();
     if(config_obj == NULL) {
@@ -105,10 +100,9 @@ bool relay_is_blocked(common_t* core) {
         goto exit;
     }
 
-    type = to_type(object_da_string(core->obj, "Type"));
-    when_true(type == DNS_TYPE_ERROR, exit);
+    when_true(core->origin == DNS_TYPE_ERROR, exit);
 
-    if(type == DNS_STATIC) {
+    if(core->origin == DNS_STATIC) {
         const char* ipaddr = NULL;
         int ipaddr_family = AF_INET_INVALID;
 
@@ -121,7 +115,7 @@ bool relay_is_blocked(common_t* core) {
         param = (ipaddr_family == AF_INET) ? "DNSMode" : "IPv6DNSMode";
         expected_value = "Static";
     } else {
-        param = type_is_ipv4(type) ? "DNSMode" : "IPv6DNSMode";
+        param = type_is_ipv4(core->origin) ? "DNSMode" : "IPv6DNSMode";
         expected_value = "Dynamic";
     }
 

@@ -545,3 +545,25 @@ void test_change_ipv6dnsmode(UNUSED void** state) {
     expect_check_add_server(true, "eth0", "ra-1", "2a02:1802:94:4200::10");
     amxut_bus_handle_events();
 }
+
+void test_relay_type_dynamic_with_static_dnsserver(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "8.8.8.8"); // should be the same as returned by netmodel query
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-2");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    expect_check_add_server(true, "eth0", "dhcpv4-2", "8.8.4.4");
+    amxut_bus_handle_events();
+}

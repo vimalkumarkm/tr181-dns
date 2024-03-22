@@ -470,7 +470,7 @@ static void host_changed(amxd_object_t* obj) {
         obj->priv = host;
 
         origin = object_da_string(obj, "Origin");
-        amxd_object_set_attr(obj, amxd_oattr_persistent, ((origin == NULL) || (strcmp(origin, "Static") == 0)));
+        amxd_object_set_attr(obj, amxd_oattr_persistent, ((origin == NULL) || (strcmp(origin, "Static") == 0))); // reboot and upgrade persistence
     } else {
         host = (host_t*) obj->priv;
         host_disable(host, false); // close queries only if Interface changed (not if Name changed)
