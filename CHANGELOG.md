@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.10.3 - 2024-03-22(14:37:17 +0000)
+
+### Fixes
+
+- no DNS after upgrade
+
 ## Release v2.10.2 - 2024-03-21(09:05:10 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+tr181-dns (2.10.3) unstable; urgency=medium
+
+  * no DNS after upgrade
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 22 Mar 2024 14:37:17 +0000
+
 tr181-dns (2.10.2) unstable; urgency=medium
 
   * After reboot all hosts are disconnected (AKA amb timeouts)
