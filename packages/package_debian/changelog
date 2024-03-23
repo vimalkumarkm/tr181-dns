@@ -1,3 +1,9 @@
+tr181-dns (2.11.0) unstable; urgency=medium
+
+  * Add tr181-device proxy odl files to components
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 23 Mar 2024 13:25:01 +0000
+
 tr181-dns (2.10.3) unstable; urgency=medium
 
   * no DNS after upgrade
