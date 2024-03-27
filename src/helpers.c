@@ -105,3 +105,28 @@ void set_status(amxd_object_t* obj, status_t status) {
 exit:
     amxd_trans_clean(&trans);
 }
+
+bool unset_param_persistency(amxd_param_t* param) {
+    bool rv = false;
+
+    when_null(param, exit);
+
+    amxd_param_set_attr(param, amxd_pattr_persistent, false);
+    amxd_param_unset_flag(param, "upc");
+    amxd_param_unset_flag(param, "usersetting");
+
+    rv = true;
+exit:
+    return rv;
+}
+
+bool unset_object_persistency(amxd_object_t* obj) {
+    amxd_object_set_attr(obj, amxd_oattr_persistent, false);
+
+    amxd_object_for_each(parameter, it, obj) {
+        amxd_param_t* param = amxc_llist_it_get_data(it, amxd_param_t, it);
+        unset_param_persistency(param);
+    }
+
+    return true;
+}

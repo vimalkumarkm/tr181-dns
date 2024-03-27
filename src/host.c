@@ -80,6 +80,7 @@ typedef struct {
     char* netdevname;
     char* old_hostname;
     bool is_enabled;
+    bool is_static;
     amxd_object_t* obj;
     netmodel_query_t* query_getaddrs;
 } host_t;
@@ -470,7 +471,11 @@ static void host_changed(amxd_object_t* obj) {
         obj->priv = host;
 
         origin = object_da_string(obj, "Origin");
-        amxd_object_set_attr(obj, amxd_oattr_persistent, ((origin == NULL) || (strcmp(origin, "Static") == 0))); // reboot and upgrade persistence
+        if((origin == NULL) || (strcmp(origin, "Static") == 0)) {
+            host->is_static = true;
+        } else {
+            unset_object_persistency(obj);
+        }
     } else {
         host = (host_t*) obj->priv;
         host_disable(host, false); // close queries only if Interface changed (not if Name changed)
@@ -561,10 +566,20 @@ void _host_address_added(UNUSED const char* const sig_name,
     amxd_object_t* ipaddress_obj = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
     amxd_object_t* host_obj = NULL;
     host_addr_t* host_addr = NULL;
+    host_t* host = NULL;
+    bool address_is_dynamic = false;
 
     when_null(ipaddress_obj, exit);
     host_obj = amxd_object_findf(ipaddress_obj, ".^.^");
-    when_true_trace(amxd_object_get_value(bool, host_obj, "QueryAddresses", NULL), exit, INFO, "%s change ignored", amxd_object_get_name(ipaddress_obj, AMXD_OBJECT_NAMED));
+    host = (host_t*) host_obj->priv;
+    when_null_trace(host, exit, ERROR, "Host %s priv data is empty", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED));
+    address_is_dynamic = amxd_object_get_value(bool, host_obj, "QueryAddresses", NULL);
+
+    if((address_is_dynamic || !host->is_static)) {
+        unset_object_persistency(ipaddress_obj);
+    }
+
+    when_true_trace(address_is_dynamic, exit, INFO, "%s change ignored", amxd_object_get_name(ipaddress_obj, AMXD_OBJECT_NAMED));
 
     if(ipaddress_obj->priv == NULL) {
         host_addr = new_host_addr(ipaddress_obj);

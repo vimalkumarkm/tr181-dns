@@ -145,6 +145,7 @@
 
                 /**
                  * DNS server IP address.
+                 * only reboot / upgrade persistent if Type==Static
                  * @version 1.0
                  */
                 %persistent string DNSServer {
@@ -166,7 +167,10 @@
                  * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
                  * @version 1.0
                  */
-                %persistent %read-only string Type = "Static";
+                %persistent %read-only string Type = "Static" {
+                    on action validate call check_enum ["Static", "DHCPv4", "DHCPv6", "RouterAdvertisement", "IPCP"];
+                    userflags %usersetting;
+                }
 
                 /**
                  * Information for the failover algorithm.

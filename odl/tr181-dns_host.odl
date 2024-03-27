@@ -2,6 +2,7 @@
     select DNS {
         /**
          * The Host object contains the translation of a LAN hostname to an IP address.
+         * only reboot / upgrade persistent for hosts with Origin==Static
          * @version 1.0
          */
         %persistent object '${prefix_}Host'[] {
@@ -14,6 +15,7 @@
              */
             %persistent %unique %key string Alias {
                 on action validate call check_maximum_length 64;
+                userflags %usersetting;
             }
 
             /**
@@ -54,10 +56,13 @@
              * If set to true, NetModel is queried for ipv4 and ipv6 addresses of Interface.
              * @version 1.0
              */
-            %persistent %protected %read-only bool QueryAddresses = false;
+            %persistent %protected %read-only bool QueryAddresses = false {
+                userflags %upc;
+            }
 
             /**
              * IP addresses associated with this host.
+             * only reboot / upgrade persistent for hosts with Origin==Static and QueryAddresses==false
              * @version 1.0
              */
             %persistent object IPAddress[] {

@@ -88,7 +88,7 @@
                  * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
                  * @version 1.0
                  */
-                %persistent %read-only  string Type = "Static" {
+                %persistent %read-only string Type = "Static" {
                     on action validate call check_enum ["DHCPv4", "DHCPv6", "RouterAdvertisement", "IPCP", "Static"];
                 }
             }

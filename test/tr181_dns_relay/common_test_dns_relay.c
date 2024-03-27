@@ -93,6 +93,14 @@ void test_relay_type_static_add(UNUSED void** state) {
     amxd_trans_clean(&trans);
     expect_check_add_server(true, "eth0", "dns-1", "8.8.8.8");
     amxut_bus_handle_events();
+
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(amxut_bus_dm(), "DNS.Relay.Forwarding.dns-1");
+    assert_non_null(obj);
+    amxd_param_t* param = NULL;
+    param = amxd_object_get_param_def(obj, "DNSServer");
+    assert_true(amxd_param_has_flag(param, "usersetting"));
+    assert_true(amxd_param_is_attr_set(param, amxd_pattr_persistent));
 }
 
 void test_relay_type_static_change_enable(UNUSED void** state) {
@@ -160,6 +168,14 @@ void test_relay_type_dhcpv4_add(UNUSED void** state) {
     print_message("expectation: 'DNS.Relay.Forwarding.dns-1.DNSServer' should have the first DHCPv4 option 6\n");
     expect_check_add_server(true, "eth0", "dns-1", "8.8.8.8");
     amxut_bus_handle_events();
+
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(amxut_bus_dm(), "DNS.Relay.Forwarding.dns-1");
+    assert_non_null(obj);
+    amxd_param_t* param = NULL;
+    param = amxd_object_get_param_def(obj, "DNSServer");
+    assert_false(amxd_param_has_flag(param, "usersetting"));
+    assert_false(amxd_param_is_attr_set(param, amxd_pattr_persistent));
 }
 
 void test_relay_type_dhcpv4_add_second(UNUSED void** state) {

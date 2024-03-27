@@ -135,26 +135,6 @@ exit:
     return origin;
 }
 
-static void set_upgrade_and_reboot_persistence(common_t* core) {
-    bool persistent = true;
-    const char* params[] = {
-        "DNSServer",
-        NULL
-    };
-
-    persistent = (core->origin == DNS_STATIC);
-
-    for(int i = 0; params[i] != NULL; i++) {
-        amxd_param_t* param = NULL;
-        param = amxd_object_get_param_def(core->obj, params[i]);
-        if(param == NULL) {
-            SAH_TRACEZ_WARNING(ME, "%s can't update persistency of parameter %s", core->name, params[i]);
-            continue;
-        }
-        amxd_param_set_attr(param, amxd_pattr_persistent, persistent);
-    }
-}
-
 static bool core_set_dnsserver(common_t* core, const char* server) {
     amxd_trans_t trans;
     bool rv = false;
@@ -430,7 +410,9 @@ static bool core_changed(amxd_object_t* obj) {
             free(core);
             goto exit;
         }
-        set_upgrade_and_reboot_persistence(core);
+        if(core->origin != DNS_STATIC) {
+            unset_param_persistency(amxd_object_get_param_def(core->obj, "DNSServer"));
+        }
         if(core->type == CORE_IS_RELAY) {
             if(relay_is_blocked(core)) {
                 core_block(core);

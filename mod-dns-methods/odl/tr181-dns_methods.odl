@@ -76,12 +76,11 @@ import "mod-dns-methods.so" as dns_methods;
          * @param Interface The interface over which the DNS query is received.
          * @param IPAddresses Comma separated list of IP addresses that should be added.
          * @param Exclusive If Exclusive is true then remove the existing IP address list and replace it with the new list. Otherwise add the missing ip addresses to the list.
-         * @param Persistent If set to false, the created Host instance will not be persistent (default is true).
          * @error invalid_function_argument
          * @return string (alias)
          * @version 1.0
          */
-        %protected string SetHost(%in string Alias, %in string Name, %in string Origin, %in bool Enable, %in string Interface, %in csv_string IPAddresses, %in bool Exclusive, %in bool Persistent = true);
+        %protected string SetHost(%in string Alias, %in string Name, %in string Origin, %in bool Enable, %in string Interface, %in csv_string IPAddresses, %in bool Exclusive);
 
         /**
          * Method to remove a Host instance.

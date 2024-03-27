@@ -145,6 +145,14 @@ void test_host_address_add(UNUSED void** state) {
     print_message("expectation: 'add_host' of the dns controller is called because there are instances of IPAddress\n");
     expect_check_add_host("example.com", "br-lan", "192.168.1.100", "");
     amxut_bus_handle_events();
+
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(dm, "DNS.Host.host-1.IPAddress.1.");
+    assert_non_null(obj);
+    amxd_param_t* param = NULL;
+    param = amxd_object_get_param_def(obj, "IPAddress");
+    assert_true(amxd_param_has_flag(param, "usersetting"));
+    assert_true(amxd_param_is_attr_set(param, amxd_pattr_persistent));
 }
 
 void test_host_change_enable(UNUSED void** state) {
@@ -380,5 +388,44 @@ void test_host_with_queried_addresses(UNUSED void** state) {
     expect_check_add_host("prplOS", "br-lan", "192.168.1.1", "fe80::2ca0:2bff:fec2:3b91");
     amxut_bus_handle_events();
 
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(dm, "DNS.Host.host-1.IPAddress.1.");
+    assert_non_null(obj);
+    amxd_param_t* param = NULL;
+    param = amxd_object_get_param_def(obj, "IPAddress");
+    assert_false(amxd_param_has_flag(param, "usersetting"));
+    assert_false(amxd_param_is_attr_set(param, amxd_pattr_persistent));
+
     amxc_var_clean(&query_result);
+}
+
+void test_host_origin_dhcpv4(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-1");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "example.com");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.2.");
+    amxd_trans_set_value(cstring_t, &trans, "Origin", "DHCPv4");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.dhcpv4-1.IPAddress");
+    amxd_trans_add_inst(&trans, 0, "address-1");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "192.168.1.100");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_host("example.com", "br-lan", "192.168.1.100", "");
+    amxut_bus_handle_events();
+
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(dm, "DNS.Host.dhcpv4-1.IPAddress.1.");
+    assert_non_null(obj);
+    amxd_param_t* param = NULL;
+    param = amxd_object_get_param_def(obj, "IPAddress");
+    assert_false(amxd_param_has_flag(param, "usersetting"));
+    assert_false(amxd_param_is_attr_set(param, amxd_pattr_persistent));
 }

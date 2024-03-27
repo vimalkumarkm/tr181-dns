@@ -34,10 +34,10 @@ install: all
 	$(INSTALL) -D -p -m 0664 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-uci.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-methods.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-methods.so
+	$(INSTALL) -D -p -m 0644 mod-dns-methods/odl/$(COMPONENT)_methods.odl $(DEST)/etc/amx/$(COMPONENT)/extensions/$(COMPONENT)_methods.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-dns_mapping.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_methods.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_methods.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_vars.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_vars.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_controllers.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_controllers.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
@@ -71,10 +71,10 @@ package: all
 	$(INSTALL) -D -p -m 0664 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-uci.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dns-methods.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dns-methods.so
+	$(INSTALL) -D -p -m 0644 mod-dns-methods/odl/$(COMPONENT)_methods.odl $(PKGDIR)/etc/amx/$(COMPONENT)/extensions/$(COMPONENT)_methods.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-dns_mapping.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_methods.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_methods.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_vars.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_vars.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_controllers.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_controllers.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
@@ -116,7 +116,6 @@ changelog:
 doc:
 	$(eval ODLFILES += odl/$(COMPONENT).odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_definition.odl)
-	$(eval ODLFILES += odl/$(COMPONENT)_methods.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_vars.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_client.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_relay.odl)
