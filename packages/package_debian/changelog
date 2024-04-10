@@ -1,3 +1,9 @@
+tr181-dns (3.0.1) unstable; urgency=medium
+
+  * Make amxb timeouts configurable
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 10 Apr 2024 07:07:28 +0000
+
 tr181-dns (3.0.0) unstable; urgency=medium
 
   * some instances should not be reboot/upgrade persistent
