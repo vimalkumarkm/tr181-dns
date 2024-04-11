@@ -69,11 +69,11 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_rebind_is_enabled_by_default, test_setup, NULL),
-        cmocka_unit_test_setup_teardown(test_rebind_can_be_disabled, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_rebind_can_be_enabled, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_rebind_protection_exceptions_can_be_added, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_rebind_protection_invalid_exceptions_are_blocked, NULL, test_teardown),
+        cmocka_unit_test(test_rebind_is_enabled_by_default),
+        cmocka_unit_test(test_rebind_can_be_disabled),
+        cmocka_unit_test(test_rebind_can_be_enabled),
+        cmocka_unit_test(test_rebind_protection_exceptions_can_be_added),
+        cmocka_unit_test(test_rebind_protection_invalid_exceptions_are_blocked),
     };
-    return cmocka_run_group_tests(tests, NULL, NULL);
+    return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

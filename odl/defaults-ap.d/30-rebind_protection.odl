@@ -1,0 +1,17 @@
+%populate {
+    object DNS {
+        object  '${prefix_}RebindProtection' {
+            object 'IPExceptions' {
+                /**
+                 * Disable rebind protection for loopback IP's since some spam-blocklists(RBL) need it to function properly.
+                 */
+                instance add() {
+                    parameter Address = "127.0.0.0/8";
+                }
+                instance add() {
+                    parameter Address = "::1/128";
+                }
+            }
+        }
+    }
+}

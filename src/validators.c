@@ -170,7 +170,9 @@ static bool is_private_ipv4_range(const cstring_t address, int range) {
     when_false(inet_aton(address, &in) != 0, exit);
     uint32_t addr = ntohl(in.s_addr);
 
-    if((addr & 0xFF000000) == 0x0A000000) {        // 10.0.0.0/8 (site-local)
+    if((addr & 0xFF000000) == 0x7F000000) {        // 127.0.0.0/8 (loopback)
+        rv = range >= 8;
+    } else if((addr & 0xFF000000) == 0x0A000000) { // 10.0.0.0/8 (site-local)
         rv = range >= 8;
     } else if((addr & 0xFFF00000) == 0xAC100000) { // 172.16.0.0/12 (site-local)
         rv = range >= 12;
@@ -188,13 +190,15 @@ static bool is_private_ipv6_range(UNUSED const cstring_t address, UNUSED int ran
     struct in6_addr in;
     when_false(inet_pton(AF_INET6, address, &in) == 1, exit);
 
-    if(IN6_IS_ADDR_UNIQUELOCAL(&in)) {      // fc00::/7 (unique-local)
+    if(IN6_IS_ADDR_LOOPBACK(&in)) {           // ::1/128 (loopback)
+        rv = range == 128;
+    } else if(IN6_IS_ADDR_UNIQUELOCAL(&in)) { // fc00::/7 (unique-local)
         rv = range >= 7;
-    } else if(IN6_IS_ADDR_SITELOCAL(&in)) { // fec0::/10 (site-local) deprecated => replaced by "unique local"
+    } else if(IN6_IS_ADDR_SITELOCAL(&in)) {   // fec0::/10 (site-local) deprecated => replaced by "unique local"
         rv = range >= 10;
-    } else if(IN6_IS_ADDR_LINKLOCAL(&in)) { // fe80::/10 (link-local)
+    } else if(IN6_IS_ADDR_LINKLOCAL(&in)) {   // fe80::/10 (link-local)
         rv = range >= 10;
-    } else if(IN6_IS_ADDR_V4MAPPED(&in)) {  // ::ffff:0:0/96 (IPv4 mapped on IPv6)
+    } else if(IN6_IS_ADDR_V4MAPPED(&in)) {    // ::ffff:0:0/96 (IPv4 mapped on IPv6)
         rv = range >= 96;
     }
 exit:

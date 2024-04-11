@@ -168,10 +168,16 @@ void test_rebind_protection_exceptions_can_be_added(UNUSED void** state) {
     expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10", "");
     assert_int_equal(add_rebind_exception("IPExceptions", "fe80::/10"), amxd_status_ok);
 
-    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10", "example.com");
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10,::1/128", "");
+    assert_int_equal(add_rebind_exception("IPExceptions", "::1/128"), amxd_status_ok);
+
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10,::1/128,127.0.1.1/24", "");
+    assert_int_equal(add_rebind_exception("IPExceptions", "127.0.1.1/24"), amxd_status_ok);
+
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10,::1/128,127.0.1.1/24", "example.com");
     assert_int_equal(add_rebind_exception("DomainExceptions", "example.com"), amxd_status_ok);
 
-    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10", "example.com,example.org");
+    expect_rebind_changed_event(true, "192.168.18.0/24,10.10.0.0/16,fd00::/8,fe80::/10,::1/128,127.0.1.1/24", "example.com,example.org");
     assert_int_equal(add_rebind_exception("DomainExceptions", "example.org"), amxd_status_ok);
 
     assert_rebind_protection_enable_equals(true);
