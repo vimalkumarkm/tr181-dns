@@ -1,3 +1,9 @@
+tr181-dns (3.0.2) unstable; urgency=medium
+
+  * Device.DNS.X_PRPL-COM_RebindProtection.IPExceptions.{i}.Address not accepting IP from 127.0.0.x/x
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 11 Apr 2024 09:11:39 +0000
+
 tr181-dns (3.0.1) unstable; urgency=medium
 
   * Make amxb timeouts configurable
