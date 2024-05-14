@@ -83,7 +83,7 @@ static amxd_object_t* relay_get_config_object(void) {
 
 static bool type_is_ipv4(dns_type_t type) {
     return ((type == DNS_DHCPv4) ||
-            (type == DNS_IPCP));
+            (type == DNS_IPCP) || (type == DNS_3GPP_NAS));
 }
 
 bool relay_is_blocked(common_t* core) {

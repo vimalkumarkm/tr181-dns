@@ -126,6 +126,8 @@ static dns_type_t set_core_origin(common_t* core) {
         origin = DNS_RA;
     } else if(strcmp(type, "IPCP") == 0) {
         origin = DNS_IPCP;
+    } else if(strcmp(type, "3GPP-NAS") == 0) {
+        origin = DNS_3GPP_NAS;
     } else {
         SAH_TRACEZ_ERROR(ME, "%s has unsupported type: '%s'", core->name, type);
     }

@@ -45,3 +45,7 @@ PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
 CONFIG_SAH_AMX_TR181_DNS_ORDER ?= 30
+ifeq ($(DEFINE_ALL_BOOLEANS),y)
+CONFIG_SAH_AMX_TR181_DNS_CELLULAR ?= y
+endif
+

@@ -85,11 +85,11 @@
                 }
                 /**
                  * Method used to assign the DNSServer address.
-                 * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
+                 * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, 3GPP-NAS, Static
                  * @version 1.0
                  */
                 %persistent %read-only string Type = "Static" {
-                    on action validate call check_enum ["DHCPv4", "DHCPv6", "RouterAdvertisement", "IPCP", "Static"];
+                    on action validate call check_enum ["DHCPv4", "DHCPv6", "RouterAdvertisement", "IPCP", "3GPP-NAS", "Static"];
                 }
             }
         }

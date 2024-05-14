@@ -103,6 +103,7 @@ typedef enum {
     DNS_DHCPv6,
     DNS_RA,
     DNS_IPCP,
+    DNS_3GPP_NAS,
 } dns_type_t;
 
 typedef struct {

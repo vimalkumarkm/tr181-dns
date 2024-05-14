@@ -16,7 +16,7 @@ import "mod-dns-methods.so" as dns_methods;
          * @param Enable
          * @param DNSServer Must be an IPv4 or IPv6 address.
          * @param Interface The interface over which the DNS query is sent.
-         * @param Type One of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
+         * @param Type One of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, 3GPP-NAS, Static
          * @param AddInstance False by default. If addInstance is false and Alias does not yet exist then an error will be returned.
          * @error invalid_function_argument, object_not_found
          * @return string (alias)
@@ -37,7 +37,7 @@ import "mod-dns-methods.so" as dns_methods;
          * Method to remove one or more Forwarding instance(s) that match IP address, interface and type.
          * The default type is: Static
          * @param DNSServers Htable of static DNS server IP addresses.
-         * @param Type One of: DHCPv4, DHCPv6, IPCP, RouterAdvertisement, Static
+         * @param Type One of: DHCPv4, DHCPv6, IPCP, 3GPP-NAS, RouterAdvertisement, Static
          * @error invalid_function_argument
          * @return none.
          * @version 1.0
@@ -50,7 +50,7 @@ import "mod-dns-methods.so" as dns_methods;
          * @param Enable
          * @param DNSServer Must be an IPv4 or IPv6 address.
          * @param Interface The interface over which the DNS query is sent.
-         * @param Type One of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
+         * @param Type One of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, 3GPP-NAS, Static
          * @param AddInstance False by default. If addInstance is false and Alias does not yet exist then an error will be returned.
          * @error invalid_function_argument, object_not_found
          * @return string (alias)
@@ -107,7 +107,7 @@ import "mod-dns-methods.so" as dns_methods;
          * Mode "Dynamic" will enable only instances that are not of type "Static".
          * Other modes compare the instance's Type parameter with the DNS mode.
          * Instances will be created for ip addresses in DNSServers that do not yet exist.
-         * @param Mode One of: DHCPv4, DHCPv6, IPCP, RouterAdvertisement, Static, Dynamic, Any
+         * @param Mode One of: DHCPv4, DHCPv6, IPCP, 3GPP-NAS, RouterAdvertisement, Static, Dynamic, Any
          * @param DNSServers Htable of static DNS server IP addresses.
          * @error invalid_function_argument
          * @return none.

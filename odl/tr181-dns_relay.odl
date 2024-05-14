@@ -112,7 +112,7 @@
             }
 
             /**
-             * DNS Server forwarding policy to be used by the DNS Relay. Entries are either automatically created as result of DHCP (v4 or v6), IPCP, or RA received DNS server information, or are statically configured by the ACS.
+             * DNS Server forwarding policy to be used by the DNS Relay. Entries are either automatically created as result of DHCP (v4 or v6), IPCP, 3GPP-NAS or RA received DNS server information, or are statically configured by the ACS.
              * @version 1.0
              */
             %persistent object Forwarding[] {
@@ -164,11 +164,11 @@
 
                 /**
                  * Method used to assign the DNSServer address.
-                 * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
+                 * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, 3GPP-NAS, Static
                  * @version 1.0
                  */
                 %persistent %read-only string Type = "Static" {
-                    on action validate call check_enum ["Static", "DHCPv4", "DHCPv6", "RouterAdvertisement", "IPCP"];
+                    on action validate call check_enum ["Static", "DHCPv4", "DHCPv6", "RouterAdvertisement", "IPCP", "3GPP-NAS"];
                     userflags %usersetting;
                 }
 

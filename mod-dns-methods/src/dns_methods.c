@@ -217,6 +217,7 @@ static const char* convert_type[] = {
     "DHCPv6",
     "IPCP",
     "RouterAdvertisement",
+    "3GPP-NAS",
 };
 
 amxd_status_t _DeleteForwardings(UNUSED amxd_object_t* object,

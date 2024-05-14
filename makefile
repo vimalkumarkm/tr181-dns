@@ -45,8 +45,13 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_forwardzone.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_forwardzone.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_rebindprotection.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_rebindprotection.odl
-	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
-	$(INSTALL) -D -p -m 0644 odl/defaults.d/* $(DEST)/etc/amx/$(COMPONENT)/defaults.d/
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/00_default_ip_interfaces.odl $(DEST)/etc/amx/$(COMPONENT)/defaults.d/00_default_ip_interfaces.odl
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/10_tr181-dns_default.odl.uc $(DEST)/etc/amx/$(COMPONENT)/defaults.d/10_tr181-dns_default.odl.uc
+ifeq ($(CONFIG_SAH_AMX_TR181_DNS_CELLULAR),y)
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/20_tr181-dns_cellular_default.odl.uc $(DEST)/etc/amx/$(COMPONENT)/defaults.d/20_tr181-dns_cellular_default.odl.uc
+endif
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/20_tr181-dns_hosts_default.odl.uc $(DEST)/etc/amx/$(COMPONENT)/defaults.d/20_tr181-dns_hosts_default.odl.uc
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/30-rebind_protection.odl $(DEST)/etc/amx/$(COMPONENT)/defaults.d/30-rebind_protection.odl
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
@@ -66,8 +71,13 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_forwardzone.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_forwardzone.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_rebindprotection.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_rebindprotection.odl
-	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
-	$(INSTALL) -D -p -m 0644 odl/defaults.d/* $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/00_default_ip_interfaces.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/00_default_ip_interfaces.odl
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/10_tr181-dns_default.odl.uc $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/10_tr181-dns_default.odl.uc
+ifeq ($(CONFIG_SAH_AMX_TR181_DNS_CELLULAR),y)
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/20_tr181-dns_cellular_default.odl.uc $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/20_tr181-dns_cellular_default.odl.uc
+endif
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/20_tr181-dns_hosts_default.odl.uc $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/20_tr181-dns_hosts_default.odl.uc
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/30-rebind_protection.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/30-rebind_protection.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)

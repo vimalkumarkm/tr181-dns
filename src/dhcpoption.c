@@ -91,6 +91,9 @@ netmodel_query_t* query_dnsservers(const char* tr181_interface, dns_type_t type,
     case DNS_IPCP:
         query = netmodel_openQuery_getFirstParameter(tr181_interface, "DNS", "DNSServers", "ppp-up", netmodel_traverse_down, query_cb, priv);
         break;
+    case DNS_3GPP_NAS:
+        query = netmodel_openQuery_getFirstParameter(tr181_interface, "DNS", "DNSServers", "cellular-up", netmodel_traverse_down, query_cb, priv);
+        break;
     default:
         SAH_TRACEZ_WARNING(ME, "Type[%d] is not supported", type);
     }

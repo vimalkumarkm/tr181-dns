@@ -19,7 +19,7 @@
             %read-only string Status = "Disabled";
 
             /**
-             * This table contains the DNS Server IP address to be used by the DHCP Client (it does not model a DNS Server). Entries are either automatically created as result of DHCP (v4 or v6), IPCP, or RA received DNS server information, or are statically configured by the ACS.
+             * This table contains the DNS Server IP address to be used by the DHCP Client (it does not model a DNS Server). Entries are either automatically created as result of DHCP (v4 or v6), IPCP, 3GPP-NAS, or RA received DNS server information, or are statically configured by the ACS.
              * At most one entry in this table can exist with a given value for DNSServer, or with a given value for Alias.
              * @version 1.0
              */
@@ -66,7 +66,7 @@
 
                 /**
                  * Method used to assign the DNSServer address.
-                 * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, Static
+                 * Enumeration of: DHCPv4, DHCPv6, RouterAdvertisement, IPCP, 3GPP-NAS, Static
                  * @version 1.0
                  */
                 %persistent %read-only string Type = "Static";
