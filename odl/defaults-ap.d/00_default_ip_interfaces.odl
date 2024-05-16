@@ -1,5 +1,0 @@
-// default value(s) for Device.IP.Interface reference
-%config {
-    %global ip_intf_lo = "Device.IP.Interface.1.";
-}
-#include "global_ip_interfaces.odl";

@@ -87,7 +87,7 @@
                  * When '0' is specified, no DNS results will be cached.
                  * @version 1.0
                  */
-                %persistent uint32 CacheSize = 0;
+                %persistent uint32 CacheSize = 4000;
 
                 /**
                  * Specifies the minimum TTL value for the entry in the cache.
