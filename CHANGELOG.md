@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.1.0 - 2024-05-16(07:34:58 +0000)
+
+### New
+
+- add support for flexible bridge interfaces
+
 ## Release v3.0.2 - 2024-04-11(09:11:39 +0000)
 
 ### Fixes

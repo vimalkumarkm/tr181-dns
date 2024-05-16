@@ -1,3 +1,9 @@
+tr181-dns (3.1.0) unstable; urgency=medium
+
+  * add support for flexible bridge interfaces
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 16 May 2024 07:34:58 +0000
+
 tr181-dns (3.0.2) unstable; urgency=medium
 
   * Device.DNS.X_PRPL-COM_RebindProtection.IPExceptions.{i}.Address not accepting IP from 127.0.0.x/x
