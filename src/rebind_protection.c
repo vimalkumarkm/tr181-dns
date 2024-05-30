@@ -113,6 +113,8 @@ void _rebind_config_event(UNUSED const char* const sig_name,
     amxc_var_t ret;
     amxc_var_t args;
 
+    when_null(obj, exit_no_clean);
+
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_init(&ret);
@@ -128,6 +130,8 @@ void _rebind_config_event(UNUSED const char* const sig_name,
 exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
+exit_no_clean:
+    return;
 }
 
 static amxd_object_t* rebind_get(void) {

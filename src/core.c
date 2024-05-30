@@ -505,7 +505,10 @@ void _enable_changed(UNUSED const char* const sig_name,
                      const amxc_var_t* const data,
                      UNUSED void* const priv) {
     amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
+    when_null(obj, exit);
     parent_enable_changed(obj);
+exit:
+    return;
 }
 
 static bool is_only_change(amxc_var_t* params, const char* key) {

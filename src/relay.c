@@ -410,8 +410,10 @@ void _config_added(UNUSED const char* const sig_name,
                    UNUSED void* const priv) {
     amxd_object_t* templ = amxd_dm_signal_get_object(get_dm(), data);
     amxd_object_t* object = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
-
+    when_null(object, exit);
     config_init(object);
+exit:
+    return;
 }
 
 void _config_changed(UNUSED const char* const sig_name,
@@ -420,9 +422,11 @@ void _config_changed(UNUSED const char* const sig_name,
     amxd_object_t* object = amxd_dm_signal_get_object(get_dm(), data);
     amxc_var_t* params = GET_ARG(data, "parameters");
     amxc_var_t* var = NULL;
-    relay_config_t* config = (relay_config_t*) object->priv;
+    relay_config_t* config = NULL;
 
-    when_null_trace(config, exit, ERROR, "priv data is NULL");
+    when_null(object, exit);
+    when_null_trace(object->priv, exit, ERROR, "priv data is NULL");
+    config = (relay_config_t*) object->priv;
 
     if(cache_object == object) {
         amxc_var_t* var2 = NULL;

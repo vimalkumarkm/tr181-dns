@@ -111,6 +111,7 @@ exit:
 
 static host_addr_t* new_host_addr(amxd_object_t* obj) {
     host_addr_t* host_addr = NULL;
+    when_null(obj, exit);
     host_addr = (host_addr_t*) calloc(1, sizeof(host_addr_t));
     when_null(host_addr, exit);
     host_addr->name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
@@ -234,6 +235,7 @@ exit:
 }
 
 static void host_disable(host_t* host, bool cleanup) {
+    when_null(host, exit);
     if(host->is_enabled) {
         const char* hostname = host->old_hostname;
         if(STRING_EMPTY(hostname)) {
@@ -247,11 +249,14 @@ static void host_disable(host_t* host, bool cleanup) {
         FREE(host->netdevname);
     }
     FREE(host->old_hostname);
+exit:
+    return;
 }
 
 static bool host_enable(host_t* host) {
     const char* hostname = NULL;
 
+    when_null(host, exit);
     when_true_trace(host->is_enabled, exit, INFO, "%s is already enabled", host->name);
 
     if(STRING_EMPTY(host->netdevname)) {
@@ -274,6 +279,7 @@ static bool host_can_enable(host_t* host) {
     const char* name = NULL;
     const char* iface = NULL;
 
+    when_null(host, exit);
     when_true(!amxd_object_get_value(bool, host->obj, "Enable", NULL), exit);
 
     name = object_da_string(host->obj, "Name");
@@ -294,6 +300,7 @@ static void host_add_ipaddr(host_addr_t* host_addr) {
     host_t* host = NULL;
     amxd_object_t* host_obj = NULL;
 
+    when_null(host_addr, exit);
     when_true_trace(host_addr->is_enabled, exit, INFO, "%s is already enabled", host_addr->name);
 
     host_obj = amxd_object_findf(host_addr->obj, ".^.^");
@@ -328,6 +335,7 @@ static void host_remove_ipaddr(host_addr_t* host_addr) {
     host_t* host = NULL;
     amxd_object_t* host_obj = NULL;
 
+    when_null(host_addr, exit);
     when_false_trace(host_addr->is_enabled, exit, INFO, "%s is already disabled", host_addr->name);
 
     host_obj = amxd_object_findf(host_addr->obj, ".^.^");
@@ -406,6 +414,7 @@ static void update_ipaddress_objects(host_t* host, const amxc_var_t* result) {
 
 static void host_getaddrs_changed(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     host_t* host = (host_t*) priv;
+    when_null(host, exit);
     const char* netdevname = GETP_CHAR(result, "0.NetDevName");
     char* old_netdevname = NULL;
 
@@ -438,12 +447,16 @@ static void host_getaddrs_changed(UNUSED const char* sig_name, const amxc_var_t*
         host_enable(host);
     } // else called from openQuery
     free(old_netdevname);
+
+exit:
+    return;
 }
 
 static bool host_iface_changed(host_t* host) {
     bool rv = false;
     const char* iface = NULL;
 
+    when_null(host, exit);
     when_false_status(host->query_getaddrs == NULL, exit, rv = true);
 
     iface = object_da_string(host->obj, "Interface");
@@ -460,6 +473,7 @@ exit:
 static void host_changed(amxd_object_t* obj) {
     host_t* host = NULL;
 
+    when_null(obj, exit);
     if(obj->priv == NULL) {
         const char* origin = NULL;
 
@@ -498,8 +512,10 @@ void _host_added(UNUSED const char* const sig_name,
                  UNUSED void* const priv) {
     amxd_object_t* templ = amxd_dm_signal_get_object(get_dm(), data);
     amxd_object_t* obj = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
-
+    when_null(obj, exit);
     host_changed(obj);
+exit:
+    return;
 }
 
 amxd_status_t _host_removed(amxd_object_t* obj,
