@@ -181,6 +181,17 @@ void test_config_flush_cache(UNUSED void** state) {
     amxc_var_clean(&ret);
 }
 
+void test_config_change_domain_name(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DomainName", "lan");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+}
+
 void test_config_remove(UNUSED void** state) {
     amxd_trans_t trans;
 

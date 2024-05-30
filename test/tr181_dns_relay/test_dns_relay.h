@@ -72,6 +72,7 @@ void test_config_add(void** state);
 void test_config_change_cache(void** state);
 void test_config_change_interface(void** state);
 void test_config_flush_cache(void** state);
+void test_config_change_domain_name(void** state);
 void test_config_remove(void** state);
 
 void test_change_dnsmode(void** state);

@@ -330,9 +330,8 @@ static void update_domain_name(relay_config_t* config) {
     when_null_trace(conf_obj, exit, ERROR, "No object belongs to config");
 
     if(!STRING_EMPTY(config->netdevname)) {
-        char* domain_name = amxd_object_get_value(cstring_t, conf_obj, "DomainName", NULL);
+        const char* domain_name = object_da_string(conf_obj, "DomainName");
         set_domain_name(config->netdevname, domain_name);
-        free(domain_name);
     }
 exit:
     return;
