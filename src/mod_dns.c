@@ -189,6 +189,26 @@ exit:
     amxc_var_clean(&ret);
 }
 
+void set_domain_name(const char* interface, const char* domain_name) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    int rv = -1;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(cstring_t, &args, "interface", interface);
+    amxc_var_add_key(cstring_t, &args, "domain_name", domain_name);
+
+    rv = amxm_execute_function("dns", "dns", "set-domain-name", &args, &ret);
+    when_false_trace(rv == 0, exit, ERROR, "Failed to execute 'set-domain-name'");
+
+exit:
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
+
 bool flush_cache(void) {
     amxc_var_t args;
     amxc_var_t ret;

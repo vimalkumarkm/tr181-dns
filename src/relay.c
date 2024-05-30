@@ -323,6 +323,21 @@ static void update_cache_object(amxd_object_t* object) {
     }
 }
 
+static void update_domain_name(relay_config_t* config) {
+    amxd_object_t* conf_obj = NULL;
+    when_null_trace(config, exit, ERROR, "Config is NULL");
+    conf_obj = config->obj;
+    when_null_trace(conf_obj, exit, ERROR, "No object belongs to config");
+
+    if(!STRING_EMPTY(config->netdevname)) {
+        char* domain_name = amxd_object_get_value(cstring_t, conf_obj, "DomainName", NULL);
+        set_domain_name(config->netdevname, domain_name);
+        free(domain_name);
+    }
+exit:
+    return;
+}
+
 static void config_netdevname_changed(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     relay_config_t* config = (relay_config_t*) priv;
     const char* netdevname = GET_CHAR(result, NULL);
@@ -338,6 +353,7 @@ static void config_netdevname_changed(UNUSED const char* sig_name, const amxc_va
     if(config->query_netdevname != NULL) {
         remove_lan_interface(old_netdevname);
         add_lan_interface(config->netdevname);
+        update_domain_name(config);
     }  // else called from openQuery
     free(old_netdevname);
 exit:
@@ -357,7 +373,10 @@ static void config_iface_changed(relay_config_t* config) {
     if(!STRING_EMPTY(iface)) {
         config->query_netdevname = query_netdevname(iface, config_netdevname_changed, config);
         when_null_trace(config->query_netdevname, exit, ERROR, "Failed to open query");
-        add_lan_interface(config->netdevname);
+        if(!STRING_EMPTY(config->netdevname)) {
+            add_lan_interface(config->netdevname);
+            update_domain_name(config);
+        } // else waiting for query result
     }
 exit:
     return;
@@ -442,6 +461,12 @@ void _config_changed(UNUSED const char* const sig_name,
         open_firewall(GET_CHAR(var, "to"), &config->firewall);
         config_iface_changed(config);
     }
+
+    var = GET_ARG(params, "DomainName");
+    if((var != NULL)) {
+        update_domain_name(config);
+    }
+
 exit:
     return;
 }

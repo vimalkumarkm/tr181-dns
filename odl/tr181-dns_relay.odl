@@ -109,6 +109,15 @@
                  * @version 1.0
                  */
                 void FlushCache();
+
+                /**
+                 * Domain name used to compute FQDNs for LAN hosts.
+                 * @version 1.0
+                 */
+                %persistent string DomainName = "home.arpa" {
+                    userflags %usersetting;
+                }
+
             }
 
             /**
@@ -209,7 +218,8 @@
                    contains("parameters.Interface") ||
                    contains("parameters.CacheSize") ||
                    contains("parameters.CacheMaxTTL") ||
-                   contains("parameters.CacheMinTTL")
+                   contains("parameters.CacheMinTTL") ||
+                   contains("parameters.DomainName")
                )';
 
     on event "dm:object-changed" call dnsmode_changed

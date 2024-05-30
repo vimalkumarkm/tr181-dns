@@ -145,6 +145,7 @@ void add_lan_interface(const char* interface);
 void remove_lan_interface(const char* interface);
 void set_cache(uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min);
 bool flush_cache(void);
+void set_domain_name(const char* interface, const char* domain_name);
 
 // module 'fw' handlers
 bool open_firewall(const char* interface, char** alias);
