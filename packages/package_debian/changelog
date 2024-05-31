@@ -1,3 +1,9 @@
+tr181-dns (3.1.1) unstable; urgency=medium
+
+  * tr181-dns crash after migration
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 31 May 2024 09:27:20 +0000
+
 tr181-dns (3.1.0) unstable; urgency=medium
 
   * add support for flexible bridge interfaces
