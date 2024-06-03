@@ -1,8 +1,8 @@
 %populate {
     object DNS {
         object Relay {
-{% if (BDfn.hasAnyUpstream()) : %}
             object '${prefix_}Config' {
+{% if (BDfn.hasAnyUpstream()) : %}
 {% let i=1 %}
 {% for (let Bridge in BD.Bridges) : %}
 {% i++ %}
@@ -10,10 +10,12 @@
                     parameter Interface = "Device.Logical.Interface.{{i}}.";
                 }
 {% endfor; %}
+{% else %}
+                instance add("lo") {
+                    parameter Interface = "${ip_intf_lo}";
+                }
 {% endif; %}
-{% if (BDfn.hasAnyUpstream()) : %}
             }
-{% endif; %}
             object Forwarding {
                 instance add("dhcpv4-1") {
                     parameter Type = "DHCPv4";
