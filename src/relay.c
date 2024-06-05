@@ -325,29 +325,23 @@ static void update_cache_object(amxd_object_t* object) {
 
 static void config_netdevname_changed(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     relay_config_t* config = (relay_config_t*) priv;
-    const char* netdevname = GETP_CHAR(result, "0.NetDevName");
+    const char* netdevname = GET_CHAR(result, NULL);
     char* old_netdevname = NULL;
 
-    if(netdevname == NULL) {
-        netdevname = "";
-    }
+    when_true(strcmp_safe(config->netdevname, netdevname) == 0, exit);
 
-    // hack: If the netdevname didn't change then some other value of getAddrs query changed.
-    // If new ip addresses are added then Unbound has to restart to listen on them.
-    if((config->netdevname == NULL) || (strcmp(config->netdevname, netdevname) != 0)) {
-        old_netdevname = config->netdevname;
-        config->netdevname = strdup(netdevname);
-    }
+    SAH_TRACEZ_INFO(ME, "%s netdevname query result changed %s -> %s", amxd_object_get_name(config->obj, AMXD_OBJECT_NAMED), config->netdevname, netdevname);
 
-    SAH_TRACEZ_INFO(ME, "%s netdevname query result changed", amxd_object_get_name(config->obj, AMXD_OBJECT_NAMED));
+    old_netdevname = config->netdevname;
+    config->netdevname = netdevname != NULL ? strdup(netdevname) : NULL;
 
     if(config->query_netdevname != NULL) {
-        if(old_netdevname != NULL) {
-            remove_lan_interface(old_netdevname);
-        }
+        remove_lan_interface(old_netdevname);
         add_lan_interface(config->netdevname);
     }  // else called from openQuery
     free(old_netdevname);
+exit:
+    return;
 }
 
 static void config_iface_changed(relay_config_t* config) {
@@ -363,9 +357,7 @@ static void config_iface_changed(relay_config_t* config) {
     if(!STRING_EMPTY(iface)) {
         config->query_netdevname = query_netdevname(iface, config_netdevname_changed, config);
         when_null_trace(config->query_netdevname, exit, ERROR, "Failed to open query");
-        if(!STRING_EMPTY(config->netdevname)) {
-            add_lan_interface(config->netdevname);
-        } // else waiting for query result
+        add_lan_interface(config->netdevname);
     }
 exit:
     return;

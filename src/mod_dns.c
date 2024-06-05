@@ -133,8 +133,10 @@ void add_lan_interface(const char* interface) {
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
+    when_str_empty(interface, exit);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "interface", interface);
 
     rv = amxm_execute_function("dns", "dns", "set-interface", &args, &ret);
@@ -152,8 +154,10 @@ void remove_lan_interface(const char* interface) {
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
+    when_str_empty(interface, exit);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "interface", interface);
 
     rv = amxm_execute_function("dns", "dns", "remove-interface", &args, &ret);

@@ -130,3 +130,14 @@ bool unset_object_persistency(amxd_object_t* obj) {
 
     return true;
 }
+
+int strcmp_safe(const char* a, const char* b) {
+    if(a == NULL) {
+        a = "";
+    }
+    if(b == NULL) {
+        b = "";
+    }
+
+    return strcmp(a, b);
+}

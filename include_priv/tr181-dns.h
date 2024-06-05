@@ -156,6 +156,7 @@ void hosts_start(void);
 bool private_server_info(amxc_var_t* args);
 bool unset_param_persistency(amxd_param_t* param);
 bool unset_object_persistency(amxd_object_t* obj);
+int strcmp_safe(const char* a, const char* b);
 
 #ifdef __cplusplus
 }

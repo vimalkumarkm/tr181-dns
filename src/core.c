@@ -224,25 +224,21 @@ static void core_disable(common_t* core, bool cleanup) {
 
 static void core_netdevname_changed(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
     common_t* core = (common_t*) priv;
-    const char* netdevname = GETP_CHAR(result, "0.NetDevName");
+    const char* netdevname = GET_CHAR(result, NULL);
 
-    if(netdevname == NULL) {
-        netdevname = "";
-    }
+    when_true(strcmp_safe(core->netdevname, netdevname) == 0, exit);
 
-    // hack: If the netdevname didn't change then some other value of getAddrs query changed.
-    // If new ip addresses are added then Unbound has to restart to listen on them.
-    if((core->netdevname == NULL) || (strcmp(core->netdevname, netdevname) != 0)) {
-        free(core->netdevname);
-        core->netdevname = strdup(netdevname);
-    }
+    SAH_TRACEZ_INFO(ME, "%s netdevname query result changed %s -> %s", core->name, core->netdevname, netdevname);
 
-    SAH_TRACEZ_INFO(ME, "%s netdevname query result changed", core->name);
+    free(core->netdevname);
+    core->netdevname = netdevname != NULL ? strdup(netdevname) : NULL;
 
     if(core->query_netdevname != NULL) {
         core_disable(core, false);
         core_enable(core);
     } // else called from openQuery
+exit:
+    return;
 }
 
 static void core_dnsserver_changed(UNUSED const char* sig_name, const amxc_var_t* result, void* priv) {
