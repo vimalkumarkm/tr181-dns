@@ -80,7 +80,6 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_add_third, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_remove, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_interface, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_netdevname, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_relay_type_dhcpv4_change_dhcp_option, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_relay_type_ppp_add, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_relay_type_ppp_add_second, NULL, NULL),

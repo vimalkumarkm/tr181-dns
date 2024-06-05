@@ -118,6 +118,8 @@ void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret) {
         assert_non_null(parameter);
         if(strcmp(parameter, "DNSServers") == 0) {
             amxc_var_set(cstring_t, ret, "1.2.3.4,5.6.7.8");
+        } else if(strcmp(parameter, "NetDevName") == 0) {
+            amxc_var_set(cstring_t, ret, "eth0");
         }
     } else if(strcmp(class, "getDHCPOption") == 0) {
         uint32_t tag = GET_UINT32(args, "tag");
@@ -189,6 +191,8 @@ void dslite_get_result(amxc_var_t* args, amxc_var_t* ret) {
         assert_non_null(parameter);
         if(strcmp(parameter, "DNSServers") == 0) {
             amxc_var_set(cstring_t, ret, "1.1.1.1,2.2.2.2");
+        } else if(strcmp(parameter, "NetDevName") == 0) {
+            amxc_var_set(cstring_t, ret, "dslite0");
         }
     } else if(strcmp(class, "getDHCPOption") == 0) {
         amxc_var_set_type(ret, AMXC_VAR_ID_LIST);

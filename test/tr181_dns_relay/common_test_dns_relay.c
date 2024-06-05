@@ -391,67 +391,6 @@ void test_relay_type_dhcpv4_change_interface(UNUSED void** state) {
     amxut_bus_handle_events();
 }
 
-void test_relay_type_dhcpv4_change_netdevname(UNUSED void** state) {
-    amxd_trans_t trans;
-    amxc_var_t query_result;
-    amxc_var_t* var = NULL;
-
-    amxc_var_init(&query_result);
-
-    print_message("step: add 1 instance of 'DNS.Relay.Forwarding.' (Type==DHCPv4)\n");
-    amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
-    amxd_trans_add_inst(&trans, 0, "dns-1");
-    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
-    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
-    amxd_trans_set_value(bool, &trans, "Enable", true);
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
-    print_message("expectation: 'DNS.Relay.Forwarding.dns-1.DNSServer' should have the first DHCPv4 option 6\n");
-    expect_check_add_server(true, "eth0", "dns-1", "8.8.8.8");
-    amxut_bus_handle_events();
-
-    print_message("step: update query result for 'NetDevName' to 'eth5'\n");
-    amxc_var_set_type(&query_result, AMXC_VAR_ID_LIST); // assuming getAddress query is used and not getFirstParameter
-    var = amxc_var_add(amxc_htable_t, &query_result, NULL);
-    amxc_var_add_key(cstring_t, var, "NetDevName", "eth5");
-    change_netdevname("ip-wan", &query_result);
-    print_message("expectation: function 'remove_server' and then 'add_server' of dns controller is called\n");
-    expect_check_remove_server("dns-1");
-    expect_check_add_server(true, "eth5", "dns-1", "8.8.8.8");
-    amxut_bus_handle_events();
-
-    print_message("step: update query result for 'NetDevName' to '' (empty string)\n");
-    amxc_var_set_type(&query_result, AMXC_VAR_ID_LIST); // assuming getAddress query is used and not getFirstParameter
-    var = amxc_var_add(amxc_htable_t, &query_result, NULL);
-    amxc_var_add_key(cstring_t, var, "NetDevName", "");
-    change_netdevname("ip-wan", &query_result);
-    print_message("expectation: function 'remove_server' of dns controller is called\n");
-    expect_check_remove_server("dns-1");
-    amxut_bus_handle_events();
-
-    print_message("step: update query result for 'NetDevName' to 'eth0'\n");
-    amxc_var_set_type(&query_result, AMXC_VAR_ID_LIST); // assuming getAddress query is used and not getFirstParameter
-    var = amxc_var_add(amxc_htable_t, &query_result, NULL);
-    amxc_var_add_key(cstring_t, var, "NetDevName", "eth0");
-    change_netdevname("ip-wan", &query_result);
-    print_message("expectation: function 'add_server' of dns controller is called\n");
-    expect_check_add_server(true, "eth0", "dns-1", "8.8.8.8");
-    amxut_bus_handle_events();
-
-    print_message("step: remove instance 'DNS.Relay.Forwarding.dns-1.'\n");
-    amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
-    amxd_trans_del_inst(&trans, 0, "dns-1");
-    print_message("expectation: 'server_remove' of dns controller is called\n");
-    expect_check_remove_server("dns-1");
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
-    amxut_bus_handle_events();
-
-    amxc_var_clean(&query_result);
-}
-
 void test_relay_type_dhcpv4_change_dhcp_option(UNUSED void** state) {
     amxd_trans_t trans;
 

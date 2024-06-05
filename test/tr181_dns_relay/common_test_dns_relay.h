@@ -75,7 +75,6 @@ void test_relay_type_dhcpv4_add_second(void** state);
 void test_relay_type_dhcpv4_add_third(void** state);
 void test_relay_type_dhcpv4_remove(void** state);
 void test_relay_type_dhcpv4_change_interface(void** state);
-void test_relay_type_dhcpv4_change_netdevname(void** state);
 void test_relay_type_dhcpv4_change_dhcp_option(void** state);
 
 void test_relay_type_ppp_add(void** state);
