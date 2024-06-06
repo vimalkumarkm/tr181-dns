@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.1.2 - 2024-06-06(11:13:50 +0000)
+
+### Other
+
+- Unbound is restarted for every listen interface address change
+- dns config subobject is missing
+
 ## Release v3.1.1 - 2024-05-31(09:27:19 +0000)
 
 ### Other
