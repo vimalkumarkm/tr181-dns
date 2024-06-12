@@ -165,6 +165,12 @@ static void core_close_queries(common_t* core) {
 
 static bool core_enable(common_t* core) {
     when_true_trace(core->is_enabled, exit, INFO, "%s is already enabled", core->name);
+
+    if(relay_is_blocked(core)) {
+        core_block(core);
+    } else {
+        core_unblock(core, false);
+    }
     when_true_trace(core->is_blocked, exit, INFO, "%s is blocked", core->name);
 
     if(!core->is_validated) {
@@ -385,9 +391,11 @@ void core_block(common_t* core) {
     core_disable(core, false); // sets status to Disabled
 }
 
-void core_unblock(common_t* core) {
+void core_unblock(common_t* core, bool enable) {
     core->is_blocked = false;
-    core_enable(core);
+    if(enable) {
+        core_enable(core);
+    }
 }
 
 static bool core_changed(amxd_object_t* obj) {

@@ -467,7 +467,7 @@ void _dnsmode_changed(UNUSED const char* const sig_name,
         if(relay_is_blocked(core)) {
             core_block(core);
         } else {
-            core_unblock(core);
+            core_unblock(core, true);
         }
     }
 

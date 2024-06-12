@@ -95,6 +95,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_change_dnsmode, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_change_ipv6dnsmode, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_relay_type_dynamic_with_static_dnsserver, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_relay_type_static_without_dnsserver, test_setup, test_teardown),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

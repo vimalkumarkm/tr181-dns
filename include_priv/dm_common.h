@@ -121,7 +121,7 @@ typedef struct {
 
 void parent_enable_changed(amxd_object_t* parent_obj);
 void core_block(common_t* core);
-void core_unblock(common_t* core);
+void core_unblock(common_t* core, bool enable);
 
 bool relay_enable(common_t* core);
 void relay_disable(common_t* core, const char* dnsserver);

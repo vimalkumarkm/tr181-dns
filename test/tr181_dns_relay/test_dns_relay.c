@@ -567,3 +567,34 @@ void test_relay_type_dynamic_with_static_dnsserver(UNUSED void** state) {
     expect_check_add_server(true, "eth0", "dhcpv4-2", "8.8.4.4");
     amxut_bus_handle_events();
 }
+
+void test_relay_type_static_without_dnsserver(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.");
+    amxd_trans_add_inst(&trans, 0, "config-1");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Static");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "webui-1");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", ""); // must be empty
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.webui-1");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "8.8.8.8");
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "webui-1", "8.8.8.8");
+    amxut_bus_handle_events();
+}
