@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.1.3 - 2024-06-13(09:12:08 +0000)
+
+### Other
+
+- Static WAN IPv4 DNS Server Not Applied Correctly
+
 ## Release v3.1.2 - 2024-06-06(11:13:50 +0000)
 
 ### Other
