@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.2.0 - 2024-06-14(09:52:11 +0000)
+
+### New
+
+- - [Cellular] [DNS] It must be possible to retrieve the DNS servers from the Cellular DM
+
 ## Release v3.1.3 - 2024-06-13(09:12:08 +0000)
 
 ### Other
