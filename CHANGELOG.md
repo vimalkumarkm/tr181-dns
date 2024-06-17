@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.2.2 - 2024-06-17(15:44:18 +0000)
+
+### Other
+
+- DomainName should be supported and should also be used for DNS suffix
+
 ## Release v3.2.1 - 2024-06-17(15:35:23 +0000)
 
 ### Fixes

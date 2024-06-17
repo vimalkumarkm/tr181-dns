@@ -1,3 +1,9 @@
+tr181-dns (3.2.2) unstable; urgency=medium
+
+  * DomainName should be supported and should also be used for DNS suffix
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 17 Jun 2024 15:44:18 +0000
+
 tr181-dns (3.2.1) unstable; urgency=medium
 
   * amx plugin should not run as root user
