@@ -1,3 +1,9 @@
+tr181-dns (3.2.1) unstable; urgency=medium
+
+  * amx plugin should not run as root user
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 17 Jun 2024 15:35:24 +0000
+
 tr181-dns (3.2.0) unstable; urgency=medium
 
   * - [Cellular] [DNS] It must be possible to retrieve the DNS servers from the Cellular DM
