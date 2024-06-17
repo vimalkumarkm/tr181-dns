@@ -1,0 +1,14 @@
+{
+	"user": "tr181_app",
+	"publish": [ "Unbound", "Unbound.*", "uci"],
+	"access": {
+		"Unbound": {
+			"methods": [ "*" ]
+		},
+		"uci": {
+			"methods": [ "*" ]
+		}
+
+	},
+	"subscribe": [ "Unbound", "Unbound.*", "uci"]
+}

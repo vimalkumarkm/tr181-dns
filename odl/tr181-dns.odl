@@ -17,10 +17,6 @@
         directory = "${storage-path}/odl"
     };
 
-    privileges = {
-        keep-all = true
-    };
-
     sahtrace = {
         type = "syslog",
         level = "${default_log_level}"
@@ -53,6 +49,7 @@ import "mod-dmext.so" as tr181;
 include "${name}_definition.odl";
 #include "${name}_vars.odl";
 #include "${name}_controllers.odl";
+#include "${name}_caps.odl";
 
 %define {
     entry-point tr181.dmext_main;
