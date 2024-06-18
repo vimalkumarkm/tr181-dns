@@ -1,3 +1,9 @@
+tr181-dns (3.2.4) unstable; urgency=medium
+
+  * - amx plugin should not run as root user
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 18 Jun 2024 14:18:47 +0000
+
 tr181-dns (3.2.3) unstable; urgency=medium
 
   * DNS.Client.Server.lo in status Error
