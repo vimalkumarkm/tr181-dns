@@ -1,3 +1,9 @@
+tr181-dns (3.2.3) unstable; urgency=medium
+
+  * DNS.Client.Server.lo in status Error
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 18 Jun 2024 09:36:27 +0000
+
 tr181-dns (3.2.2) unstable; urgency=medium
 
   * DomainName should be supported and should also be used for DNS suffix

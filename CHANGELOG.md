@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.2.3 - 2024-06-18(09:36:26 +0000)
+
+### Other
+
+- DNS.Client.Server.lo in status Error
+
 ## Release v3.2.2 - 2024-06-17(15:44:18 +0000)
 
 ### Other
