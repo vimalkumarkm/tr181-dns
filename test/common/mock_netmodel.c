@@ -93,20 +93,22 @@ typedef struct {
     get_result_t get_result;
 } convert_path_t;
 
-void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret);
-void lan_get_result(amxc_var_t* args, amxc_var_t* ret);
-void guest_get_result(amxc_var_t* args, amxc_var_t* ret);
-void dslite_get_result(amxc_var_t* args, amxc_var_t* ret);
+static void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret);
+static void lan_get_result(amxc_var_t* args, amxc_var_t* ret);
+static void guest_get_result(amxc_var_t* args, amxc_var_t* ret);
+static void dslite_get_result(amxc_var_t* args, amxc_var_t* ret);
+static void lo_get_result(amxc_var_t* args, amxc_var_t* ret);
 
 static convert_path_t converter[] = {
     {"Device.IP.Interface.2.", "ip-wan", ip_wan_get_result},
     {"Device.Logical.Interface.2.", "lan", lan_get_result},
     {"Device.Logical.Interface.3.", "guest", guest_get_result},
     {"Device.IP.Interface.3.", "dslite", dslite_get_result},
+    {"Device.IP.Interface.1.", "lo", lo_get_result},
     {NULL, NULL, NULL}
 };
 
-void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret) {
+static void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret) {
     const char* class = GET_CHAR(args, "class");
     assert_non_null(class);
     if(strcmp(class, "getAddrs") == 0) {
@@ -140,7 +142,7 @@ void ip_wan_get_result(amxc_var_t* args, amxc_var_t* ret) {
     }
 }
 
-void lan_get_result(amxc_var_t* args, amxc_var_t* ret) {
+static void lan_get_result(amxc_var_t* args, amxc_var_t* ret) {
     const char* class = GET_CHAR(args, "class");
     assert_non_null(class);
     if(strcmp(class, "getAddrs") == 0) {
@@ -163,7 +165,19 @@ void lan_get_result(amxc_var_t* args, amxc_var_t* ret) {
     }
 }
 
-void guest_get_result(amxc_var_t* args, amxc_var_t* ret) {
+static void lo_get_result(amxc_var_t* args, amxc_var_t* ret) {
+    const char* class = GET_CHAR(args, "class");
+    assert_non_null(class);
+    if(strcmp(class, "getFirstParameter") == 0) {
+        const char* parameter = GET_CHAR(args, "name");
+        assert_non_null(parameter);
+        if(strcmp(parameter, "NetDevName") == 0) {
+            amxc_var_set(cstring_t, ret, "lo");
+        }
+    }
+}
+
+static void guest_get_result(amxc_var_t* args, amxc_var_t* ret) {
     const char* class = GET_CHAR(args, "class");
     assert_non_null(class);
     if(strcmp(class, "getAddrs") == 0) {
@@ -179,7 +193,7 @@ void guest_get_result(amxc_var_t* args, amxc_var_t* ret) {
     }
 }
 
-void dslite_get_result(amxc_var_t* args, amxc_var_t* ret) {
+static void dslite_get_result(amxc_var_t* args, amxc_var_t* ret) {
     const char* class = GET_CHAR(args, "class");
     assert_non_null(class);
     if(strcmp(class, "getAddrs") == 0) {

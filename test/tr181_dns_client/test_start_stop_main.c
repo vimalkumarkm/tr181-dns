@@ -69,7 +69,7 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_client_add, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_client_not_blocked_by_config, test_setup, test_teardown),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

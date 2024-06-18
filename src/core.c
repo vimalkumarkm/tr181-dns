@@ -168,12 +168,14 @@ static void core_close_queries(common_t* core) {
 static bool core_enable(common_t* core) {
     when_true_trace(core->is_enabled, exit, INFO, "%s is already enabled", core->name);
 
-    if(relay_is_blocked(core)) {
-        core_block(core);
-    } else {
-        core_unblock(core, false);
-    }
-    when_true_trace(core->is_blocked, exit, INFO, "%s is blocked", core->name);
+    if(core->type == CORE_IS_RELAY) {
+        if(relay_is_blocked(core)) {
+            core_block(core);
+        } else {
+            core_unblock(core, false);
+        }
+        when_true_trace(core->is_blocked, exit, INFO, "%s is blocked", core->name);
+    } // else object it not blockable
 
     if(!core->is_validated) {
         core->is_validated = core_can_enable(core);
@@ -418,12 +420,6 @@ static bool core_changed(amxd_object_t* obj) {
         }
         if(core->origin != DNS_STATIC) {
             unset_param_persistency(amxd_object_get_param_def(core->obj, "DNSServer"));
-        }
-        if(core->type == CORE_IS_RELAY) {
-            if(relay_is_blocked(core)) {
-                core_block(core);
-                goto exit;
-            }
         }
     } else {
         core = (common_t*) obj->priv;

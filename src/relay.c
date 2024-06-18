@@ -93,6 +93,12 @@ bool relay_is_blocked(common_t* core) {
     const char* dnsmode = NULL;
     bool is_blocked = true;
 
+    if(core->type != CORE_IS_RELAY) {
+        SAH_TRACEZ_ERROR(ME, "%s type %d is not blockable by this function", core->name, core->type);
+        is_blocked = false;
+        goto exit;
+    }
+
     config_obj = relay_get_config_object();
     if(config_obj == NULL) {
         SAH_TRACEZ_INFO(ME, "%s failed to find config object", core->name);

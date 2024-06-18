@@ -66,6 +66,6 @@
 int test_setup(void** state);
 int test_teardown(void** state);
 
-void test_client_add(void** state);
+void test_client_not_blocked_by_config(void** state);
 
 #endif // __TEST_START_STOP_H__
