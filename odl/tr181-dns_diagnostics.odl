@@ -1,0 +1,167 @@
+%define {
+    select DNS {
+        /**
+         * The DNS Diagnostics object containing the NSLookupDiagnostics test.
+         * @version 2.0
+         */
+        object Diagnostics {
+            /**
+             * This object defines access to an IP-layer NS Lookup test for the specified IP interface.
+             * When initiated, the NS Lookup test will contact DNSServer and look up HostName NumberOfRepetitions times.
+             * There will be a Result instance for each time the device performs a DNS lookup, which is determined by the value of NumberOfRepetitions.
+             * Any previous Result instances are removed when a new test is initiated.
+             * @version 2.0
+             */
+            object NSLookupDiagnostics {
+                /**
+                 * [DiagnosticsState] Indicates the availability of diagnostics data. Enumeration of:
+                 * Enumeration of:
+                 * - None (READONLY)
+                 * - Requested
+                 * - Canceled (OPTIONAL)
+                 * - Complete (READONLY)
+                 * - Error_DNSServerNotResolved (Unable to resolve DNSServer Name, READONLY)
+                 * - Error_Internal (READONLY)
+                 * - Error_Other (READONLY)
+                 * If the ACS sets the value of this parameter to Requested, the CPE MUST initiate the corresponding diagnostic test. When writing, the only allowed values are Requested and Canceled. To ensure the use of the proper test parameters (the writable parameters in this object), the test parameters MUST be set, and any errors or inconsistencies in the test parameters MUST be detected, either prior to or at the same time as (in the same SetParameterValues) setting this parameter to Requested.
+                 * When requested, the CPE SHOULD wait until after completion of the communication session with the ACS before starting the diagnostic test.
+
+                 * When the test is completed, the value of this parameter MUST be either Complete (if the test completed successfully), or one of the Error values listed above.
+
+                 * If the value of this parameter is anything other than Complete, the values of the results parameters for this test are indeterminate.
+                 * When the diagnostic initiated by the ACS is completed (successfully or not), but not if it is canceled for any reason, the CPE MUST establish a new connection to the ACS to allow the ACS to view the results, indicating the Event code 8 DIAGNOSTICS COMPLETE in the Inform message.
+                 * After the diagnostic is complete, the value of all result parameters (all read-only parameters in this object) MUST be retained by the CPE until either this diagnostic is run again, or the CPE reboots. After a reboot, if the CPE has not retained the result parameters from the most recent test, it MUST set the value of this parameter to None.
+                 * Modifying any of the writable parameters in this object except for this one MUST result in the value of this parameter being set to None.
+                 * While the test is in progress, modifying any of the writable parameters in this object except for this one MUST result in the test being terminated and the value of this parameter being set to None.
+                 * While the test is in progress, setting this parameter to Requested (and possibly modifying other writable parameters in this object) MUST result in the test being terminated and then restarted using the current values of the test parameters.
+                 * While the test is in progress, setting this parameter to Canceled MUST result in the test being canceled and the value of this parameter being set to None. If the CPE does not support the Canceled value, it MUST return a SPV error with “Invalid Parameter value” (9007) to the ACS instead. Enumeration of:
+                 * - None (READONLY)
+                 * - Requested
+                 * - Canceled (OPTIONAL)
+                 * - Complete (READONLY)
+                 * - Error_DNSServerNotResolved (Unable to resolve DNSServer Name, READONLY)
+                 * - Error_Internal (READONLY)
+                 * - Error_Other (READONLY)
+                 * @version 2.0
+                 */
+                string DiagnosticsState = "None" {
+                    on action validate call check_enum ["None", "Requested", "Canceled", "Completed", "Error_DNSServerNotResolved", "Error_Internal", "Error_Other"];
+                }
+
+                /**
+                 * The value MUST be the Path Name of a table row. The layer 3 interface over which the test is to be performed. Example: Device.IP.Interface.1.
+                 * If the value is an empty string, the CPE MUST use its routing policy (IP Forwarding table entries), if necessary, to determine the appropriate interface.
+                 * @version 2.0
+                 */
+                string Interface {
+                    on action validate call check_maximum_length 256;
+                }
+
+                /**
+                 * Specifies the Host Name that NS Lookup is to look for. The current domain name MUST be used unless the name is a fully qualified name.
+                 * @version 2.0
+                 */
+                string HostName {
+                    on action validate call check_maximum_length 256;
+                }
+
+                /**
+                 * Specifies the DNS Server name or IP address that NS Lookup is to use for the lookup. The name of this server will be resolved using the default DNS server unless an IP address is provided.
+                 * If an empty string is specified, the device’s default DNS server will be used.
+                 * @version 2.0
+                 */
+                string DNSServer {
+                    on action validate call check_maximum_length 256;
+                }
+
+                /**
+                 * Timeout in milliseconds that indicates that a request has failed.
+                 * @version 2.0
+                 */
+                uint32 Timeout;
+
+                /**
+                 * The number of times the device SHOULD repeat the execution of the NSLookup using the same input parameters. If the diagnostics test fails the CPE MAY terminate the test without completing the full number of repetitions.
+                 * Each repetition will use a Result instance to hold the NSLookup result data.
+                 * @version 2.0
+                 */
+                uint32 NumberOfRepetitions;
+
+                /**
+                 * Number of successfully executed repetitions.
+                 * @version 2.0
+                 */
+                %read-only uint32 SuccessCount;
+
+                /**
+                 * Results from the most recent invocation of the test, one instance per repetition.
+                 * @version 2.0
+                 */
+                object Result[] {
+                    /**
+                     * The number of entries in the Result table.
+                     * Total number of Result entries from the most recent invocation of the test.
+                     * @version 2.0
+                     */
+                    counted with ResultNumberOfEntries;
+
+                    /**
+                     * Result Parameter to represent whether the NS Lookup was successful or not.
+                     * Errors for individual Result instances do not get bubbled up to DiagnosticsState.
+                     * A failure on a specific attempt does not mean that the overall test failed, but a failure on all attempts means that DiagnosticsState SHOULD be Error_Other. Enumeration of:
+                     * - Success
+                     * - Error_DNSServerNotAvailable
+                     * - Error_HostNameNotResolved
+                     * - Error_Timeout
+                     * - Error_Other
+                     * @version 2.0
+                     */
+                    %read-only string Status = "Success" {
+                        on action validate call check_enum ["Success", "Error_DNSServerNotAvailable", "Error_HostNameNotResolved", "Error_Timeout", "Error_Other"];
+                    }
+
+                    /**
+                     * Result parameter to represent whether the answer is Authoritative or not. Enumeration of:
+                     * - None (Indicates that the NS Lookup failed to find the host)
+                     * - Authoritative
+                     * - NonAuthoritative
+                     * @version 2.0
+                     */
+                    %read-only string AnswerType = "None" {
+                        on action validate call check_enum ["None", "Authoritative", "NonAuthoritative"];
+                    }
+
+                    /**
+                     * Result parameter to represent the fully qualified name for the Host Name in the calling parameter (e.g. HostName.DomainName); if no response was provided, then this parameter is an empty string.
+                     * @version 2.0
+                     */
+                    %read-only string HostNameReturned {
+                        on action validate call check_maximum_length 256;
+                    }
+
+                    /**
+                     * [IPAddress] Comma-separated list (up to 10 items) (length ) of IP Addresses. Indicates the IP Address results returned by the NS Lookup; if no response was provided, then this parameter is an empty string.
+                     * @version 2.0
+                     */
+                    %read-only csv_string IPAddresses {
+                        on action validate call is_valid_ipv4;
+                    }
+
+                    /**
+                     * [IPAddress] Result parameter to represent the actual DNS Server IP address that the NS Lookup used.
+                     * @version 2.0
+                     */
+                    %read-only string DNSServerIP {
+                        on action validate call is_valid_ipv4;
+                        on action validate call check_maximum_length 45;
+                    }
+                    /**
+                     * Response time (for the first response packet) in milliseconds, or 0 if no response was received.
+                     * @version 2.0
+                     */
+                    %read-only uint32 ResponseTime;
+                }
+            }
+        }
+    }
+}
