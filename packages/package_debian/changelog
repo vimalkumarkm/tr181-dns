@@ -1,3 +1,9 @@
+tr181-dns (3.2.5) unstable; urgency=medium
+
+  * -[tr181-dns] Add support for DNS diagnostics (data-model part)
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Jun 2024 08:36:20 +0000
+
 tr181-dns (3.2.4) unstable; urgency=medium
 
   * - amx plugin should not run as root user

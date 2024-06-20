@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.2.5 - 2024-06-20(08:36:19 +0000)
+
+### Other
+
+- -[tr181-dns] Add support for DNS diagnostics (data-model part)
+
 ## Release v3.2.4 - 2024-06-18(14:18:46 +0000)
 
 ### Other
