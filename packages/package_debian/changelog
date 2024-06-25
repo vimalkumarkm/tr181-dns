@@ -1,3 +1,9 @@
+tr181-dns (3.2.6) unstable; urgency=medium
+
+  * host for loopback interface
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 25 Jun 2024 13:19:30 +0000
+
 tr181-dns (3.2.5) unstable; urgency=medium
 
   * -[tr181-dns] Add support for DNS diagnostics (data-model part)

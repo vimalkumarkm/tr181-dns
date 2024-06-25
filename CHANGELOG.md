@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.2.6 - 2024-06-25(13:19:29 +0000)
+
+### Other
+
+- host for loopback interface
+
 ## Release v3.2.5 - 2024-06-20(08:36:19 +0000)
 
 ### Other
