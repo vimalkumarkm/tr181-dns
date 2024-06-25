@@ -10,11 +10,10 @@
                     parameter Interface = "Device.Logical.Interface.{{i}}.";
                 }
 {% endfor; %}
-{% else %}
+{% endif; %}
                 instance add("lo") {
                     parameter Interface = "${ip_intf_lo}";
                 }
-{% endif; %}
             }
             object Forwarding {
                 instance add("dhcpv4-1") {
