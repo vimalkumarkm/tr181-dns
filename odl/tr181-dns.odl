@@ -42,6 +42,7 @@
 }
 
 requires "Firewall.";
+requires "Users.User.";
 
 import "${name}.so" as plugin;
 import "mod-dmext.so" as tr181;
