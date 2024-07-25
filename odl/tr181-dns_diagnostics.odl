@@ -6,6 +6,17 @@
          */
         object Diagnostics {
             /**
+             * This command defines access to an IP-layer NS Lookup test for the specified IP interface.
+             * When initiated, the NS Lookup test will contact DNSServer and look up HostName NumberOfRepetitions times.
+             * There will be a Result instance for each time the device performs a DNS lookup, which is determined by the value of NumberOfRepetitions.
+             * Any previous Result instances are removed when a new test is initiated.
+             */
+            void NSLookupDiagnostics(%in %mandatory string HostName,
+                                        %in %mandatory uint32 Timeout,
+                                        %in %mandatory uint32 NumberOfRepetitions,
+                                        %in string Interface,
+                                        %in string DNSServer);
+            /**
              * This object defines access to an IP-layer NS Lookup test for the specified IP interface.
              * When initiated, the NS Lookup test will contact DNSServer and look up HostName NumberOfRepetitions times.
              * There will be a Result instance for each time the device performs a DNS lookup, which is determined by the value of NumberOfRepetitions.
@@ -18,7 +29,6 @@
                  * Enumeration of:
                  * - None (READONLY)
                  * - Requested
-                 * - Canceled (OPTIONAL)
                  * - Complete (READONLY)
                  * - Error_DNSServerNotResolved (Unable to resolve DNSServer Name, READONLY)
                  * - Error_Internal (READONLY)
@@ -37,7 +47,6 @@
                  * While the test is in progress, setting this parameter to Canceled MUST result in the test being canceled and the value of this parameter being set to None. If the CPE does not support the Canceled value, it MUST return a SPV error with “Invalid Parameter value” (9007) to the ACS instead. Enumeration of:
                  * - None (READONLY)
                  * - Requested
-                 * - Canceled (OPTIONAL)
                  * - Complete (READONLY)
                  * - Error_DNSServerNotResolved (Unable to resolve DNSServer Name, READONLY)
                  * - Error_Internal (READONLY)
@@ -45,7 +54,7 @@
                  * @version 2.0
                  */
                 string DiagnosticsState = "None" {
-                    on action validate call check_enum ["None", "Requested", "Canceled", "Completed", "Error_DNSServerNotResolved", "Error_Internal", "Error_Other"];
+                    on action validate call check_enum ["None", "Requested", "Complete", "Error_DNSServerNotResolved", "Error_Internal", "Error_Other"];
                 }
 
                 /**
@@ -53,15 +62,16 @@
                  * If the value is an empty string, the CPE MUST use its routing policy (IP Forwarding table entries), if necessary, to determine the appropriate interface.
                  * @version 2.0
                  */
-                string Interface {
+                string Interface = "" {
                     on action validate call check_maximum_length 256;
+                    on action validate call check_is_object_ref;
                 }
 
                 /**
                  * Specifies the Host Name that NS Lookup is to look for. The current domain name MUST be used unless the name is a fully qualified name.
                  * @version 2.0
                  */
-                string HostName {
+                string HostName = "" {
                     on action validate call check_maximum_length 256;
                 }
 
@@ -70,7 +80,7 @@
                  * If an empty string is specified, the device’s default DNS server will be used.
                  * @version 2.0
                  */
-                string DNSServer {
+                string DNSServer = "" {
                     on action validate call check_maximum_length 256;
                 }
 
@@ -143,17 +153,15 @@
                      * [IPAddress] Comma-separated list (up to 10 items) (length ) of IP Addresses. Indicates the IP Address results returned by the NS Lookup; if no response was provided, then this parameter is an empty string.
                      * @version 2.0
                      */
-                    %read-only csv_string IPAddresses {
-                        on action validate call is_valid_ipv4;
-                    }
+                    %read-only csv_string IPAddresses;
 
                     /**
                      * [IPAddress] Result parameter to represent the actual DNS Server IP address that the NS Lookup used.
                      * @version 2.0
                      */
                     %read-only string DNSServerIP {
-                        on action validate call is_valid_ipv4;
                         on action validate call check_maximum_length 45;
+                        on action validate call is_valid_ip;
                     }
                     /**
                      * Response time (for the first response packet) in milliseconds, or 0 if no response was received.
@@ -164,4 +172,18 @@
             }
         }
     }
+}
+
+%populate {
+    on event "dm:object-changed" call state_changed
+        filter 'path matches "DNS\.Diagnostics\.NSLookupDiagnostics\.$" && contains("parameters.DiagnosticsState")';
+
+    on event "dm:object-changed" call option_changed
+        filter 'path matches "DNS\.Diagnostics\.NSLookupDiagnostics\.$" && not contains("parameters.DiagnosticsState") && (
+                    contains("parameters.Interface") ||
+                    contains("parameters.HostName") ||
+                    contains("parameters.DNSServer") ||
+                    contains("parameters.Timeout") ||
+                    contains("parameters.NumberOfRepetitions")
+               )';
 }

@@ -25,7 +25,9 @@
     trace-zones = {
         "dns" = "${default_trace_zone_level}",
         "client" = "${default_trace_zone_level}",
-        "relay" = "${default_trace_zone_level}"
+        "relay" = "${default_trace_zone_level}",
+        "diagnostic" = "${default_trace_zone_level}",
+        "nslookup" = "${default_trace_zone_level}"
     };
 
     pcm_svc_config = {

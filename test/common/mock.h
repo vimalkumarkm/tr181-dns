@@ -66,6 +66,9 @@
 #include <amxut/amxut_bus.h>
 #include <amxut/amxut_timer.h>
 #include <amxut/amxut_dm.h>
+#include <ares.h>
+#include <netdb.h>
+#include "nslookup.h"
 
 extern const char* mod_failover_dummy_whitelist;
 
@@ -102,6 +105,37 @@ amxc_var_t* new_remove_interface(const char* interface);
 amxc_var_t* new_add_host(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses);
 amxc_var_t* new_remove_host(const char* name, const char* interface);
 amxc_var_t* new_remove_host_address(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses);
+
+int __wrap_getaddrinfo(const char* node,
+                       const char* service,
+                       const struct addrinfo hints,
+                       struct addrinfo** res);
+
+void __wrap_ares_getaddrinfo(ares_channel channel,
+                             const char* node,
+                             const char* service,
+                             const struct ares_addrinfo_hints* hints,
+                             ares_addrinfo_callback callback,
+                             void* arg);
+
+void __wrap_ares_query(ares_channel channel,
+                       const char* name,
+                       int dnsclass,
+                       int type,
+                       ares_callback callback,
+                       void* arg);
+
+int __wrap_ares_parse_ns_reply(const unsigned char* abuf,
+                               int alen,
+                               struct hostent** host);
+
+amxc_var_t* __wrap_netmodel_getFirstParameter(const char* intf,
+                                              const char* name,
+                                              const char* flag,
+                                              const char* traverse);
+
+
+nslookup_query_t* get_query(void);
 
 static inline void expect_check_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t ipversion, uint32_t destination_port) {
     expect_check(unit_tests_set_service, args, var_equal_check, new_set_service(id, interface, protocol, enable, destination_port, ipversion));

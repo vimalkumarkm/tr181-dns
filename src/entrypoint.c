@@ -69,6 +69,7 @@
 #include "dm_client.h"
 #include "dm_fwzone.h"
 #include "dm_rebind.h"
+#include "nslookup.h"
 
 #include <amxc/amxc_macros.h>
 #include <amxm/amxm.h>
@@ -232,6 +233,11 @@ static int init(amxd_dm_t* dm, amxo_parser_t* parser) {
         goto exit;
     }
 
+    if(!nslookup_initialize()) {
+        SAH_TRACEZ_ERROR(ME, "Failed to initialize c-ares library.");
+        goto exit;
+    }
+
 exit:
     return 0;
 }
@@ -239,6 +245,7 @@ exit:
 static int cleanup(void) {
     amxm_close_all();
     netmodel_cleanup();
+    nslookup_deinit();
 
     dns.dm = NULL;
     dns.parser = NULL;

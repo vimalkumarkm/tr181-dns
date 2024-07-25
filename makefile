@@ -105,6 +105,7 @@ doc:
 	$(eval ODLFILES += odl/$(COMPONENT)_relay.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_host.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_forwardzone.odl)
+	$(eval ODLFILES += odl/$(COMPONENT)_diagnostics.odl)
 
 	mkdir -p output/xml
 	mkdir -p output/html

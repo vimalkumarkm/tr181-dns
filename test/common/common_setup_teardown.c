@@ -85,6 +85,7 @@
 #include "dm_host.h"
 #include "dm_fwzone.h"
 #include "dm_rebind.h"
+#include "dm_diagnostics.h"
 #include "tr181-dns.h"
 #include "common_test_dns_rebind.h"
 #include "dm_validators.h"
@@ -180,6 +181,9 @@ void dns_unit_test_setup(void** state) {
     amxo_resolver_ftab_add(g_parser, "is_private_ip_range", AMXO_FUNC(_is_private_ip_range));
 
     amxo_resolver_ftab_add(g_parser, "FlushCache", AMXO_FUNC(_FlushCache));
+
+    amxo_resolver_ftab_add(g_parser, "state_changed", AMXO_FUNC(_state_changed));
+    amxo_resolver_ftab_add(g_parser, "option_changed", AMXO_FUNC(_option_changed));
 
     // to be able to use cmocka's expect_check
     amxm_module_register(&mod, NULL, "unit_tests"); // will be called by dummy modules

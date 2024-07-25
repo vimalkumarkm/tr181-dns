@@ -488,3 +488,24 @@ void mock_netmodel_init(amxo_parser_t* parser, amxd_object_t* root) {
 void mock_netmodel_clean(void) {
     amxc_var_clean(&dummy_open_queries);
 }
+
+amxc_var_t* __wrap_netmodel_getFirstParameter(const char* intf,
+                                              const char* name,
+                                              const char* flag,
+                                              const char* traverse) {
+    amxc_var_t* param = NULL;
+
+    assert_non_null(intf);
+    assert_string_equal(name, "NetDevName");
+    assert_string_equal(flag, "netdev-up");
+    assert_non_null(traverse);
+    amxc_var_new(&param);
+
+    if(strcmp(intf, "Device.IP.Interface.1.") == 0) {
+        amxc_var_set(cstring_t, param, "dummyIntf");
+    } else {
+        amxc_var_set(cstring_t, param, "");
+    }
+
+    return param;
+}
