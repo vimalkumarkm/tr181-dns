@@ -1,3 +1,9 @@
+tr181-dns (3.3.0) unstable; urgency=medium
+
+  * Add support for DNS diagnostics (implementation part)
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 25 Jul 2024 08:58:19 +0000
+
 tr181-dns (3.2.8) unstable; urgency=medium
 
   * Better shutdown script
