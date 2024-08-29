@@ -106,14 +106,6 @@ typedef enum {
     DNS_3GPP_NAS,
 } dns_type_t;
 
-typedef struct {
-    bool (* enable)(amxd_object_t* obj);
-    void (* disable)(amxd_object_t* obj);
-    bool (* enable_changed)(bool is_enabled);
-    char* (*take_dnsserver_from_pool)(const char* tr181_interface, const char* type);
-    void (* push_dnsserver_to_pool)(const char* tr181_interface, const char* type, const char* dnsserver);
-} dns_handlers_t;
-
 int _tr181_dns_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 amxd_dm_t* get_dm(void);
 amxc_var_t* get_config(void);

@@ -74,11 +74,70 @@
 #define ME "relay"
 #define DEPRECATED_WARNING SAH_TRACEZ_WARNING(ME, "use of deprecated function")
 
-// DEPRECATED[reason = this plugin will now set the status parameter] can be called by dns controller
+static void list_interfaces_to_flag(amxd_object_t* parent, amxc_var_t* forwarders, amxc_var_t* pending_set, amxc_var_t* pending_clear) {
+    amxd_object_for_each(instance, it, amxd_object_findf(parent, "%s", "Forwarding")) {
+        amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        const char* iface = NULL;
+        bool do_set = false;
+
+        do_set = (GET_ARG(forwarders, amxd_object_get_name(obj, AMXD_OBJECT_NAMED)) != NULL); // ok if forwarders is NULL, should clear flag in this case
+
+        iface = object_da_string(obj, "Interface");
+        if(STRING_EMPTY(iface)) {
+            continue;
+        }
+
+        if(do_set) {
+            amxc_var_t* to_delete = GET_ARG(pending_clear, iface);
+            amxc_var_delete(&to_delete);
+
+            if(GET_ARG(pending_set, iface) == NULL) {
+                amxc_var_add_key(cstring_t, pending_set, iface, "");
+            } // else the flag is already going to be set
+        } else {
+            if((GET_ARG(pending_set, iface) == NULL) &&
+               (GET_ARG(pending_clear, iface) == NULL)) {
+                amxc_var_add_key(cstring_t, pending_clear, iface, "");
+            } // else the flag is going to be set or cleared
+        }
+    }
+}
+
 int update_forwarding_status(UNUSED const char* function_name,
-                             UNUSED amxc_var_t* args,
+                             amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
-    DEPRECATED_WARNING;
+    amxc_var_t ifaces;
+    amxc_var_t* pending_set = NULL;
+    amxc_var_t* pending_clear = NULL;
+    const char* flag = "dns-up";
+    const char* condition = "ip";
+
+    amxc_var_init(&ifaces);
+    amxc_var_set_type(&ifaces, AMXC_VAR_ID_HTABLE);
+    pending_set = amxc_var_add_key(amxc_htable_t, &ifaces, "set", NULL);
+    pending_clear = amxc_var_add_key(amxc_htable_t, &ifaces, "clear", NULL);
+
+    list_interfaces_to_flag(amxd_dm_findf(get_dm(), "DNS.Relay"), GET_ARG(args, "."), pending_set, pending_clear);
+
+    amxd_object_for_each(instance, it, amxd_dm_findf(get_dm(), "DNS.%sForwardZone", get_prefix())) {
+        amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        const char* zone_name = NULL;
+        zone_name = object_da_string(obj, "Name"); // zone_name is allowed to be empty, flags should be cleared
+        list_interfaces_to_flag(obj, GET_ARG(args, zone_name), pending_set, pending_clear);
+    }
+
+    amxc_var_for_each(iface, pending_clear) {
+        SAH_TRACEZ_INFO(ME, "clearFlag(%s, %s)", amxc_var_key(iface), flag);
+        netmodel_clearFlag(amxc_var_key(iface), flag, condition, netmodel_traverse_down);
+    }
+
+    amxc_var_for_each(iface, pending_set) {
+        SAH_TRACEZ_INFO(ME, "setFlag(%s, %s)", amxc_var_key(iface), flag);
+        netmodel_setFlag(amxc_var_key(iface), flag, condition, netmodel_traverse_down);
+    }
+
+    amxc_var_clean(&ifaces);
+
     return 0;
 }
 

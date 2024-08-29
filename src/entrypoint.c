@@ -208,9 +208,8 @@ static bool load_modules(amxd_object_t* obj) {
 
     // methods that can be called from modules
     amxm_module_register(&mod, NULL, "core");
-    amxm_module_add_function(mod, "reconfigure-result", update_forwarding_status);
+    amxm_module_add_function(mod, "update-forwarding-status", update_forwarding_status);
     amxm_module_add_function(mod, "server-failure", server_failure);
-    amxm_module_add_function(mod, "server-state-changed", update_forwarding_state);
     amxm_module_add_function(mod, "set-server", core_set_server);
     amxm_module_add_function(mod, "add-server", core_add_server);
     amxm_module_add_function(mod, "remove-server", core_remove_server);
