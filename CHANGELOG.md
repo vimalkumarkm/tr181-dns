@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.3.1 - 2024-09-05(14:30:26 +0000)
+
+### Other
+
+- Add dns flags to NetModel
+
 ## Release v3.3.0 - 2024-07-25(08:58:19 +0000)
 
 ### New
