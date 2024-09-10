@@ -1,3 +1,9 @@
+tr181-dns (3.3.2) unstable; urgency=medium
+
+  * [Security][AppArmor] Apparmor must be available on PRPL builds
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 10 Sep 2024 08:30:50 +0000
+
 tr181-dns (3.3.1) unstable; urgency=medium
 
   * Add dns flags to NetModel
