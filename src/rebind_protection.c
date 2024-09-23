@@ -150,5 +150,20 @@ void rebind_start(void) {
 void _rebind_changed(UNUSED const char* const sig_name,
                      UNUSED const amxc_var_t* const data,
                      UNUSED void* const priv) {
+    amxc_var_t* params = GET_ARG(data, "parameters");
+    amxc_var_t* ipex_numofentries = GET_ARG(params, "IPExceptionsNumberOfEntries");
+    amxc_var_t* domainex_numofentries = GET_ARG(params, "DomainExceptionsNumberOfEntries");
+    const amxc_htable_t* hparams = amxc_var_constcast(amxc_htable_t, params);
+
+    amxc_var_take_it(ipex_numofentries);
+    amxc_var_take_it(domainex_numofentries);
+    if(amxc_htable_is_empty(hparams)) {
+        goto exit;
+    }
+
     rebind_emit_config_event();
+
+exit:
+    amxc_var_set_key(params, "IPExceptionsNumberOfEntries", ipex_numofentries, AMXC_VAR_FLAG_DEFAULT);
+    amxc_var_set_key(params, "DomainExceptionsNumberOfEntries", domainex_numofentries, AMXC_VAR_FLAG_DEFAULT);
 }

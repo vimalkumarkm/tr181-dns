@@ -9,7 +9,7 @@
          * Each list item is an enumeration of: A (RFC1035), AAAA (RFC3596), SRV (RFC2782), PTR (RFC1035)
          * @version 1.0
          */
-        %read-only string SupportedRecordTypes = "A,AAAA,SRV,PTR";
+        %read-only csv_string SupportedRecordTypes = "A,AAAA,SRV,PTR";
 
         /**
          * Comma-separated list of modules that can be configured in DNSController.

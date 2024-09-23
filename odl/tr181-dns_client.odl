@@ -16,7 +16,9 @@
              * Enumeration of: Disabled, Enabled, Error.
              * @version 1.0
              */
-            %read-only string Status = "Disabled";
+            %read-only string Status = "Disabled" {
+                on action validate call check_enum ["Disabled", "Enabled", "Error"];
+            }
 
             /**
              * This table contains the DNS Server IP address to be used by the DHCP Client (it does not model a DNS Server). Entries are either automatically created as result of DHCP (v4 or v6), IPCP, 3GPP-NAS, or RA received DNS server information, or are statically configured by the ACS.
@@ -46,7 +48,9 @@
                  * Enumeration of: Disabled, Enabled, Error.
                  * @version 1.0
                  */
-                %read-only string Status = "Disabled";
+                %read-only string Status = "Disabled" {
+                    on action validate call check_enum ["Disabled", "Enabled", "Error"];
+                }
 
                 /**
                  * DNS server IP addresses.

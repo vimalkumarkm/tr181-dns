@@ -14,6 +14,8 @@
              * @version 1.0
              */
             %persistent object IPExceptions[] {
+                counted with IPExceptionsNumberOfEntries;
+
                 %persistent %unique string Address {
                     on action validate call is_valid_ip_range;
                     on action validate call is_private_ip_range;
@@ -26,6 +28,8 @@
              * @version 1.0
              */
             %persistent object DomainExceptions[] {
+                counted with DomainExceptionsNumberOfEntries;
+
                 %persistent %unique string Address{
                     userflags %usersetting;
                 }

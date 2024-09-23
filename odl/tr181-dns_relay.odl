@@ -16,7 +16,9 @@
              * Enumeration of: Disabled, Enabled, Error
              * @version 1.0
              */
-            %read-only string Status = "Disabled";
+            %read-only string Status = "Disabled" {
+                on action validate call check_enum ["Disabled", "Enabled", "Error"];
+            }
 
             /**
              * Interfaces over which the DNS queries are received.
@@ -150,7 +152,9 @@
                  * Enumeration of: Disabled, Enabled, Error
                  * @version 1.0
                  */
-                 %read-only string Status = "Disabled";
+                %read-only string Status = "Disabled" {
+                    on action validate call check_enum ["Disabled", "Enabled", "Error"];
+                }
 
                 /**
                  * DNS server IP address.
