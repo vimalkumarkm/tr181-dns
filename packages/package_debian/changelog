@@ -1,3 +1,9 @@
+tr181-dns (3.3.3) unstable; urgency=medium
+
+  * tr181 v2.17 compliance DNS non-breaking changes
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 26 Sep 2024 09:19:02 +0000
+
 tr181-dns (3.3.2) unstable; urgency=medium
 
   * [Security][AppArmor] Apparmor must be available on PRPL builds

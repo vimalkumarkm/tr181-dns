@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.3.3 - 2024-09-26(09:19:01 +0000)
+
+### Other
+
+- tr181 v2.17 compliance DNS non-breaking changes
+
 ## Release v3.3.2 - 2024-09-10(08:30:48 +0000)
 
 ### Other
