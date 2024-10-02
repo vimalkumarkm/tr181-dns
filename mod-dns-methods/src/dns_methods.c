@@ -117,7 +117,6 @@ static amxd_status_t common_set_instance(amxd_object_t* templ, amxc_var_t* args,
     bool add_instance = GET_BOOL(args, "AddInstance");
 
     amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true); // Type is read-only
 
     instance = amxd_object_findf(templ, "[Alias=='%s'].", alias);
 
@@ -127,6 +126,7 @@ static amxd_status_t common_set_instance(amxd_object_t* templ, amxc_var_t* args,
     }
 
     if(instance == NULL) {
+        amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true); // Type is read-only
         amxd_trans_select_object(&trans, templ);
         amxd_trans_add_inst(&trans, 0, string_empty(alias) ? NULL : alias);
     } else {

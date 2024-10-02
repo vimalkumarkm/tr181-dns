@@ -163,6 +163,8 @@ void test_set_forwarding(UNUSED void** state) {
     expect_check_forwarding_add("forwarding-1", "", "", "", false);
     amxut_bus_handle_events();
 
+    assert_non_null(amxd_dm_findf(dm, "DNS.Relay.Forwarding.forwarding-1"));
+
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
 }
@@ -187,6 +189,28 @@ void test_set_forwarding_to_change_instance(UNUSED void** state) {
     rv = amxb_call(bus, "DNS.", "SetForwarding", &args, &ret, 1);
     assert_int_equal(rv, AMXB_STATUS_OK);
     expect_check_forwarding_changed("forwarding-1", "8.8.8.8", "Device.IP.Interface.2.", true);
+    amxut_bus_handle_events();
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
+
+void test_set_forwarding_to_change_type(UNUSED void** state) {
+    amxb_bus_ctx_t* bus = amxb_be_who_has("DNS.");
+    amxc_var_t args;
+    amxc_var_t ret;
+    int rv = -1;
+
+    assert_non_null(bus);
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Alias", "forwarding-1");
+    amxc_var_add_key(cstring_t, &args, "Type", "DHCPv4");
+
+    rv = amxb_call(bus, "DNS.", "SetForwarding", &args, &ret, 1);
+    assert_int_not_equal(rv, AMXB_STATUS_OK);
     amxut_bus_handle_events();
 
     amxc_var_clean(&args);

@@ -72,6 +72,7 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_set_forwarding),
         cmocka_unit_test(test_set_forwarding_to_change_instance),
+        cmocka_unit_test(test_set_forwarding_to_change_type),
         cmocka_unit_test(test_delete_forwarding),
         cmocka_unit_test(test_set_server),
         cmocka_unit_test(test_set_server_to_change_instance),

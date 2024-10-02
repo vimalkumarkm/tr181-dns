@@ -4,7 +4,7 @@ object DNS {
             bool Enable;
             %unique %key string Alias;
             string Interface;
-            string Type;
+            %read-only string Type;
             string DNSServer;
         }   
     }
@@ -14,7 +14,7 @@ object DNS {
             bool Enable;
             %unique %key string Alias;
             string Interface;
-            string Type;
+            %read-only string Type;
             string DNSServer;
         }   
     }

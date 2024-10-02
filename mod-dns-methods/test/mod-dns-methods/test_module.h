@@ -67,6 +67,7 @@ int test_setup(void** state);
 int test_teardown(void** state);
 void test_set_forwarding(void** state);
 void test_set_forwarding_to_change_instance(void** state);
+void test_set_forwarding_to_change_type(void** state);
 void test_delete_forwarding(void** state);
 void test_set_server(void** state);
 void test_set_server_to_change_instance(void** state);
