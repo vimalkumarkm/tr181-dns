@@ -415,7 +415,7 @@ static bool core_changed(amxd_object_t* obj) {
         core->name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
         if((set_core_type(core) == CORE_DONT_CARE) ||
            (set_core_origin(core) == DNS_TYPE_ERROR)) {
-            free(core);
+            FREE(obj->priv);
             goto exit;
         }
         if(core->origin != DNS_STATIC) {
