@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.3.5 - 2024-10-10(10:49:15 +0000)
+
+### Other
+
+- - tr181-dns : risk of dereference a pointer after free
+
 ## Release v3.3.4 - 2024-10-10(10:09:31 +0000)
 
 ### Other
