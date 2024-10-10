@@ -1,3 +1,9 @@
+tr181-dns (3.3.4) unstable; urgency=medium
+
+  * Loss of DNS Server Configuration and Internet Access After Static IP DNS using DM
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 10 Oct 2024 10:09:31 +0000
+
 tr181-dns (3.3.3) unstable; urgency=medium
 
   * tr181 v2.17 compliance DNS non-breaking changes

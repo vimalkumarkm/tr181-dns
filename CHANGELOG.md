@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.3.4 - 2024-10-10(10:09:31 +0000)
+
+### Other
+
+- Loss of DNS Server Configuration and Internet Access After Static IP DNS using DM
+
 ## Release v3.3.3 - 2024-09-26(09:19:01 +0000)
 
 ### Other
