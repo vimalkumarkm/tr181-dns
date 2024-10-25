@@ -29,10 +29,10 @@ case $1 in
             printf "\ncat /tmp/etc/unbound/unbound.conf\n"
             cat /tmp/etc/unbound/unbound.conf
         fi
-        for f in /etc/hosts /tmp/hosts/*; do
-            printf "\ncat %s\n" "$f"
-            cat "$f"
-        done
+        if [ -f /etc/hosts ]; then
+            printf "\ncat /etc/hosts\n";
+            cat /etc/hosts;
+        fi
         ;;
     *)
         echo "Usage : $0 [start|boot|stop|shutdown|debuginfo|restart]"
