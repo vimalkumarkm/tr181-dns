@@ -286,6 +286,7 @@ static void core_dnsserver_changed(UNUSED const char* sig_name, const amxc_var_t
 
     amxc_var_for_each(var, &server_list) {
         amxd_object_t* object = NULL;
+        char* object_path = NULL;
 
         dnsserver = GET_CHAR(var, NULL);
         if(STRING_EMPTY(dnsserver)) {
@@ -299,8 +300,10 @@ static void core_dnsserver_changed(UNUSED const char* sig_name, const amxc_var_t
 
         when_true_trace(object == core->obj, exit, INFO, "%s already uses dnsserver '%s'", core->name, dnsserver);
 
-        SAH_TRACEZ_INFO(ME, "dnsserver %s already in use by %s", dnsserver, amxd_object_get_path(object, AMXD_OBJECT_NAMED));
+        object_path = amxd_object_get_path(object, AMXD_OBJECT_NAMED);
+        SAH_TRACEZ_INFO(ME, "dnsserver %s already in use by %s", dnsserver, object_path);
         dnsserver = NULL;
+        free(object_path);
     }
 
 update_dnsserver:

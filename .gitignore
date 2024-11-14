@@ -11,3 +11,4 @@
 **/*.so
 **/*.swp
 odl/tr181-dns_caps.odl
+.vscode
