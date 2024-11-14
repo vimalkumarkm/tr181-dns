@@ -609,3 +609,19 @@ void test_relay_type_static_without_dnsserver(UNUSED void** state) {
     expect_check_add_server(true, "eth0", "webui-1", "8.8.8.8");
     amxut_bus_handle_events();
 }
+
+void test_relay_type_ipv6_lla(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "static-ipv6");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "Static");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSServer", "fe80::ae91:9bff:fe3a:5d0c"); // should be the same as returned by netmodel query
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "static-ipv6", "fe80::ae91:9bff:fe3a:5d0c%eth0");
+    amxut_bus_handle_events();
+}

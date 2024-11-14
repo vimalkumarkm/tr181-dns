@@ -67,8 +67,6 @@
 
 #include "test_dns_diagnostic.h"
 
-#include <debug/sahtrace.h>
-
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test_setup_teardown(test_diagnostic_error_domain, test_setup, test_teardown),
