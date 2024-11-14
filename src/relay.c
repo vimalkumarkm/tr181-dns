@@ -139,13 +139,18 @@ bool private_server_info(amxc_var_t* server) {
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t params;
     common_t* core = NULL;
-    const char* ipaddr = NULL;
+    amxc_string_t ipaddr;
     const char* tag = NULL;
     const char* netdevname = "";
     const char* tr181_interface = NULL;
     bool rv = false;
 
+    uint32_t common = IPAT_TYPE_NONE;
+    uint32_t family = IPAT_TYPE_NONE;
+    ipat_t ip = IPAT_INITIALIZE;
+
     amxc_var_init(&params);
+    amxc_string_init(&ipaddr, 0);
 
     forwarding = amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding.%s.", GET_CHAR(server, "name"));
     when_null_trace(forwarding, exit, ERROR, "object '%s' not found", GET_CHAR(server, "name"));
@@ -163,16 +168,24 @@ bool private_server_info(amxc_var_t* server) {
         when_str_empty_trace(netdevname, exit, INFO, "Wait for netdevname");
     }
 
-    ipaddr = GET_CHAR(&params, "DNSServer");
-    when_str_empty_trace(ipaddr, exit, INFO, "Wait for DNSServer");
+    when_str_empty_trace(GET_CHAR(&params, "DNSServer"), exit, INFO, "Wait for DNSServer");
+    amxc_string_setf(&ipaddr, "%s", GET_CHAR(&params, "DNSServer"));
 
-    amxc_var_add_key(cstring_t, server, "server", ipaddr);
+    // Check if ip address is link local. If so append the interfacename to it.
+    ipat_pton(&ip, AF_INET6, amxc_string_get(&ipaddr, 0));
+    common = ipat_type(&ip, &family);
+    if(common & IPAT_TYPE_LINKLOCAL && family & IPAT_TYPE_IPV6_LLA) {
+        amxc_string_appendf(&ipaddr, "%%%s", netdevname);
+    }
+
+    amxc_var_add_key(cstring_t, server, "server", amxc_string_get(&ipaddr, 0));
     amxc_var_add_key(cstring_t, server, "interface", netdevname); // needed for mod-dns-uci (dnsmasq)
     tag = GET_CHAR(&params, "Tag");                               // for backwards compatibility reason. should be removed
     amxc_var_add_key(cstring_t, server, "tag", STRING_EMPTY(tag) ? "" : tag);
     amxc_var_add_key(bool, server, "enable", GET_BOOL(&params, "Enable"));
     rv = true;
 exit:
+    amxc_string_clean(&ipaddr);
     amxc_var_clean(&params);
     return rv;
 }
