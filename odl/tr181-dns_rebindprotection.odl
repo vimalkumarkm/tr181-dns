@@ -44,7 +44,7 @@
     on event "dm:instance-added" call rebind_changed
         filter 'path matches "^DNS\.[a-zA-Z0-9_-]*RebindProtection\.$"';
     on event "dm:instance-removed" call rebind_changed
-        filter 'path matches "DNS\.[a-zA-Z0-9_-]*RebindProtection\..*"';
+        filter 'path matches "^DNS\.[a-zA-Z0-9_-]*RebindProtection\.$"';
     on event "dm:object-changed" call rebind_changed
         filter 'path matches "DNS\.[a-zA-Z0-9_-]*RebindProtection\..*"';
 
