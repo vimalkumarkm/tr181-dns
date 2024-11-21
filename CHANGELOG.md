@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.3.6 - 2024-11-21(15:21:06 +0000)
+
+### Other
+
+- - Intermittent internet connectivity loss after advanced settings change
+
 ## Release v3.3.5 - 2024-10-10(10:49:15 +0000)
 
 ### Other

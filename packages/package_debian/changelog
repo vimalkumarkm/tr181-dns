@@ -1,3 +1,9 @@
+tr181-dns (3.3.6) unstable; urgency=medium
+
+  * - Intermittent internet connectivity loss after advanced settings change
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 21 Nov 2024 15:21:06 +0000
+
 tr181-dns (3.3.5) unstable; urgency=medium
 
   * - tr181-dns : risk of dereference a pointer after free
