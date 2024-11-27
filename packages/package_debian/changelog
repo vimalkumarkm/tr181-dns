@@ -1,3 +1,9 @@
+tr181-dns (3.3.7) unstable; urgency=medium
+
+  * - [tr181-dns] Reduce regex usage in signal handling
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 27 Nov 2024 11:15:50 +0000
+
 tr181-dns (3.3.6) unstable; urgency=medium
 
   * - Intermittent internet connectivity loss after advanced settings change

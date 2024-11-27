@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.3.7 - 2024-11-27(11:15:50 +0000)
+
+### Other
+
+- - [tr181-dns] Reduce regex usage in signal handling
+
 ## Release v3.3.6 - 2024-11-21(15:21:06 +0000)
 
 ### Other
