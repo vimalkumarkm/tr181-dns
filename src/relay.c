@@ -562,7 +562,7 @@ amxd_status_t _FlushCache(UNUSED amxd_object_t* object,
 void relay_start(void) {
     amxc_var_t* options = NULL;
 
-    amxd_object_for_each(instance, it, amxd_dm_findf(get_dm(), "DNS.Relay.%sConfig.", get_prefix())) {
+    amxd_object_for_each(instance, it, amxd_dm_findf(get_dm(), "DNS.Relay.Config.")) {
         amxd_object_t* object = amxc_llist_it_get_data(it, amxd_object_t, it);
         config_init(object);
     }
