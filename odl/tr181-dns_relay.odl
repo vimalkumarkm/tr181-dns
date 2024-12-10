@@ -24,24 +24,25 @@
              * Interfaces over which the DNS queries are received.
              * @version 1.0
              */
-            %persistent object '${prefix_}Config'[] {
-                counted with '${prefix_}ConfigNumberOfEntries';
+            %persistent object Config[] {
+                counted with ConfigNumberOfEntries;
                 on action destroy call config_on_destroy;
 
                 /**
                  * A non-volatile unique key used to reference this instance.
                  * @version 1.0
                  */
-                %persistent %unique %key string Alias {
+                %persistent %unique %key %write-once string Alias {
                     on action validate call check_maximum_length 64;
                 }
 
                 /**
-                 * The value MUST be the Path Name of a row in the Forwarding table.
-                 * Specifies the list of the DNS forwarders to be used.
+                 * Comma-separated list of strings (maximum number of characters per item 256).
+                 * Each list item MUST be the Path Name of a row in the Forwarding. table.
+                 * If the referenced object is deleted, the corresponding item MUST be removed from the list. Specifies the list of the DNS forwarders to be used.
                  * @version 1.0
                  */
-                %persistent string ForwardingRef {
+                %persistent csv_string Forwarders {
                     on action validate call check_maximum_length 256;
                 }
 
@@ -55,7 +56,7 @@
                  * - Any Filter accepts all IPv4 enums of Type.
                  * @version 1.0
                  */
-                %persistent string DNSMode = "Any" {
+                %protected %persistent string DNSMode = "Any" {
                     on action validate call check_enum ["Static", "Dynamic", "Any"];
                     userflags %usersetting;
                 }
@@ -70,7 +71,7 @@
                  * - Any Filter accepts all IPv6 enums of Type.
                  * @version 1.0
                  */
-                %persistent string IPv6DNSMode = "Any" {
+                %protected %persistent string IPv6DNSMode = "Any" {
                     on action validate call check_enum ["Static", "Dynamic", "Any"];
                     userflags %usersetting;
                 }
@@ -116,7 +117,7 @@
                  * Domain name used to compute FQDNs for LAN hosts.
                  * @version 1.0
                  */
-                %persistent string DomainName = "home.arpa" {
+                %protected %persistent string DomainName = "home.arpa" {
                     userflags %usersetting;
                 }
 
@@ -135,7 +136,7 @@
                  *
                  * @version 1.0
                  */
-                %persistent %unique %key string Alias {
+                %persistent %unique %key %write-once string Alias {
                     on action validate call check_maximum_length 64;
                 }
 
@@ -215,10 +216,10 @@
                ';
 
     on event "dm:instance-added" call config_added
-        filter 'path matches "DNS\.Relay\.${prefix_}Config\.$"';
+        filter 'path matches "DNS\.Relay\.Config\.$"';
 
     on event "dm:object-changed" call config_changed
-        filter 'path matches "DNS\.Relay\.${prefix_}Config\.[0-9]+\.$" && (
+        filter 'path matches "DNS\.Relay\.Config\.[0-9]+\.$" && (
                    contains("parameters.Interface") ||
                    contains("parameters.CacheSize") ||
                    contains("parameters.CacheMaxTTL") ||
@@ -227,7 +228,7 @@
                )';
 
     on event "dm:object-changed" call dnsmode_changed
-        filter 'path matches "DNS\.Relay\.${prefix_}Config\.[0-9]+\.$" && (
+        filter 'path matches "DNS\.Relay\.Config\.[0-9]+\.$" && (
                    contains("parameters.DNSMode") ||
                    contains("parameters.IPv6DNSMode")
                )';

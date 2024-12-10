@@ -1,7 +1,7 @@
 %populate {
     object DNS {
         object Relay {
-            object '${prefix_}Config' {
+            object Config {
 {% if (BDfn.hasAnyUpstream()) : %}
 {% let i=1 %}
 {% for (let Bridge in BD.Bridges) : %}
