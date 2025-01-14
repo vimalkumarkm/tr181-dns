@@ -1,3 +1,10 @@
+tr181-dns (3.3.8) unstable; urgency=medium
+
+  * [tr181-dns] make dns 2.17 compliant
+  * adapt synt to prpl-foundation
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 14 Jan 2025 13:52:38 +0000
+
 tr181-dns (3.3.7) unstable; urgency=medium
 
   * - [tr181-dns] Reduce regex usage in signal handling
