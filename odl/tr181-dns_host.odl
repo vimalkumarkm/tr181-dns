@@ -40,6 +40,7 @@
              * @version 1.0
              */
             %persistent string Interface = "" {
+                on action write call set_object_ref_simple;
                 userflags %usersetting;
             }
 
