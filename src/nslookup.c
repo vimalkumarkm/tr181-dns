@@ -63,6 +63,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+
+// Disable c-ares deprecation for versions >= 1.28.0
+#ifndef CARES_NO_DEPRECATED
+#define CARES_NO_DEPRECATED
+#endif
+
 #include <ares.h>
 #include <ares_dns.h>
 #include <arpa/nameser.h>
