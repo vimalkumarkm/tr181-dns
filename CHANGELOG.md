@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.4.1 - 2025-01-30(14:52:02 +0000)
+
+### Other
+
+- [tr181-dns] incompatible with newer c-ares
+
 ## Release v3.4.0 - 2025-01-22(11:46:16 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+tr181-dns (3.4.1) unstable; urgency=medium
+
+  * [tr181-dns] incompatible with newer c-ares
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 30 Jan 2025 14:52:02 +0000
+
 tr181-dns (3.4.0) unstable; urgency=medium
 
   * fix DNS
