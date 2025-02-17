@@ -26,6 +26,7 @@
              * @version 1.0
              */
             %persistent %unique string Name {
+                on action validate call matches_regexp "^(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.[A-Za-z0-9-]{1,63}(?<!-))*$";
                 on action validate call check_maximum_length 256;
             }
 
