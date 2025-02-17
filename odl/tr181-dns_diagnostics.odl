@@ -73,8 +73,8 @@
                  * @version 2.0
                  */
                 string HostName = "" {
-                    on action validate call matches_regexp "^(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.[A-Za-z0-9-]{1,63}(?<!-))*$";
-                    on action validate call check_maximum_length 256;
+                    on action validate call matches_regexp "^(?:(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9]))?$";
+                    on action validate call check_maximum_length 255;
                 }
 
                 /**
