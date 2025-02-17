@@ -83,7 +83,16 @@ static amxd_object_t* relay_get_config_object(void) {
 
 static bool type_is_ipv4(dns_type_t type) {
     return ((type == DNS_DHCPv4) ||
-            (type == DNS_IPCP) || (type == DNS_3GPP_NAS));
+            (type == DNS_IPCP));
+}
+
+static bool dns_mode_is_blocked(const char* dnsmode, const char* expected_value) {
+    return ((dnsmode == NULL) || ((strcmp(dnsmode, "Any") != 0) && (strcmp(dnsmode, expected_value) != 0)));
+}
+
+static bool param_is_blocked(amxd_object_t* config_obj, const char* param, const char* expected_value) {
+    const char* dnsmode = object_da_string(config_obj, param);
+    return dns_mode_is_blocked(dnsmode, expected_value);
 }
 
 bool relay_is_blocked(common_t* core) {
@@ -108,26 +117,32 @@ bool relay_is_blocked(common_t* core) {
 
     when_true(core->origin == DNS_TYPE_ERROR, exit);
 
-    if(core->origin == DNS_STATIC) {
+    if((core->origin == DNS_STATIC) || (core->origin == DNS_3GPP_NAS)) {
         const char* ipaddr = NULL;
         int ipaddr_family = AF_INET_INVALID;
 
+        expected_value = (core->origin == DNS_STATIC) ? "Static" : "Dynamic";
         ipaddr = object_da_string(core->obj, "DNSServer");
-        when_str_empty_trace(ipaddr, exit, ERROR, "%s misconfigured because DSNServer is empty", core->name);
+        if(core->origin == DNS_3GPP_NAS) {
+            when_str_empty_status(ipaddr, exit,
+                                  is_blocked = param_is_blocked(config_obj, "DNSMode", expected_value) &&
+                                      param_is_blocked(config_obj, "IPv6DNSMode", expected_value));
+        } else {
+            when_str_empty_trace(ipaddr, exit, ERROR, "%s misconfigured because DSNServer is empty", core->name);
+        }
 
         ipaddr_family = ipat_text_family(ipaddr);
         when_false_trace(ipaddr_family, exit, ERROR, "%s is misconfigured because bad value of DNSServer", core->name);
 
         param = (ipaddr_family == AF_INET) ? "DNSMode" : "IPv6DNSMode";
-        expected_value = "Static";
     } else {
-        param = type_is_ipv4(core->origin) ? "DNSMode" : "IPv6DNSMode";
         expected_value = "Dynamic";
+        param = type_is_ipv4(core->origin) ? "DNSMode" : "IPv6DNSMode";
     }
 
     dnsmode = object_da_string(config_obj, param);
 
-    is_blocked = ((dnsmode == NULL) || ((strcmp(dnsmode, "Any") != 0) && (strcmp(dnsmode, expected_value) != 0)));
+    is_blocked = dns_mode_is_blocked(dnsmode, expected_value);
     when_true_trace(is_blocked, exit, INFO, "%s is blocked because %s (%s != %s)", core->name, param, dnsmode, expected_value);
 
 exit:
@@ -434,6 +449,20 @@ exit:
     return;
 }
 
+static void forwarding_init(amxd_object_t* forwarding_obj) {
+    common_t* core = NULL;
+
+    if(forwarding_obj->priv == NULL) {
+        SAH_TRACEZ_INFO(ME, "%s has no private data", amxd_object_get_name(forwarding_obj, AMXD_OBJECT_NAMED));
+        return;
+    }
+
+    core = (common_t*) forwarding_obj->priv;
+    if(relay_is_blocked(core)) {
+        core_block(core);
+    }
+}
+
 void _config_added(UNUSED const char* const sig_name,
                    const amxc_var_t* const data,
                    UNUSED void* const priv) {
@@ -561,6 +590,7 @@ amxd_status_t _FlushCache(UNUSED amxd_object_t* object,
 
 void relay_start(void) {
     amxc_var_t* options = NULL;
+    amxd_object_t* forwarding_obj;
 
     amxd_object_for_each(instance, it, amxd_dm_findf(get_dm(), "DNS.Relay.Config.")) {
         amxd_object_t* object = amxc_llist_it_get_data(it, amxd_object_t, it);
@@ -579,5 +609,11 @@ void relay_start(void) {
         set_options("dns", "dns", options);
     }
 
-    parent_enable_changed(amxd_object_get_parent(amxd_dm_findf(get_dm(), "%s", "DNS.Relay.Forwarding.")));
+    forwarding_obj = amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding.");
+    parent_enable_changed(amxd_object_get_parent(forwarding_obj));
+    amxd_object_for_each(instance, it, forwarding_obj) {
+        amxd_object_t* object = amxc_llist_it_get_data(it, amxd_object_t, it);
+        forwarding_init(object);
+    }
+
 }
