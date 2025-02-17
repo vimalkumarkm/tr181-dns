@@ -1,13 +1,11 @@
 #include "mod_sahtrace.odl";
 #include "mod_apparmor.odl";
-#include "global_amxb_timeouts.odl";
+#include "global_variables.odl";
 
 %config {
     name = "tr181-dns";
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
-
-    prefix_ = "X_PRPL-COM_";
 
     odl = {
         dm-load = true,

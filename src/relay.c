@@ -111,7 +111,7 @@ bool relay_is_blocked(common_t* core) {
     config_obj = relay_get_config_object();
     if(config_obj == NULL) {
         SAH_TRACEZ_INFO(ME, "%s failed to find config object", core->name);
-        is_blocked = false; // I allow it because object DNS.Relay.X_PRPL-COM_Config has a vendor prefix.
+        is_blocked = false; // I allow it because object DNS.Relay.${global_vendor_prefix_}Config has a vendor prefix.
         goto exit;
     }
 

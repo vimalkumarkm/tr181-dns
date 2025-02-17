@@ -5,8 +5,8 @@
          * only reboot / upgrade persistent for hosts with Origin==Static
          * @version 1.0
          */
-        %persistent object '${prefix_}Host'[] {
-            counted with '${prefix_}HostNumberOfEntries';
+        %persistent object '${global_vendor_prefix_}Host'[] {
+            counted with '${global_vendor_prefix_}HostNumberOfEntries';
             on action destroy call host_removed;
 
             /**
