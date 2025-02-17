@@ -1,3 +1,9 @@
+tr181-dns (4.1.2) unstable; urgency=medium
+
+  * - [tr181-dns] DNS.X_PRPL-COM_Host.{i}.Name accepts invalid hostname
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 17 Feb 2025 13:28:55 +0000
+
 tr181-dns (3.4.1) unstable; urgency=medium
 
   * [tr181-dns] incompatible with newer c-ares
