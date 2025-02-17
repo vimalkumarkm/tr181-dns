@@ -52,7 +52,7 @@
                  * If the Type doesn't match, the Status of DNS.Relay.Forwarding.i. entry will be Disabled.
                  * Enumeration of:
                  * - Static Filter accepts Type Static.
-                 * - Dynamic Filter accepts Type DHCPv4 or IPCP.
+                 * - Dynamic Filter accepts Type DHCPv4, IPCP or 3GPP-NAS.
                  * - Any Filter accepts all IPv4 enums of Type.
                  * @version 1.0
                  */
@@ -67,7 +67,7 @@
                  * If the Type doesn't match, the Status of DNS.Relay.Forwarding.i. entry will be Disabled.
                  * Enumeration of:
                  * - Static Filter accepts Type Static.
-                 * - Dynamic Filter accepts Type DHCPv6 or RouterAdvertisement.
+                 * - Dynamic Filter accepts Type DHCPv6, RouterAdvertisement or 3GPP-NAS.
                  * - Any Filter accepts all IPv6 enums of Type.
                  * @version 1.0
                  */
