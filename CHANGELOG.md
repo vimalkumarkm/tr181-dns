@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.1.4 - 2025-02-18(14:09:54 +0000)
+
+### Other
+
+- - [tr181-dns] DNS.X_PRPL-COM_Host.{i}.Name accepts invalid hostname
+
 ## Release v4.1.3 - 2025-02-17(17:02:36 +0000)
 
 ### Other
