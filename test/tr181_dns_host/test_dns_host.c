@@ -83,7 +83,7 @@ static amxd_dm_t* dm = NULL;
 static amxo_parser_t* parser = NULL;
 
 int test_setup(void** state) {
-    dns_unit_test_setup(state);
+    dns_unit_test_setup(state, true);
     dm = amxut_bus_dm();
     parser = amxut_bus_parser();
     return 0;
@@ -112,8 +112,8 @@ void test_firewall_open(UNUSED void** state) {
     print_message("expectation: two firewall service instances are added: dns-lan and dns-guest (1 for each interface in 'DNS.Relay.Config')\n");
     expect_check_set_interface("br-lan");
     expect_check_set_interface("br-guest");
-    expect_check_set_service("dns-1", "Device.Logical.Interface.2.", "17,6", true, 0, 53);
-    expect_check_set_service("dns-2", "Device.Logical.Interface.3.", "17,6", true, 0, 53);
+    expect_check_set_service("dns-1", "Device.Logical.Interface.2", "17,6", true, 0, 53);
+    expect_check_set_service("dns-2", "Device.Logical.Interface.3", "17,6", true, 0, 53);
     amxut_bus_handle_events();
 }
 
@@ -191,6 +191,46 @@ void test_host_change_name(UNUSED void** state) {
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host' and then 'add_host' of the dns controller are called\n");
     expect_check_add_host("another.com", "br-lan", "192.168.1.100", "");
+    amxut_bus_handle_events();
+}
+
+void test_host_change_invalid_name(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.host-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "anothercom-");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.host-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "another.com-");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.host-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "anothercom-");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.host-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "-anothercom");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    print_message("step: change invalid 'DNS.Host.host-1.Name'\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.host-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "another com");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
     amxut_bus_handle_events();
 }
 

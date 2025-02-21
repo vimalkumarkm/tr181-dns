@@ -80,7 +80,7 @@
 #include "mock.h"
 
 int test_setup(void** state) {
-    dns_unit_test_setup(state);
+    dns_unit_test_setup(state, true);
     return 0;
 }
 
@@ -105,7 +105,7 @@ void test_client_not_blocked_by_config(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "DNSServer", "127.0.0.1");
     assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
     amxd_trans_clean(&trans);
-    expect_check_set_service("dns-1", "Device.Logical.Interface.2.", "17,6", true, 0, 53); // opens firewall for DNS.Relay.Config
+    expect_check_set_service("dns-1", "Device.Logical.Interface.2", "17,6", true, 0, 53); // opens firewall for DNS.Relay.Config
     expect_check_set_interface("br-lan");
     amxut_bus_handle_events();
 

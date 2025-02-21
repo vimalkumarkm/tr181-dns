@@ -84,7 +84,7 @@ static amxd_dm_t* dm = NULL;
 static amxo_parser_t* parser = NULL;
 
 int test_setup(void** state) {
-    dns_unit_test_setup(state);
+    dns_unit_test_setup(state, true);
     dm = amxut_bus_dm();
     parser = amxut_bus_parser();
     return 0;
@@ -155,7 +155,7 @@ void test_config_change_interface(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.3.");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
-    expect_check_set_service("dns-1", "Device.Logical.Interface.3.", "17,6", true, 0, 53);
+    expect_check_set_service("dns-1", "Device.Logical.Interface.3", "17,6", true, 0, 53);
     expect_check_set_interface("br-guest");
     amxut_bus_handle_events();
 }

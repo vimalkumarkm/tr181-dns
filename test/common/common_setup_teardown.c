@@ -114,7 +114,7 @@ int __wrap_amxm_close_all(void) {
     return 0;
 }
 
-void dns_unit_test_setup(void** state) {
+void dns_unit_test_setup(void** state, bool with_mod_dmext) {
     amxd_object_t* root = NULL;
     amxm_module_t* mod = NULL;
     amxd_dm_t* g_dm = NULL;
@@ -202,6 +202,9 @@ void dns_unit_test_setup(void** state) {
     amxm_module_add_function(mod, "failover_get_whitelist", unit_tests_failover_get_whitelist);
 
     mock_netmodel_init(g_parser, root);
+    if(with_mod_dmext) {
+        assert_int_equal(amxo_resolver_import_open(g_parser, "/usr/lib/amx/modules/mod-dmext.so", "tr181", 0), 0);
+    }
 
     retval = amxo_parser_parse_string(g_parser, odl, root);
     printf("PARSER MESSAGE = %s\n", amxc_string_get(&g_parser->msg, 0));

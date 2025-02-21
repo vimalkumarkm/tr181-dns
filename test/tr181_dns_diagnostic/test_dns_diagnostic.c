@@ -110,7 +110,7 @@ int test_setup(void** state) {
     sahTraceSetLevel(TRACE_LEVEL_INFO);
     sahTraceSetTimeFormat(TRACE_TIME_APP_SECONDS);
 
-    dns_unit_test_setup(state);
+    dns_unit_test_setup(state, false);
     return 0;
 }
 
@@ -177,7 +177,7 @@ void test_diagnostic_error_interface(UNUSED void** state) {
     amxd_trans_select_pathf(&trans, "DNS.Diagnostics.NSLookupDiagnostics");
     amxd_trans_set_value(cstring_t, &trans, "DiagnosticsState", "Requested");
     // Interface 'Device.IP.Interface.2' doesn't exist
-    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "IP.Interface.2.");
     amxd_trans_set_value(cstring_t, &trans, "DNSServer", domain);
     amxd_trans_set_value(cstring_t, &trans, "HostName", domain);
     amxd_trans_set_value(uint32_t, &trans, "NumberOfRepetitions", 1);

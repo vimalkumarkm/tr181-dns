@@ -73,7 +73,7 @@
                  * @version 2.0
                  */
                 string HostName = "" {
-                    on action validate call matches_regexp "${hostname_regex}";
+                    on action validate call is_valid_hostname;
                     on action validate call check_maximum_length 255;
                 }
 

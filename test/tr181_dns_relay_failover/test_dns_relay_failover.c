@@ -80,7 +80,7 @@
 #include "mock.h"
 
 int test_setup(void** state) {
-    dns_unit_test_setup(state); // will include test.odl
+    dns_unit_test_setup(state, true); // will include test.odl
     return 0;
 }
 

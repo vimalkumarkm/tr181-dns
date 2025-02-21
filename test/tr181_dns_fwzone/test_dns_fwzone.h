@@ -66,6 +66,7 @@
 int test_fwzone_setup(void** state);
 int test_fwzone_teardown(void** state);
 
+void test_fwzone_invalid_name_change(void** state);
 void test_fwzone_forwarding_server_change(void** state);
 void test_fwzone_enable_change(void** state);
 void test_fwzone_forwarding_add(void** state);
