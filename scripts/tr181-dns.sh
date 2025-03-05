@@ -28,9 +28,7 @@ case $1 in
             printf "\ncat /etc/unbound/unbound.conf\n"
             cat /etc/unbound/unbound.conf
         fi
-        printf "\nuci show dhcp\n"
-        uci show dhcp
-        for f in /var/etc/dnsmasq* /tmp/hosts/*; do
+        for f in /etc/hosts /tmp/hosts/*; do
             printf "\ncat %s\n" "$f"
             cat "$f"
         done
