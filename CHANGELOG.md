@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.1.7 - 2025-03-06(11:06:41 +0000)
+
+### Other
+
+- - Add some dnsmask info in the getDebug
+
 ## Release v4.1.6 - 2025-02-21(13:59:44 +0000)
 
 ### Other

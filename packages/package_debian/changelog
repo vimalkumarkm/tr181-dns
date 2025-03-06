@@ -1,3 +1,9 @@
+tr181-dns (4.1.7) unstable; urgency=medium
+
+  * - Add some dnsmask info in the getDebug
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 06 Mar 2025 11:06:42 +0000
+
 tr181-dns (4.1.6) unstable; urgency=medium
 
   * - [tr181-dns] DNS.X_PRPL-COM_Host.{i}.Name accepts invalid hostname
