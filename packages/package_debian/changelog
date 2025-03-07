@@ -1,3 +1,9 @@
+tr181-dns (4.2.0) unstable; urgency=medium
+
+  * - [CellularManager] [Middleware] IPv6 & MTU support
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 07 Mar 2025 09:06:46 +0000
+
 tr181-dns (4.1.7) unstable; urgency=medium
 
   * - Add some dnsmask info in the getDebug
