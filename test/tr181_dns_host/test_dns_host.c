@@ -260,7 +260,7 @@ void test_host_address_add_second(UNUSED void** state) {
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: 'add_host' of the dns controller is called\n");
-    expect_check_add_host("another.com", "br-guest", "192.168.1.200", "");
+    expect_check_add_host("another.com", "br-guest", "192.168.1.100,192.168.1.200", "");
     amxut_bus_handle_events();
 }
 
@@ -271,11 +271,11 @@ void test_host_address_change_second(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Host.host-1.IPAddress.address-2.");
     amxd_trans_set_value(cstring_t, &trans, "IPAddress", "192.168.1.102");
-    expect_check_remove_host_address("another.com", "br-guest", "192.168.1.200", "");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host_address' and then 'add_host' of the dns controller is called\n");
-    expect_check_add_host("another.com", "br-guest", "192.168.1.102", "");
+    expect_check_add_host("another.com", "br-guest", "192.168.1.100", "");
+    expect_check_add_host("another.com", "br-guest", "192.168.1.100,192.168.1.102", "");
     amxut_bus_handle_events();
 }
 
@@ -286,7 +286,7 @@ void test_host_address_remove_second(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Host.host-1.IPAddress.");
     amxd_trans_del_inst(&trans, 0, "address-2");
-    expect_check_remove_host_address("another.com", "br-guest", "192.168.1.102", "");
+    expect_check_add_host("another.com", "br-guest", "192.168.1.100", "");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: 'remove_host_address' of the dns controller is called\n");
@@ -300,7 +300,6 @@ void test_host_remove(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DNS.Host.");
     amxd_trans_del_inst(&trans, 0, "host-1");
-    expect_check_remove_host_address("another.com", "br-guest", "192.168.1.100", "");
     expect_check_remove_host("another.com", "br-guest");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
@@ -351,10 +350,166 @@ void test_2_hosts_with_same_interface(UNUSED void** state) {
     amxd_trans_del_inst(&trans, 0, "host-1");
     amxd_trans_del_inst(&trans, 0, "host-2");
     print_message("expectation: 'remove_host' of the dns controller is called for each host\n");
-    expect_check_remove_host_address("host2.com", "br-guest", "", "::22");
     expect_check_remove_host("host2.com", "br-guest");
-    expect_check_remove_host_address("host1.com", "br-lan", "", "::21");
     expect_check_remove_host("host1.com", "br-lan");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+}
+
+/**
+ * Scenario: both DHCPv4 and DHCPv6 Server have client with hostname and both add an instance of DNS.X_PRPL-COM_Hosts.
+ */
+void test_2_hosts_with_same_name_and_iface(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    /**
+     * Given host.com IP address ::99:21 for br-guest
+     * And host.com IP address 192.168.1.100 for br-lan
+     * And host.com IP address ::22 for br-lan
+     * Then backend will know host.com on br-guest as IP address ::99:21
+     * And backend will know host.com on br-lan as IP addresses 192.168.1.100 and ::22
+     */
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_add_inst(&trans, 0, "host-0");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "host.com");
+    amxd_trans_set_value(cstring_t, &trans, "Origin", "DHCPv4");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.3");
+    amxd_trans_select_pathf(&trans, ".IPAddress.");
+    amxd_trans_add_inst(&trans, 0, "address-1");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "::99:21");
+    amxd_trans_select_pathf(&trans, ".^.^.^");
+    amxd_trans_add_inst(&trans, 0, "host-1");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "host.com");
+    amxd_trans_set_value(cstring_t, &trans, "Origin", "DHCPv4");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.2");
+    amxd_trans_select_pathf(&trans, ".IPAddress.");
+    amxd_trans_add_inst(&trans, 0, "address-1");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "192.168.1.100");
+    amxd_trans_select_pathf(&trans, ".^.^.^");
+    amxd_trans_add_inst(&trans, 0, "host-2");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "host.com");
+    amxd_trans_set_value(cstring_t, &trans, "Origin", "DHCPv6");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.2");
+    amxd_trans_select_pathf(&trans, ".IPAddress.");
+    amxd_trans_add_inst(&trans, 0, "address-1");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "::22");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_host("host.com", "br-guest", "", "::99:21");
+    expect_check_add_host("host.com", "br-lan", "192.168.1.100", "");
+    expect_check_add_host("host.com", "br-lan", "192.168.1.100", "::22");
+    amxut_bus_handle_events();
+
+    /**
+     * When host.com IP address ::22 is removed
+     * Then the backend will know host.com on br-lan as IP address 192.168.1.100
+     */
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_del_inst(&trans, 0, "host-2");
+    expect_check_add_host("host.com", "br-lan", "192.168.1.100", "");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    /**
+     * When the last IP address (192.168.1.100) of host.com is removed
+     * Then the backend will not know host.com on br-lan
+     */
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_del_inst(&trans, 0, "host-1");
+    expect_check_remove_host("host.com", "br-lan");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_del_inst(&trans, 0, "host-0");
+    expect_check_remove_host("host.com", "br-guest");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+}
+
+/**
+ * Scenario: DNS.X_PRPL-COM_Host doesn't enforce uniqueness of Name/Interface/IPAddress
+ */
+void test_2_hosts_with_same_name_and_iface_and_ipaddr(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    /**
+     * Given host.com IP address 192.168.5.100 for br-guest
+     * And host.com IP addresses 192.168.1.100 and ::21 for br-lan
+     * And host.com IP addresses 192.168.1.100 and ::21 for br-lan
+     * Then backend will know host.com on br-guest as IP address 192.168.5.100
+     * And backend will know host.com on br-lan as IP address 192.168.1.100 and ::21
+     */
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_add_inst(&trans, 0, "host-0");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "host.com");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.3");
+    amxd_trans_select_pathf(&trans, ".IPAddress.");
+    amxd_trans_add_inst(&trans, 0, "address-1");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "::99:21");
+    amxd_trans_select_pathf(&trans, ".^.^.^");
+    amxd_trans_add_inst(&trans, 0, "host-1");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "host.com");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.2");
+    amxd_trans_select_pathf(&trans, ".IPAddress.");
+    amxd_trans_add_inst(&trans, 0, "address-1");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "192.168.1.100");
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "address-2");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "::21");
+    amxd_trans_select_pathf(&trans, ".^.^.^");
+    amxd_trans_add_inst(&trans, 0, "host-2");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "host.com");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.2");
+    amxd_trans_select_pathf(&trans, ".IPAddress.");
+    amxd_trans_add_inst(&trans, 0, "address-1");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "192.168.1.100");
+    amxd_trans_select_pathf(&trans, ".^");
+    amxd_trans_add_inst(&trans, 0, "address-2");
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", "::21");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_host("host.com", "br-guest", "", "::99:21");
+    expect_check_add_host("host.com", "br-lan", "192.168.1.100", "::21");
+    amxut_bus_handle_events();
+
+    /**
+     * When 1 of the br-lan hosts is removed
+     * Then the backend will still know host.com on br-lan as IP addresses 192.168.1.100 and ::21
+     */
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_del_inst(&trans, 0, "host-2");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    /**
+     * When the last host on br-lan is removed
+     * Then the backend will not know host.com on br-lan
+     */
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_del_inst(&trans, 0, "host-1");
+    expect_check_add_host("host.com", "br-lan", "", "::21"); // because IPAddress instances are destroyed before DNS.Host itself
+    expect_check_remove_host("host.com", "br-lan");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Host.");
+    amxd_trans_del_inst(&trans, 0, "host-0");
+    expect_check_remove_host("host.com", "br-guest");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     amxut_bus_handle_events();
