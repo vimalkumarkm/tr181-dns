@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.3.0 - 2025-03-21(08:57:46 +0000)
+
+### Other
+
+- [Plugin][tr181-dns][Branch 'import_dev_prefix'] failed to be loaded at runtime
+
 ## Release v4.2.0 - 2025-03-07(09:06:45 +0000)
 
 ### Other
