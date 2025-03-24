@@ -1,3 +1,9 @@
+tr181-dns (4.3.1) unstable; urgency=medium
+
+  * CPE's DNS proxy cannot resolve DNS.X_PRPL-COM_Host
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 24 Mar 2025 08:14:01 +0000
+
 tr181-dns (4.3.0) unstable; urgency=medium
 
   * [Plugin][tr181-dns][Branch 'import_dev_prefix'] failed to be loaded at runtime

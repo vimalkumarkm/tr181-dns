@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.3.1 - 2025-03-24(08:14:00 +0000)
+
+### Other
+
+- CPE's DNS proxy cannot resolve DNS.X_PRPL-COM_Host
+
 ## Release v4.3.0 - 2025-03-21(08:57:46 +0000)
 
 ### Other
