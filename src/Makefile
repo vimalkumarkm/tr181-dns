@@ -21,7 +21,7 @@ SOURCES = $(wildcard $(SRCDIR)/*.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
 # compilation and linking flags
-CFLAGS += -Wall -Wextra -Werror \
+CFLAGS += -Wall -Wextra -Werror -DCARES_NO_DEPRECATED\
           -Wformat=2 -Wshadow -Wwrite-strings -Wredundant-decls \
           -Wmissing-declarations -Wno-attributes -Wno-format-nonliteral \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS)) \
