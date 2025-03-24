@@ -4,6 +4,12 @@
 
 -include ../makefile.inc
 
+# Check if USER and GROUP should be overwritten to root
+ifeq ($(strip $(CONFIG_FORCE_RUNNING_AS_ROOT)),y)
+    CONFIG_SAH_AMX_TR181_DNS_RUN_AS_USER := root
+    CONFIG_SAH_AMX_TR181_DNS_RUN_AS_GROUP := root
+endif
+
 # Set default values if CONFIG_SAH_AMX_TR181_DNS_RUN_AS_USER or CONFIG_SAH_AMX_TR181_DNS_RUN_AS_GROUP is empty
 ifeq ($(strip $(CONFIG_SAH_AMX_TR181_DNS_RUN_AS_USER)),)
     CONFIG_SAH_AMX_TR181_DNS_RUN_AS_USER := "root"

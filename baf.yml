@@ -29,13 +29,24 @@ configs:
     default: y
     type: bool
     description: "Add the default cellular DNS.Relay.Forwarding instances"
+  CONFIG_SAH_AMX_TR181_DNS_RESTRICT_CAPABILITIES:
+    depends: CONFIG_SAH_AMX_TR181_DNS
+    depends_on:
+      - not: CONFIG_REMOVE_CAPS_ODLS
+    default: y
+    type: bool
+    description: "Run the tr181-dns plugin with restricted capabilities"
   CONFIG_SAH_AMX_TR181_DNS_RUN_AS_USER:
     depends: CONFIG_SAH_AMX_TR181_DNS
+    depends_on:
+      - not: CONFIG_FORCE_RUNNING_AS_ROOT
     default: "tr181_app"
     type: string
     description: "User will be used for the tr181-dns plugin"
   CONFIG_SAH_AMX_TR181_DNS_RUN_AS_GROUP:
     depends: CONFIG_SAH_AMX_TR181_DNS
+    depends_on:
+      - not: CONFIG_FORCE_RUNNING_AS_ROOT
     default: "tr181_app"
     type: string
     description: "Group will be used for the tr181-dns plugin"
@@ -136,6 +147,8 @@ artifacts:
 - source: "odl/$(COMPONENT)_caps.odl"
   destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl"
   permissions: "0644"
+  only: "CONFIG_SAH_AMX_TR181_DNS_RESTRICT_CAPABILITIES"
+  except: "CONFIG_REMOVE_CAPS_ODLS"
 
 - source: "acl/$(COMPONENT).json"
   destination: "/usr/share/acl.d/$(COMPONENT).json"

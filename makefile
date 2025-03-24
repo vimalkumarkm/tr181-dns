@@ -55,7 +55,11 @@ ifeq ($(CONFIG_SAH_AMX_TR181_DNS_CELLULAR),y)
 endif
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/20_tr181-dns_hosts_default.odl.uc $(DEST)/etc/amx/$(COMPONENT)/defaults.d/20_tr181-dns_hosts_default.odl.uc
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/30-rebind_protection.odl $(DEST)/etc/amx/$(COMPONENT)/defaults.d/30-rebind_protection.odl
+ifeq ($(CONFIG_SAH_AMX_TR181_DNS_RESTRICT_CAPABILITIES),y)
+ifneq ($(CONFIG_REMOVE_CAPS_ODLS),y)
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
+endif
+endif
 	$(INSTALL) -D -p -m 0644 acl/$(COMPONENT).json $(DEST)/usr/share/acl.d/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
@@ -84,7 +88,11 @@ ifeq ($(CONFIG_SAH_AMX_TR181_DNS_CELLULAR),y)
 endif
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/20_tr181-dns_hosts_default.odl.uc $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/20_tr181-dns_hosts_default.odl.uc
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/30-rebind_protection.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/30-rebind_protection.odl
+ifeq ($(CONFIG_SAH_AMX_TR181_DNS_RESTRICT_CAPABILITIES),y)
+ifneq ($(CONFIG_REMOVE_CAPS_ODLS),y)
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
+endif
+endif
 	$(INSTALL) -D -p -m 0644 acl/$(COMPONENT).json $(PKGDIR)/usr/share/acl.d/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
