@@ -1,0 +1,69 @@
+%populate {
+    object DNS {
+        object Relay {
+            parameter Enable=1;
+            object Forwarding {
+                instance add(Alias = "ra-1") {
+                    parameter Enable=1;
+                    parameter DNSServer="2a02:1802:94:4200::10";
+                    parameter Type="RouterAdvertisement";
+                    parameter Interface="Device.IP.Interface.2.";
+                }
+            }
+            object Config {
+                instance add(Alias = "lan") {
+                    parameter DomainName="home.arpa";
+                    parameter Interface="Device.Logical.Interface.2";
+                    parameter CacheMaxTTL=86400;
+                    parameter CacheSize=4000;
+                    parameter CacheMinTTL=0;
+                }
+                instance add(Alias = "guest") {
+                    parameter DomainName="home.arpa";
+                    parameter Interface="Device.Logical.Interface.3";
+                    parameter CacheMaxTTL=86400;
+                    parameter CacheSize=4000;
+                    parameter CacheMinTTL=0;
+                }
+                instance add(Alias = "lo") {
+                    parameter DomainName="home.arpa";
+                    parameter Interface="Device.IP.Interface.1";
+                    parameter CacheMaxTTL=86400;
+                    parameter CacheSize=4000;
+                    parameter CacheMinTTL=0;
+                }
+            }
+        }
+        object Host {
+            instance add(Alias = "deviceinfo-lan") {
+                parameter Enable=1;
+                parameter Interface="Device.Logical.Interface.2";
+                parameter Name="prplOS2";
+                object IPAddress {
+                    instance add(Alias = "cpe-IPAddress-1") {
+                        parameter IPAddress="192.168.10.1";
+                    }
+                    instance add(Alias = "cpe-IPAddress-2") {
+                        parameter IPAddress="c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a01";
+                    }
+                    instance add(Alias = "cpe-IPAddress-3") {
+                        parameter IPAddress="c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3b01";
+                    }
+                }
+            }
+            instance add(Alias = "PC") {
+                parameter Enable=1;
+                parameter Interface="Device.Logical.Interface.2";
+                parameter Name="PC";
+                object IPAddress {
+                    instance add(Alias = "cpe-IPAddress-1") {
+                        parameter IPAddress="192.168.10.11";
+                    }
+                    instance add(Alias = "cpe-IPAddress-2") {
+                        parameter IPAddress="c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a11";
+                    }
+                }
+            }
+        }
+    }
+}

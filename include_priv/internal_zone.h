@@ -59,8 +59,8 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#ifndef __DNS_ZONES_H__
-#define __DNS_ZONES_H__
+#ifndef __DNS_INTERNAL_ZONE_H__
+#define __DNS_INTERNAL_ZONE_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -69,14 +69,35 @@ extern "C"
 
 #include <amxd/amxd_object.h>
 
-bool zone_add_host(amxd_object_t* host_obj);
-bool zone_remove_host(amxd_object_t* host_obj);
+typedef struct {
+    char* domain;
+    char* iface;
+    amxc_llist_t ipv4addr;
+    amxc_llist_t ipv6addr;
+    int refcount_local_domain;
+    amxc_llist_it_t it;
+} internal_zone_t;
 
-bool zone_add_ipaddr(const char* iface, const char* domain, const char* ipaddr);
-bool zone_remove_ipaddr(const char* iface, const char* domain, const char* ipaddr);
+typedef struct {
+    int refcount;
+    char* ipaddr;
+    amxc_llist_it_t it;
+} zoneaddr_t;
+
+void internal_zone_remove_zoneaddr(internal_zone_t* zone, const char* ipaddr, const char* local_domain, bool* removed);
+void internal_zone_add_zoneaddr(internal_zone_t* zone, const char* ipaddr, const char* local_domain, bool* added);
+bool internal_zone_remove_ipaddr(const char* iface, const char* hostname, const char* local_domain, const char* ipaddr);
+bool internal_zone_add_ipaddr(const char* iface, const char* hostname, const char* local_domain, const char* ipaddr);
+bool internal_zone_backend_set_addresses(internal_zone_t* zone, const char* local_domain);
+bool internal_zone_backend_evaluate_addresses(internal_zone_t* zone, const char* local_domain);
+
+internal_zone_t* internal_zone_new(const char* domain, const char* iface);
+internal_zone_t* internal_zone_find(const char* domain, const char* iface);
+
+void internal_zone_cleanall(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __DNS_ZONES_H__
+#endif // __DNS_INTERNAL_ZONE_H__

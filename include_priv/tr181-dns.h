@@ -79,8 +79,10 @@ extern "C" {
 #define STRING_EMPTY(X) ((X == NULL) || (*X == '\0'))
 
 #define FREE(X) do { \
-        free(X); \
-        X = NULL; \
+        if(X != NULL) { \
+            free(X); \
+            X = NULL; \
+        } \
 } while(0);
 
 #define CLOSE_QUERY(X) do { \
@@ -153,6 +155,7 @@ void close_firewall(const char* alias);
 const char* object_da_string(amxd_object_t* obj, const char* name);
 void set_status(amxd_object_t* obj, status_t status);
 void hosts_start(void);
+void zones_start(void);
 bool private_server_info(amxc_var_t* args);
 bool unset_param_persistency(amxd_param_t* param);
 bool unset_object_persistency(amxd_object_t* obj);
