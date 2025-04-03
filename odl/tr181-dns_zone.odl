@@ -1,0 +1,158 @@
+%define {
+    select DNS {
+        /**
+         * This object specifies Zone file configuration of the DNS server.
+         *
+         * At most one entry in this table can exist with a given value for Alias. On creation of a new table entry,
+         * the Agent MUST choose an initial value for Alias such that the new entry does not conflict with any existing entries.
+         * @version 1.0
+         */
+        %persistent object Zone[] {
+            counted with ZoneNumberOfEntries;
+            on action destroy call zone_removed;
+
+            /**
+             * A non-volatile unique key used to reference this instance.
+             * @version 1.0
+             */
+            %persistent %unique %key %write-once string Alias {
+                on action validate call check_maximum_length 64;
+                userflags %usersetting;
+            }
+
+            /**
+             * Enables or disables the DNS zone.
+             * @version 1.0
+             */
+            %persistent bool Enable = true {
+                userflags %usersetting;
+            }
+
+            /**
+             * Domain name that is associated with the zone.
+             * @version 1.0
+             */
+            %persistent string Name {
+                on action validate call check_maximum_length 128;
+                userflags %usersetting;
+            }
+
+            /**
+             * Method used to create this table entry. Enumeration of: User, System, Controller
+             * @version 1.0
+             */
+            %persistent %read-only string Origin = "User" {
+                on action validate call check_enum ["User", "System", "Controller"];
+                userflags %usersetting;
+            }
+
+            /**
+             * Reference to an IP (or Logical) Interface.
+             * @version 1.0
+             */
+            %persistent string Interface = "" {
+                on action validate call check_maximum_length 255;
+                on action validate call matches_regexp "^$|^(Device\.)?(Logical|IP)\.Interface\..+?";
+                on action write call set_object_ref;
+                on action destroy call destroy_object_ref;
+                userflags %usersetting;
+            }
+
+            /**
+             * This object specifies the resource records (RR) of the DNS zone.
+             *
+             * At most one entry in this table can exist with a given value for Alias. On creation of a new table entry,
+             * the Agent MUST choose an initial value for Alias such that the new entry does not conflict with any existing entries.
+             * @version 1.0
+             */
+            %persistent object Host[] {
+                counted with HostNumberOfEntries;
+                on action destroy call zone_host_removed;
+
+                /**
+                 * A non-volatile unique key used to reference this instance.
+                 * @version 1.0
+                 */
+                %persistent %unique %key %write-once string Alias {
+                    on action validate call check_maximum_length 64;
+                    userflags %usersetting;
+                }
+
+                /**
+                * Enables or disables the entry in the zone file.
+                * @version 1.0
+                */
+                %persistent bool Enable = true {
+                    userflags %usersetting;
+                }
+
+                /**
+                * Comma-separated list of strings (maximum number of characters per item 128).
+                * List of hostnames that are associated with the Host.
+                * @version 1.0
+                */
+                %persistent csv_string Name {
+                    on action validate call is_valid_hostname;
+                    on action validate call check_maximum_length 255;
+                    userflags %usersetting;
+                }
+
+                /**
+                * Method used to create this table entry. Enumeration of: User, System, Controller
+                * @version 1.0
+                */
+                %persistent %read-only string Origin = "User" {
+                    on action validate call check_enum ["User", "System", "Controller"];
+                    userflags %usersetting;
+                }
+
+                /**
+                * The value MUST be the Path Name of a row in the Hosts.Host. table. 
+                * @version 1.0
+                */
+                %persistent string Host = "" {
+                    on action validate call check_maximum_length 255;
+                    on action validate call matches_regexp "^$|^(Device\.)?Hosts\.Host\..+?";
+                    on action validate call check_is_object_ref;
+                    on action write call set_object_ref;
+                    on action destroy call destroy_object_ref;
+                    on action read call read_object_ref  { "'Device.Hosts.'" = "Hosts." };
+                    userflags %usersetting;
+                }
+
+                /*
+                * The date and time in UTC when the entry was last changed.
+                *
+                * @version 1.0
+                */
+                %persistent %read-only datetime LastUpdate {
+                    userflags %usersetting;
+                }
+            }
+        }
+    }
+}
+
+%populate {
+    on event "dm:instance-added" call zone_added
+        filter 'path matches "DNS\.Zone\.$"';
+
+    on event "dm:object-changed" call zone_changed
+        filter 'path matches "DNS\.Zone\.[0-9]+\.$"
+                and (
+                    contains("parameters.Enable") ||
+                    contains("parameters.Name") ||
+                    contains("parameters.Interface")
+                )';
+    
+    on event "dm:instance-added" call zone_host_added
+        filter 'path matches "DNS\.Zone\.[0-9]+\.Host\.$"';
+
+    on event "dm:object-changed" call zone_host_changed
+        filter 'path matches "DNS\.Zone\.[0-9]+\.Host\.[0-9]+\.$"
+                and (
+                    contains("parameters.Enable") ||
+                    contains("parameters.Name") ||
+                    contains("parameters.Host")
+                )';
+}
