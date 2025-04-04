@@ -1,6 +1,6 @@
 %populate {
     object DNS {
-        object '${prefix_}Host' {
+        object '${global_vendor_prefix_}Host' {
 {% let i=1 %}
 {% for (let Bridge in BD.Bridges) : %}
 {% i++ %}

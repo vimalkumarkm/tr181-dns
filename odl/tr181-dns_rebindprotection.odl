@@ -1,6 +1,6 @@
 %define {
     select DNS {
-        %persistent object '${prefix_}RebindProtection' {
+        %persistent object '${global_vendor_prefix_}RebindProtection' {
             /**
              * Enables or Disables protection against DNS rebind attacks
              * @version 1.0

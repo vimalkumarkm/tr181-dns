@@ -1,6 +1,6 @@
 %populate {
     object DNS {
-        object  '${prefix_}RebindProtection' {
+        object  '${global_vendor_prefix_}RebindProtection' {
             object 'IPExceptions' {
                 /**
                  * Disable rebind protection for loopback IP's since some spam-blocklists(RBL) need it to function properly.

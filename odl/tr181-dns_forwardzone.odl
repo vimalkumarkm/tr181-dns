@@ -4,8 +4,8 @@
          * The ForwardZone object defines the forwarding policies for specific zones
          * @version 1.0
          */
-        %persistent object '${prefix_}ForwardZone'[] {
-            counted with '${prefix_}ForwardZoneNumberOfEntries';
+        %persistent object '${global_vendor_prefix_}ForwardZone'[] {
+            counted with '${global_vendor_prefix_}ForwardZoneNumberOfEntries';
             on action destroy call fwzone_cleanup;
             /**
              * A non-volatile unique key used to reference this instance.

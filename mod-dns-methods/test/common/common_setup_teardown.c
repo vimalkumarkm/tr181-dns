@@ -88,7 +88,7 @@ void dns_unit_test_setup(void** state) {
     const char* odl =
         "%config {"
         "    import-dbg=true;"
-        "    prefix_ = \"\";"
+        "    global_vendor_prefix_ = \"\";"
         "    import-dirs = ["
         "        \"" MOD_DIR "\""
         "    ];"

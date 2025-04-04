@@ -86,7 +86,7 @@ static struct {
 } dns;
 
 static const char* get_prefix(void) {
-    amxc_var_t* prefix = amxo_parser_get_config(dns.parser, "prefix_");
+    amxc_var_t* prefix = amxo_parser_get_config(dns.parser, "global_vendor_prefix_");
     return GET_CHAR(prefix, NULL);
 }
 

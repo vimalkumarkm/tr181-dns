@@ -11,12 +11,13 @@ Most of the module configurations are applied only at start of this plugin. Keep
 >>>
 
 ### Prefix for non standardized tr181 data model objects/parameters
-Public non standardized objects and parameters must have a vondor prefix. This prefix is configurable in ODL:
+Public non standardized objects and parameters must have a vendor prefix. This prefix is configurable in ODL:
 ```
 %config {
-    prefix_ = "X_PRPL-COM_";
+    prefix_ = "X_<COMPANY>-COM_";
 }
 ```
+A global prefix is available for the whole board with the variable global_vendor_prefix_ .
 
 All other non standardized objects and parameters will have ODL attribute `%protected`. They will be hidden and can be viewed with ubus-cli like this:
 ```

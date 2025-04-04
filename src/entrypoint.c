@@ -120,7 +120,7 @@ amxc_var_t* get_config(void) {
 }
 
 const char* get_prefix(void) {
-    amxc_var_t* var = amxo_parser_get_config(get_parser(), "prefix_");
+    amxc_var_t* var = amxo_parser_get_config(get_parser(), "global_vendor_prefix_");
     const char* prefix = GET_CHAR(var, NULL);
     return (prefix != NULL) ? prefix : "";
 }

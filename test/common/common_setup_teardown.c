@@ -122,7 +122,7 @@ void dns_unit_test_setup(void** state, bool with_mod_dmext) {
     int retval = 0;
     const char* odl =
         "%config {"
-        "    prefix_ = \"\";"
+        "    global_vendor_prefix_ = \"\";"
         "    include-dirs = ["
         "        \"../../odl/\","
         "        \".\""
