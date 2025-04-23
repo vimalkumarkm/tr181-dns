@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.4.0 - 2025-04-23(15:52:22 +0000)
+
+### Other
+
+- - [tr181-dns] add zone data model
+
 ## Release v4.3.1 - 2025-03-24(08:14:00 +0000)
 
 ### Other
