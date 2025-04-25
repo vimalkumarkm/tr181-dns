@@ -382,6 +382,28 @@ void test_change_dnsmode(UNUSED void** state) {
     expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
     expect_check_add_server(true, "eth0", "ppp-1", "1.2.3.4");
     amxut_bus_handle_events();
+
+    print_message("change DNSMode = None (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "None");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("staticv4-1");
+    expect_check_remove_server("dhcpv4-1");
+    expect_check_remove_server("ppp-1");
+    amxut_bus_handle_events();
+
+    print_message("change DNSMode = Any (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "staticv4-1", "100.100.0.1");
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    expect_check_add_server(true, "eth0", "ppp-1", "1.2.3.4");
+    amxut_bus_handle_events();
 }
 
 void test_change_ipv6dnsmode(UNUSED void** state) {
@@ -553,6 +575,26 @@ void test_change_ipv6dnsmode(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Any");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "ra-1", "2a02:1802:94:4200::10");
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = None (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "None");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_remove_server("staticv6-1");
+    expect_check_remove_server("ra-1");
+    amxut_bus_handle_events();
+
+    print_message("change IPv6DNSMode = Any (%s:%d)\n", __func__, __LINE__);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Config.config-1.");
+    amxd_trans_set_value(cstring_t, &trans, "IPv6DNSMode", "Any");
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    expect_check_add_server(true, "eth0", "staticv6-1", "100::1");
     expect_check_add_server(true, "eth0", "ra-1", "2a02:1802:94:4200::10");
     amxut_bus_handle_events();
 }
