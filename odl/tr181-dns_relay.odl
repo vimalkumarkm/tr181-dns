@@ -54,10 +54,11 @@
                  * - Static Filter accepts Type Static.
                  * - Dynamic Filter accepts Type DHCPv4, IPCP or 3GPP-NAS.
                  * - Any Filter accepts all IPv4 enums of Type.
+                 * - None Filter disables DNS forwarding over IPv4.
                  * @version 1.0
                  */
                 %protected %persistent string DNSMode = "Any" {
-                    on action validate call check_enum ["Static", "Dynamic", "Any"];
+                    on action validate call check_enum ["Static", "Dynamic", "Any", "None"];
                     userflags %usersetting;
                 }
 
@@ -69,10 +70,11 @@
                  * - Static Filter accepts Type Static.
                  * - Dynamic Filter accepts Type DHCPv6, RouterAdvertisement or 3GPP-NAS.
                  * - Any Filter accepts all IPv6 enums of Type.
+                 * - None Filter disables DNS forwarding over IPv6.
                  * @version 1.0
                  */
                 %protected %persistent string IPv6DNSMode = "Any" {
-                    on action validate call check_enum ["Static", "Dynamic", "Any"];
+                    on action validate call check_enum ["Static", "Dynamic", "Any", "None"];
                     userflags %usersetting;
                 }
 

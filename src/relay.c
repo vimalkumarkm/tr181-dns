@@ -87,7 +87,10 @@ static bool type_is_ipv4(dns_type_t type) {
 }
 
 static bool dns_mode_is_blocked(const char* dnsmode, const char* expected_value) {
-    return ((dnsmode == NULL) || ((strcmp(dnsmode, "Any") != 0) && (strcmp(dnsmode, expected_value) != 0)));
+    return ((dnsmode == NULL) ||
+            (strcmp(dnsmode, "None") == 0) ||
+            ((strcmp(dnsmode, "Any") != 0) && (strcmp(dnsmode, expected_value) != 0))
+            );
 }
 
 static bool param_is_blocked(amxd_object_t* config_obj, const char* param, const char* expected_value) {
