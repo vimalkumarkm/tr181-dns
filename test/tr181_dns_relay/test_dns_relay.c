@@ -84,7 +84,7 @@ static amxd_dm_t* dm = NULL;
 static amxo_parser_t* parser = NULL;
 
 int test_setup(void** state) {
-    dns_unit_test_setup(state);
+    dns_unit_test_setup(state, true);
     dm = amxut_bus_dm();
     parser = amxut_bus_parser();
     return 0;

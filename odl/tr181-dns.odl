@@ -50,8 +50,8 @@ requires "Users.User.";
 import "${name}.so" as plugin;
 import "mod-dmext.so" as tr181;
 
-#include "${name}_vars.odl";
 include "${name}_definition.odl";
+#include "${name}_vars.odl";
 #include "${name}_controllers.odl";
 #include "${name}_caps.odl";
 

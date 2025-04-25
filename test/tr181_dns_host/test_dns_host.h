@@ -78,6 +78,7 @@ void test_2_hosts_with_same_interface(void** state);
 void test_host_remove(void** state);
 void test_host_with_queried_addresses(void** state);
 void test_host_origin_dhcpv4(void** state);
+void test_host_change_invalid_name(void** state);
 
 void test_firewall_open(void** state);
 void test_firewall_close(void** state);

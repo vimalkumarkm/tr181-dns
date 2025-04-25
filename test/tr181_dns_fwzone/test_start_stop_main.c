@@ -73,6 +73,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_fwzone_forwarding_add, test_fwzone_setup, NULL),
         cmocka_unit_test_setup_teardown(test_fwzone_enable_change, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_fwzone_name_change, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_fwzone_invalid_name_change, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_fwzone_forwarding_server_change, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_fwzone_forwarding_remove, NULL, test_fwzone_teardown),
     };

@@ -88,7 +88,7 @@ int test_setup(void** state) {
     dns_unit_test_rebind_setup();
 
     expect_rebind_changed_event(true, "", "");
-    dns_unit_test_setup(state);
+    dns_unit_test_setup(state, true);
     dm = amxut_bus_dm();
     parser = amxut_bus_parser();
     return 0;

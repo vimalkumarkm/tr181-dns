@@ -74,6 +74,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_host_address_add, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_host_change_enable, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_host_change_name, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_host_change_invalid_name, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_host_change_interface, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_host_address_add_second, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_host_address_change_second, NULL, NULL),

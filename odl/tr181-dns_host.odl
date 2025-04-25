@@ -31,7 +31,7 @@
              * @version 1.0
              */
             %persistent string Name {
-                on action validate call matches_regexp "${hostname_regex}";
+                on action validate call is_valid_hostname;
                 on action validate call check_maximum_length 255;
                 userflags %usersetting;
             }

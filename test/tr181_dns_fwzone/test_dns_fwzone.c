@@ -83,7 +83,7 @@ static amxd_dm_t* dm = NULL;
 static amxo_parser_t* parser = NULL;
 
 int test_fwzone_setup(void** state) {
-    dns_unit_test_setup(state);
+    dns_unit_test_setup(state, true);
     dm = amxut_bus_dm();
     parser = amxut_bus_parser();
     return 0;
@@ -152,6 +152,45 @@ void test_fwzone_name_change(UNUSED void** state) {
     amxd_trans_clean(&trans);
     expect_check_add_server_fwzone(true, "eth0", "8.8.8.8", "8.8.8.8", "reddit.com");
     expect_check_add_server_fwzone(true, "eth0", "8.8.4.4", "8.8.4.4", "reddit.com");
+    amxut_bus_handle_events();
+}
+
+void test_fwzone_invalid_name_change(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "anothercom-");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "another.com-");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "anothercom-");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "-anothercom");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.ForwardZone.fwzone-1.");
+    amxd_trans_set_value(cstring_t, &trans, "Name", "another com");
+    assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
+    amxd_trans_clean(&trans);
     amxut_bus_handle_events();
 }
 

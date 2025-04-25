@@ -110,7 +110,7 @@ int test_setup(void** state) {
     sahTraceSetLevel(TRACE_LEVEL_INFO);
     sahTraceSetTimeFormat(TRACE_TIME_APP_SECONDS);
 
-    dns_unit_test_setup(state);
+    dns_unit_test_setup(state, false);
     return 0;
 }
 

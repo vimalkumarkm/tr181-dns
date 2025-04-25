@@ -74,7 +74,7 @@ extern const char* mod_failover_dummy_whitelist;
 
 int __wrap_amxm_close_all(void);
 
-void dns_unit_test_setup(void** state);
+void dns_unit_test_setup(void** state, bool with_mod_dmext);
 void dns_unit_test_teardown(void** state);
 
 void change_netdevname(const char* tr181_interface, amxc_var_t* result);

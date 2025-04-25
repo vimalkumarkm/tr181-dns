@@ -1,2 +1,9 @@
+variables:
+  PC_PACKAGE_DEPS: libamxb libamxc libamxd libamxo libamxp libamxm sah-lib-sahtrace-dev libnetmodel mod-dmext sah-lib-ipat-dev libc-ares-dev 
+  BUILD_TARGET: tr181-dns
+  PC_DOC_CHECK: "on"
+  COMPONENT_EXTRA_TOOLS: "amxo-cg amxo-xml-to"
+  TEST_DEPS: "libamxut amxb-dummy"
+
 include:
   - remote: 'https://gitlab.com/prpl-foundation/tooling/yml-templates/raw/main/.component-pipeline.yml'
