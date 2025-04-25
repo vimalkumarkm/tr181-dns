@@ -4,7 +4,7 @@ short_description: "dns plugin"
 long_description: ""
 
 type: plugin
-category: amx
+category: tr181-manager
 
 urls:
   opensource: "https://gitlab.com/prpl-foundation/components/core/plugins/tr181-dns"
