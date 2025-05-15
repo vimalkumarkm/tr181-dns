@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.1 - 2025-05-15(12:34:59 +0000)
+
+### Other
+
+- - [tr181-dns] don't create file at /etc
+
 ## Release v4.5.0 - 2025-05-07(10:09:27 +0000)
 
 ### Other
