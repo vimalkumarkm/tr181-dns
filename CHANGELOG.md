@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.2 - 2025-05-23(15:01:43 +0000)
+
+### Other
+
+- [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies
+
 ## Release v4.5.1 - 2025-05-15(12:34:59 +0000)
 
 ### Other

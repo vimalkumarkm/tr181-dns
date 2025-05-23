@@ -1,3 +1,9 @@
+tr181-dns (4.5.2) unstable; urgency=medium
+
+  * [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 23 May 2025 15:01:44 +0000
+
 tr181-dns (4.5.1) unstable; urgency=medium
 
   * - [tr181-dns] don't create file at /etc
