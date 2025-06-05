@@ -24,7 +24,7 @@
              * Enables or disables the DNS zone.
              * @version 1.0
              */
-            %persistent bool Enable = true {
+            %persistent bool Enable = false {
                 userflags %usersetting;
             }
 
@@ -41,7 +41,7 @@
              * Method used to create this table entry. Enumeration of: User, System, Controller
              * @version 1.0
              */
-            %persistent %read-only string Origin = "User" {
+            %persistent %write-once string Origin = "System" {
                 on action validate call check_enum ["User", "System", "Controller"];
                 userflags %usersetting;
             }
@@ -82,7 +82,7 @@
                 * Enables or disables the entry in the zone file.
                 * @version 1.0
                 */
-                %persistent bool Enable = true {
+                %persistent bool Enable = false {
                     userflags %usersetting;
                 }
 
@@ -101,7 +101,7 @@
                 * Method used to create this table entry. Enumeration of: User, System, Controller
                 * @version 1.0
                 */
-                %persistent %read-only string Origin = "User" {
+                %persistent %write-once string Origin = "System" {
                     on action validate call check_enum ["User", "System", "Controller"];
                     userflags %usersetting;
                 }
@@ -112,7 +112,7 @@
                 */
                 %persistent string Host = "" {
                     on action validate call check_maximum_length 255;
-                    on action validate call matches_regexp "^$|^(Device\.)?Hosts\.Host\..+?";
+                    on action validate call matches_regexp "^$|^Device\.Hosts\.Host\..+?";
                     on action validate call check_is_object_ref;
                     on action write call set_object_ref;
                     on action destroy call destroy_object_ref;

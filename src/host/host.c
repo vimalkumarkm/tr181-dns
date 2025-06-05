@@ -64,11 +64,12 @@
 #include <string.h>
 
 #include "tr181-dns.h"
-#include "dm_host.h"
+#include "host/host.h"
+#include "host/dm_host.h"
 #include "dm_relay.h"
 #include "dm_common.h"
 #include "netdevname.h"
-#include "zones.h"
+#include "internal_zone.h"
 
 #include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
@@ -76,7 +77,7 @@
 
 #define ME "host"
 
-static host_addr_t* new_host_addr(amxd_object_t* obj) {
+host_addr_t* host_addr_new(amxd_object_t* obj) {
     host_addr_t* host_addr = NULL;
     when_null(obj, exit);
     host_addr = (host_addr_t*) calloc(1, sizeof(host_addr_t));
@@ -88,10 +89,154 @@ exit:
     return host_addr;
 }
 
-static void host_disable(host_t* host, bool cleanup) {
+int host_addr_delete(host_addr_t** host_addr) {
+    int rv = -1;
+
+    when_null(host_addr, exit);
+    when_null(*host_addr, exit);
+    FREE((*host_addr)->old_ipaddr);
+    FREE(*host_addr);
+    rv = 0;
+exit:
+    return rv;
+}
+
+host_t* host_new(amxd_object_t* obj) {
+    host_t* host = NULL;
+    when_null(obj, exit);
+    host = (host_t*) calloc(1, sizeof(host_t));
+    when_null(host, exit);
+    host->name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
+    host->obj = obj;
+    obj->priv = host;
+exit:
+    return host;
+}
+
+int host_delete(host_t** host) {
+    int rv = -1;
+
+    when_null(host, exit);
+    when_null(*host, exit);
+    FREE((*host)->netdevname);
+    FREE((*host)->old_hostname);
+    CLOSE_QUERY((*host)->query_getaddrs);
+    FREE(*host);
+    rv = 0;
+exit:
+    return rv;
+}
+
+static bool host_add(amxd_object_t* host_obj) {
+    internal_zone_t* zone = NULL;
+    amxd_object_t* templ = NULL;
+    const char* domain = NULL;
+    const char* iface = NULL;
+    bool rv = false;
+    bool call_backend = false;
+    host_t* host = NULL;
+
+    when_null(host_obj, exit);
+    when_null(host_obj->priv, exit);
+    host = (host_t*) host_obj->priv;
+
+    domain = object_da_string(host_obj, "Name");
+
+    iface = host->netdevname; // ok for now ok to use host_t until zones do their own netmodel querying
+    templ = amxd_object_findf(host_obj, ".%s.", "IPAddress");
+
+    when_null_trace(templ, exit, ERROR, "Host %s is missing IPAddress sub-object", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED));
+    when_str_empty_trace(domain, exit, INFO, "Host %s is missing Name", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED));
+    when_str_empty_trace(iface, exit, INFO, "Host %s is missing Interface", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED));
+
+    zone = internal_zone_find(domain, iface);
+    if(zone == NULL) {
+        zone = internal_zone_new(domain, iface);
+        when_null_trace(zone, exit, ERROR, "Failed to add zone for domain %s", domain);
+    }
+
+    amxd_object_for_each(instance, it, templ) {
+        amxd_object_t* ipaddr_obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        const char* ipaddr = NULL;
+
+        ipaddr = object_da_string(ipaddr_obj, "IPAddress");
+        if(STRING_EMPTY(ipaddr)) {
+            SAH_TRACEZ_INFO(ME, "Host %s skip %s", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED), amxd_object_get_name(ipaddr_obj, AMXD_OBJECT_NAMED));
+            continue;
+        }
+
+        internal_zone_add_zoneaddr(zone, ipaddr, NULL, &call_backend);
+    }
+
+    // maybe only the refcount was increased
+    when_false_status(call_backend, exit, rv = true);
+
+    rv = internal_zone_backend_set_addresses(zone, NULL);
+
+exit:
+    // Klocwork suppress: The internal_zone is an API that saves the data that is used in the list 'zones', so the memory is not lost as klocwork reports.
+    // The zone is free'd throughout the code everytime the internal_zone_delete is called
+    // In the worst case scenario it's cleaned by the destructor 'internal_zone_cleanall'
+    // There is no failure scenario that this memory should be free'd
+    return rv;
+}
+
+static bool host_remove(amxd_object_t* host_obj) {
+    internal_zone_t* zone = NULL;
+    amxd_object_t* templ = NULL;
+    const char* domain = NULL;
+    const char* iface = NULL;
+    bool rv = false;
+    bool call_backend = false;
+    host_t* host = NULL;
+
+    when_null(host_obj, exit);
+    when_null(host_obj->priv, exit);
+    host = (host_t*) host_obj->priv;
+
+    domain = host->old_hostname; // maybe hostname changed
+    if(STRING_EMPTY(domain)) {
+        domain = object_da_string(host->obj, "Name");
+    }
+
+    iface = host->netdevname; // ok for now ok to use host_t until zones do their own netmodel querying
+    templ = amxd_object_findf(host_obj, ".%s.", "IPAddress");
+
+    when_null_trace(templ, exit, INFO, "Host %s is missing IPAddress sub-object", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED)); // could happen if DNS.X_PRPL-COM.Host is in destroy action
+    when_str_empty_trace(domain, exit, INFO, "Host %s is missing Name", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED));
+    when_str_empty_trace(iface, exit, INFO, "Host %s is missing Interface", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED));
+
+    zone = internal_zone_find(domain, iface);
+    when_null_trace(zone, exit, INFO, "No zone for domain %s", domain);
+
+    amxd_object_for_each(instance, it, templ) {
+        amxd_object_t* ipaddr_obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        const char* ipaddr = NULL;
+
+        ipaddr = object_da_string(ipaddr_obj, "IPAddress");
+        if(STRING_EMPTY(ipaddr)) {
+            SAH_TRACEZ_INFO(ME, "Host %s skip %s", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED), amxd_object_get_name(ipaddr_obj, AMXD_OBJECT_NAMED));
+            continue;
+        }
+
+        internal_zone_remove_zoneaddr(zone, ipaddr, NULL, &call_backend);
+    }
+
+    if(!call_backend) { // maybe only the refcount was decreased
+        rv = true;
+        goto exit;
+    }
+
+    rv = internal_zone_backend_evaluate_addresses(zone, NULL);
+
+exit:
+    return rv;
+}
+
+void host_disable(host_t* host, bool cleanup) {
     when_null(host, exit);
     if(host->is_enabled) {
-        zone_remove_host(host->obj);
+        host_remove(host->obj);
         host->is_enabled = false;
     }
     if(cleanup) {
@@ -114,7 +259,7 @@ static bool host_enable(host_t* host) {
         goto exit;
     }
 
-    host->is_enabled = zone_add_host(host->obj);
+    host->is_enabled = host_add(host->obj);
 
     // marking all IP addresses so we know following instance-added events are already handled by zone_add_host
     // (to not mess up the refcount in zones)
@@ -131,7 +276,7 @@ static bool host_enable(host_t* host) {
         if(ipaddr_obj->priv != NULL) {
             host_addr = (host_addr_t*) ipaddr_obj->priv;
         } else {
-            host_addr = new_host_addr(ipaddr_obj);
+            host_addr = host_addr_new(ipaddr_obj);
             if(host_addr == NULL) {
                 SAH_TRACEZ_ERROR(ME, "IPAddress %s of Host %s not accounted for", amxd_object_get_name(ipaddr_obj, AMXD_OBJECT_NAMED), amxd_object_get_name(host->obj, AMXD_OBJECT_NAMED));
                 continue;
@@ -164,7 +309,7 @@ exit:
     return can_enable;
 }
 
-static void host_add_ipaddr(host_addr_t* host_addr) {
+void host_add_ipaddr(host_addr_t* host_addr) {
     const char* ipaddr = NULL;
     const char* hostname = NULL;
     host_t* host = NULL;
@@ -190,12 +335,12 @@ static void host_add_ipaddr(host_addr_t* host_addr) {
     ipaddr = object_da_string(host_addr->obj, "IPAddress");
     when_str_empty_trace(ipaddr, exit, INFO, "%s is not added because IPAddress is empty", host_addr->name);
 
-    host_addr->is_enabled = zone_add_ipaddr(host->netdevname, hostname, ipaddr);
+    host_addr->is_enabled = internal_zone_add_ipaddr(host->netdevname, hostname, NULL, ipaddr);
 exit:
     return;
 }
 
-static void host_remove_ipaddr(host_addr_t* host_addr) {
+void host_remove_ipaddr(host_addr_t* host_addr) {
     const char* hostname = NULL;
     const char* ipaddr = NULL;
     host_t* host = NULL;
@@ -219,7 +364,7 @@ static void host_remove_ipaddr(host_addr_t* host_addr) {
     hostname = object_da_string(host->obj, "Name");
     when_str_empty_trace(hostname, exit, ERROR, "%s is not removed because Name is empty", host_addr->name);
 
-    zone_remove_ipaddr(host->netdevname, hostname, ipaddr);
+    internal_zone_remove_ipaddr(host->netdevname, hostname, NULL, ipaddr);
 exit:
     host_addr->is_enabled = false;
     FREE(host_addr->old_ipaddr);
@@ -333,19 +478,15 @@ exit:
     return rv;
 }
 
-static void host_changed(amxd_object_t* obj) {
+void host_changed(amxd_object_t* obj) {
     host_t* host = NULL;
 
     when_null(obj, exit);
     if(obj->priv == NULL) {
         const char* origin = NULL;
 
-        host = (host_t*) calloc(1, sizeof(host_t));
+        host = host_new(obj);
         when_null(host, exit);
-
-        host->obj = obj;
-        host->name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
-        obj->priv = host;
 
         origin = object_da_string(obj, "Origin");
         if((origin == NULL) || (strcmp(origin, "Static") == 0)) {
@@ -368,167 +509,4 @@ static void host_changed(amxd_object_t* obj) {
 
 exit:
     return;
-}
-
-void _host_added(UNUSED const char* const sig_name,
-                 const amxc_var_t* const data,
-                 UNUSED void* const priv) {
-    amxd_object_t* templ = amxd_dm_signal_get_object(get_dm(), data);
-    amxd_object_t* obj = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
-    when_null(obj, exit);
-    host_changed(obj);
-exit:
-    return;
-}
-
-amxd_status_t _host_removed(amxd_object_t* obj,
-                            UNUSED amxd_param_t* param,
-                            amxd_action_t reason,
-                            UNUSED const amxc_var_t* const args,
-                            UNUSED amxc_var_t* const retval,
-                            UNUSED void* priv) {
-    amxd_status_t status = amxd_status_unknown_error;
-    host_t* host = NULL;
-
-    when_null(obj, exit);
-    when_true_status(reason != action_object_destroy,
-                     exit,
-                     status = amxd_status_function_not_implemented);
-
-    host = (host_t*) obj->priv;
-    when_null_status(host, exit, status = amxd_status_ok);
-
-    SAH_TRACEZ_INFO(ME, "Object[%s] is about to be destroyed", host->name);
-
-    host_disable(host, true);
-    FREE(obj->priv);
-
-    status = amxd_status_ok;
-exit:
-    return status;
-}
-
-void _host_changed(UNUSED const char* const sig_name,
-                   const amxc_var_t* const data,
-                   UNUSED void* const priv) {
-    amxd_object_t* obj = amxd_dm_signal_get_object(get_dm(), data);
-    host_t* host = NULL;
-    const char* old_hostname = NULL;
-
-    when_null(obj, exit);
-    when_null(obj->priv, exit);
-    host = (host_t*) obj->priv;
-
-    if(host->old_hostname != NULL) {
-        SAH_TRACEZ_ERROR(ME, "old_hostname should be NULL");
-        FREE(host->old_hostname);
-    }
-
-    old_hostname = GETP_CHAR(data, "parameters.Name.from");
-    if(!STRING_EMPTY(old_hostname)) {
-        host->old_hostname = strdup(old_hostname);
-    }
-
-    if(GETP_ARG(data, "parameters.Interface.to")) {
-        host_disable(host, true);
-    }
-
-    host_changed(obj);
-exit:
-    return;
-}
-
-void _host_address_added(UNUSED const char* const sig_name,
-                         const amxc_var_t* const data,
-                         UNUSED void* const priv) {
-    amxd_object_t* templ = amxd_dm_signal_get_object(get_dm(), data);
-    amxd_object_t* ipaddress_obj = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
-    amxd_object_t* host_obj = NULL;
-    host_addr_t* host_addr = NULL;
-    host_t* host = NULL;
-    bool address_is_dynamic = false;
-
-    when_null(ipaddress_obj, exit);
-    host_obj = amxd_object_findf(ipaddress_obj, ".^.^");
-    host = (host_t*) host_obj->priv;
-    when_null_trace(host, exit, ERROR, "Host %s priv data is empty", amxd_object_get_name(host_obj, AMXD_OBJECT_NAMED));
-    address_is_dynamic = amxd_object_get_value(bool, host_obj, "QueryAddresses", NULL);
-
-    if((address_is_dynamic || !host->is_static)) {
-        unset_object_persistency(ipaddress_obj);
-    }
-
-    when_true_trace(address_is_dynamic, exit, INFO, "%s change ignored", amxd_object_get_name(ipaddress_obj, AMXD_OBJECT_NAMED));
-
-    if(ipaddress_obj->priv == NULL) {
-        host_addr = new_host_addr(ipaddress_obj);
-        when_null(host_addr, exit);
-    } else {
-        host_addr = (host_addr_t*) ipaddress_obj->priv; // maybe amx handled Host-added event before IPAddress-added event
-    }
-
-    host_add_ipaddr(host_addr);
-exit:
-    return;
-}
-
-amxd_status_t _host_address_removed(amxd_object_t* obj,
-                                    UNUSED amxd_param_t* param,
-                                    amxd_action_t reason,
-                                    UNUSED const amxc_var_t* const args,
-                                    UNUSED amxc_var_t* const retval,
-                                    UNUSED void* priv) {
-    amxd_status_t status = amxd_status_unknown_error;
-    host_addr_t* host_addr = NULL;
-
-    when_null(obj, exit);
-    when_true_status(reason != action_object_destroy,
-                     exit,
-                     status = amxd_status_function_not_implemented);
-
-    host_addr = (host_addr_t*) obj->priv;
-    when_null_status(host_addr, exit, status = amxd_status_ok);
-
-    SAH_TRACEZ_INFO(ME, "Object[%s] is about to be destroyed", host_addr->name);
-
-    host_remove_ipaddr(host_addr);
-    FREE(obj->priv);
-
-    status = amxd_status_ok;
-exit:
-    return status;
-}
-
-void _host_address_changed(UNUSED const char* const sig_name,
-                           const amxc_var_t* const data,
-                           UNUSED void* const priv) {
-    amxd_object_t* ipaddress_obj = amxd_dm_signal_get_object(get_dm(), data);
-    amxd_object_t* host_obj = NULL;
-    host_addr_t* host_addr = NULL;
-    const char* from = NULL;
-
-    when_null(ipaddress_obj, exit);
-
-    host_obj = amxd_object_findf(ipaddress_obj, ".^.^");
-    when_true_trace(amxd_object_get_value(bool, host_obj, "QueryAddresses", NULL), exit, INFO, "%s change ignored", amxd_object_get_name(ipaddress_obj, AMXD_OBJECT_NAMED));
-
-    when_null_trace(ipaddress_obj->priv, exit, ERROR, "%s priv data is NULL", amxd_object_get_name(ipaddress_obj, AMXD_OBJECT_NAMED));
-    host_addr = (host_addr_t*) ipaddress_obj->priv;
-
-    from = GETP_CHAR(data, "parameters.IPAddress.from");
-    if(!STRING_EMPTY(from)) {
-        host_addr->old_ipaddr = strdup(from);
-        when_null(host_addr->old_ipaddr, exit);
-        host_remove_ipaddr(host_addr);
-    }
-    host_add_ipaddr(host_addr);
-exit:
-    return;
-}
-
-void hosts_start(void) {
-    amxd_object_for_each(instance, it, amxd_dm_findf(get_dm(), "DNS.%sHost.", get_prefix())) {
-        amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
-        host_changed(obj);
-    }
 }
