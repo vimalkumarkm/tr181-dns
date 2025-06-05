@@ -51,7 +51,7 @@
              * @version 1.0
              */
             %persistent string Interface = "" {
-                on action validate call check_maximum_length 255;
+                on action validate call check_maximum_length 256;
                 on action validate call matches_regexp "^$|^(Device\.)?(Logical|IP)\.Interface\..+?";
                 on action write call set_object_ref;
                 on action destroy call destroy_object_ref;
@@ -93,7 +93,7 @@
                 */
                 %persistent csv_string Name {
                     on action validate call is_valid_hostname;
-                    on action validate call check_maximum_length 255;
+                    on action validate call check_maximum_length 128;
                     userflags %usersetting;
                 }
 
@@ -111,8 +111,8 @@
                 * @version 1.0
                 */
                 %persistent string Host = "" {
-                    on action validate call check_maximum_length 255;
-                    on action validate call matches_regexp "^$|^Device\.Hosts\.Host\..+?";
+                    on action validate call check_maximum_length 256;
+                    on action validate call matches_regexp "^$|^(Device\.)?Hosts\.Host\..+?";
                     on action validate call check_is_object_ref;
                     on action write call set_object_ref;
                     on action destroy call destroy_object_ref;
