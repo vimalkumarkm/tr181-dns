@@ -114,16 +114,12 @@ int remove_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover) {
     return amxm_execute_function(select_soname(use_failover), select_mod(use_failover), "remove-server", args, ret);
 }
 
-int add_host(amxc_var_t* args, amxc_var_t* ret) {
-    return amxm_execute_function("dns", "dns", "add-host", args, ret);
+int set_host(amxc_var_t* args, amxc_var_t* ret) {
+    return amxm_execute_function("dns", "dns", "set-host", args, ret);
 }
 
 int remove_host(amxc_var_t* args, amxc_var_t* ret) {
     return amxm_execute_function("dns", "dns", "remove-host", args, ret);
-}
-
-int remove_host_address(amxc_var_t* args, amxc_var_t* ret) {
-    return amxm_execute_function("dns", "dns", "remove-host-address", args, ret);
 }
 
 void add_lan_interface(const char* interface) {
