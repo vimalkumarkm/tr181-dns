@@ -82,7 +82,8 @@
 #include "dm_relay.h"
 #include "dm_client.h"
 #include "dm_common.h"
-#include "dm_host.h"
+#include "host/dm_host.h"
+#include "zone/dm_zone.h"
 #include "dm_fwzone.h"
 #include "dm_rebind.h"
 #include "dm_diagnostics.h"
@@ -174,6 +175,13 @@ void dns_unit_test_setup(void** state, bool with_mod_dmext) {
     amxo_resolver_ftab_add(g_parser, "host_address_changed", AMXO_FUNC(_host_address_changed));
     amxo_resolver_ftab_add(g_parser, "host_address_removed", AMXO_FUNC(_host_address_removed));
 
+    amxo_resolver_ftab_add(g_parser, "zone_added", AMXO_FUNC(_zone_added));
+    amxo_resolver_ftab_add(g_parser, "zone_changed", AMXO_FUNC(_zone_changed));
+    amxo_resolver_ftab_add(g_parser, "zone_removed", AMXO_FUNC(_zone_removed));
+    amxo_resolver_ftab_add(g_parser, "zone_host_added", AMXO_FUNC(_zone_host_added));
+    amxo_resolver_ftab_add(g_parser, "zone_host_changed", AMXO_FUNC(_zone_host_changed));
+    amxo_resolver_ftab_add(g_parser, "zone_host_removed", AMXO_FUNC(_zone_host_removed));
+
     amxo_resolver_ftab_add(g_parser, "rebind_changed", AMXO_FUNC(_rebind_changed));
     amxo_resolver_ftab_add(g_parser, "rebind_config_event", AMXO_FUNC(_rebind_config_event));
 
@@ -209,6 +217,8 @@ void dns_unit_test_setup(void** state, bool with_mod_dmext) {
     printf("PARSER MESSAGE = %s\n", amxc_string_get(&g_parser->msg, 0));
     assert_int_equal(retval, 0);
 
+    assert_int_equal(amxo_parser_parse_file(g_parser, "../common/mock_hosts.odl", root), 0);
+
     retval = amxo_parser_invoke_entry_points(g_parser, g_dm, AMXO_START);
     assert_int_equal(retval, 0);
     amxut_bus_handle_events();
@@ -238,4 +248,5 @@ void dns_unit_test_teardown(void** state) {
     mock_netmodel_clean();
 
     amxut_bus_teardown(state);
+    amxo_resolver_import_close_all();
 }

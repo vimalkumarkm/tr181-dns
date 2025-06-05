@@ -81,13 +81,12 @@ int var_equal_check(const LargestIntegralType value, const LargestIntegralType c
     int result = -1;
     int rv = 0;
 
-    print_message("<from plugin>\n");
-    amxc_var_dump(a, 1);
-    print_message("<from unit test>\n");
-    amxc_var_dump(b, 1);
-
     if((amxc_var_compare(a, b, &result) != 0) ||
        (result != 0)) {
+        print_message("<from plugin>\n");
+        amxc_var_dump(a, 1);
+        print_message("<from unit test>\n");
+        amxc_var_dump(b, 1);
         goto exit;
     }
 
@@ -244,7 +243,7 @@ amxc_var_t* new_remove_interface(const char* interface) {
     return new_set_interface(interface); // same as add
 }
 
-amxc_var_t* new_add_host(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
+amxc_var_t* new_add_host(const char* name, const char* domain, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
     amxc_var_t* var = NULL;
     amxc_var_t ip_addresses;
 
@@ -254,6 +253,9 @@ amxc_var_t* new_add_host(const char* name, const char* interface, const char* ip
     amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, var, "name", name);
     amxc_var_add_key(cstring_t, var, "interface", interface);
+    if(domain != NULL) {
+        amxc_var_add_key(cstring_t, var, "local_domain", domain);
+    }
 
     amxc_var_set(csv_string_t, &ip_addresses, ipv4_addresses);
     amxc_var_cast(&ip_addresses, AMXC_VAR_ID_LIST);
@@ -276,6 +278,6 @@ amxc_var_t* new_remove_host(const char* name, const char* interface) {
     return var;
 }
 
-amxc_var_t* new_remove_host_address(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
-    return new_add_host(name, interface, ipv4_addresses, ipv6_addresses); // same as add_host
+amxc_var_t* new_remove_host_address(const char* name, const char* domain, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
+    return new_add_host(name, domain, interface, ipv4_addresses, ipv6_addresses); // same as add_host
 }

@@ -70,6 +70,8 @@
 #include "dm_fwzone.h"
 #include "dm_rebind.h"
 #include "nslookup.h"
+#include "internal_zone.h"
+#include "hostsquery/subscription.h"
 
 #include <amxc/amxc_macros.h>
 #include <amxm/amxm.h>
@@ -242,6 +244,7 @@ exit:
 }
 
 static int cleanup(void) {
+    internal_zone_cleanall();
     amxm_close_all();
     netmodel_cleanup();
     nslookup_deinit();
@@ -275,6 +278,7 @@ void _app_start(UNUSED const char* const sig_name,
     load_modules(amxd_dm_findf(get_dm(), "DNS"));
 
     hosts_start();
+    hosts_initialize(zones_start);
     client_start();
     relay_start();
     fwzone_start();

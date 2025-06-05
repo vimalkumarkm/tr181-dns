@@ -7,6 +7,9 @@ MOCK_SRCDIR = $(realpath ../common)
 
 HEADERS = $(wildcard $(INCDIR)/*.h)
 SOURCES = $(wildcard $(SRCDIR)/*.c) \
+		  $(wildcard $(SRCDIR)/hostsquery/*.c) \
+		  $(wildcard $(SRCDIR)/host/*.c) \
+		  $(wildcard $(SRCDIR)/zone/*.c) \
 		  $(wildcard $(MOCK_SRCDIR)/*.c)
 
 WRAP_FUNC=-Wl,--wrap=

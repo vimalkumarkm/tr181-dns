@@ -45,6 +45,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_zone.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_zone.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_forwardzone.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_forwardzone.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_rebindprotection.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_rebindprotection.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_diagnostics.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_diagnostics.odl
@@ -74,6 +75,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_client.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_client.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_relay.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_relay.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_host.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_host.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_zone.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_zone.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_forwardzone.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_forwardzone.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_rebindprotection.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_rebindprotection.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_diagnostics.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_diagnostics.odl
@@ -104,6 +106,7 @@ doc:
 	$(eval ODLFILES += odl/$(COMPONENT)_client.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_relay.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_host.odl)
+	$(eval ODLFILES += odl/$(COMPONENT)_zone.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_forwardzone.odl)
 	$(eval ODLFILES += odl/$(COMPONENT)_diagnostics.odl)
 
