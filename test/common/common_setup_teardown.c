@@ -196,7 +196,6 @@ void dns_unit_test_setup(void** state, bool with_mod_dmext) {
     amxm_module_add_function(mod, "dns_remove_interface", unit_tests_remove_interface);
     amxm_module_add_function(mod, "dns_add_host", unit_tests_add_host);
     amxm_module_add_function(mod, "dns_remove_host", unit_tests_remove_host);
-    amxm_module_add_function(mod, "dns_remove_host_address", unit_tests_remove_host_address);
     amxm_module_add_function(mod, "dns_enable_changed", unit_tests_enable_changed);
     amxm_module_add_function(mod, "dns_rebind_changed", unit_tests_rebind_changed);
     amxm_module_add_function(mod, "failover_get_whitelist", unit_tests_failover_get_whitelist);

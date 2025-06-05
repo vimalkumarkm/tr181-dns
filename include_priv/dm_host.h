@@ -69,6 +69,16 @@ extern "C"
 
 #include "tr181-dns.h"
 
+typedef struct {
+    const char* name;
+    char* netdevname;
+    char* old_hostname;
+    bool is_enabled;
+    bool is_static;
+    amxd_object_t* obj;
+    netmodel_query_t* query_getaddrs;
+} host_t;
+
 // Datamodel functions
 
 // Event handlers

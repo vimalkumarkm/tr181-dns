@@ -169,13 +169,6 @@ int unit_tests_remove_host(UNUSED const char* function_name,
     return 0;
 }
 
-int unit_tests_remove_host_address(UNUSED const char* function_name,
-                                   amxc_var_t* args,
-                                   UNUSED amxc_var_t* ret) {
-    check_expected(args);
-    return 0;
-}
-
 int unit_tests_enable_changed(UNUSED const char* function_name,
                               amxc_var_t* args,
                               UNUSED amxc_var_t* ret) {
@@ -262,11 +255,11 @@ amxc_var_t* new_add_host(const char* name, const char* interface, const char* ip
     amxc_var_add_key(cstring_t, var, "name", name);
     amxc_var_add_key(cstring_t, var, "interface", interface);
 
-    amxc_var_set(cstring_t, &ip_addresses, ipv4_addresses);
+    amxc_var_set(csv_string_t, &ip_addresses, ipv4_addresses);
     amxc_var_cast(&ip_addresses, AMXC_VAR_ID_LIST);
     amxc_var_add_key(amxc_llist_t, var, "ipv4_addresses", amxc_var_constcast(amxc_llist_t, &ip_addresses));
 
-    amxc_var_set(cstring_t, &ip_addresses, ipv6_addresses);
+    amxc_var_set(csv_string_t, &ip_addresses, ipv6_addresses);
     amxc_var_cast(&ip_addresses, AMXC_VAR_ID_LIST);
     amxc_var_add_key(amxc_llist_t, var, "ipv6_addresses", amxc_var_constcast(amxc_llist_t, &ip_addresses));
 
