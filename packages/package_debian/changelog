@@ -1,3 +1,9 @@
+tr181-dns (4.5.3) unstable; urgency=medium
+
+  * - [tr181-dns] add zone data model
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 05 Jun 2025 13:37:29 +0000
+
 tr181-dns (4.5.2) unstable; urgency=medium
 
   * [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies
