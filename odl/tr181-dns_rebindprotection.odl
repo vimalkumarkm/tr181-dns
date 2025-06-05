@@ -1,5 +1,9 @@
 %define {
     select DNS {
+        /**
+         * Table of DNS Rebind Protection rule sets.
+         * @version 1.0
+         */
         %persistent object '${global_vendor_prefix_}RebindProtection' {
             /**
              * Enables or Disables protection against DNS rebind attacks
@@ -16,6 +20,10 @@
             %persistent object IPExceptions[] {
                 counted with IPExceptionsNumberOfEntries;
 
+                /**
+                 * IP address (e.g., 192.168.1.1) or subnet (e.g., 127.0.0.0/8 or ::1/128) that are exempt from rebind protection. DNS responses resolving to these IPs are allowed even if they fall within private or loopback ranges.
+                 * @version 1.0
+                 */
                 %persistent %unique string Address {
                     on action validate call is_valid_ip_range;
                     on action validate call is_private_ip_range;
@@ -30,6 +38,10 @@
             %persistent object DomainExceptions[] {
                 counted with DomainExceptionsNumberOfEntries;
 
+                /**
+                 * Fully qualified domain name (FQDN) for which rebind protection is not applied. Responses for these domains are allowed to resolve to internal or loopback addresses.
+                 * @version 1.0
+                 */
                 %persistent %unique string Address{
                     userflags %usersetting;
                 }
