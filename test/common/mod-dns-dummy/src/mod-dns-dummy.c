@@ -118,7 +118,7 @@ static int dummy_remove_interface(UNUSED const char* function_name,
     return 0;
 }
 
-static int dummy_add_host(UNUSED const char* function_name,
+static int dummy_set_host(UNUSED const char* function_name,
                           amxc_var_t* args,
                           UNUSED amxc_var_t* ret) {
     call_mod_unit_test("dns_add_host", args);
@@ -129,13 +129,6 @@ static int dummy_remove_host(UNUSED const char* function_name,
                              amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
     call_mod_unit_test("dns_remove_host", args);
-    return 0;
-}
-
-static int dummy_remove_host_address(UNUSED const char* function_name,
-                                     amxc_var_t* args,
-                                     UNUSED amxc_var_t* ret) {
-    call_mod_unit_test("dns_remove_host_address", args);
     return 0;
 }
 
@@ -165,9 +158,8 @@ static AMXM_CONSTRUCTOR module_start(void) {
         {"add-server", dummy_add_server},
         {"set-server", dummy_set_server},
         {"remove-server", dummy_remove_server},
-        {"add-host", dummy_add_host},
+        {"set-host", dummy_set_host},
         {"remove-host", dummy_remove_host},
-        {"remove-host-address", dummy_remove_host_address},
         {"set-interface", dummy_set_interface},
         {"remove-interface", dummy_remove_interface},
         {"enable-changed", dummy_enable_changed},

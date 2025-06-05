@@ -92,7 +92,6 @@ int unit_tests_set_interface(const char* function_name, amxc_var_t* args, amxc_v
 int unit_tests_remove_interface(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_add_host(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_remove_host(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
-int unit_tests_remove_host_address(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_enable_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_rebind_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
@@ -188,10 +187,6 @@ static inline void expect_check_add_host(const char* name, const char* interface
 
 static inline void expect_check_remove_host(const char* name, const char* interface) {
     expect_check(unit_tests_remove_host, args, var_equal_check, new_remove_host(name, interface));
-}
-
-static inline void expect_check_remove_host_address(const char* name, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
-    expect_check(unit_tests_remove_host_address, args, var_equal_check, new_remove_host_address(name, interface, ipv4_addresses, ipv6_addresses));
 }
 
 #endif // __COMMON_MOCK_H__

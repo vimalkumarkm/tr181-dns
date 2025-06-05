@@ -68,46 +68,13 @@
 #include "dm_relay.h"
 #include "dm_common.h"
 #include "netdevname.h"
+#include "zones.h"
 
 #include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
 #include <ipat/ipat.h>
 
 #define ME "host"
-
-typedef struct {
-    const char* name;
-    char* netdevname;
-    char* old_hostname;
-    bool is_enabled;
-    bool is_static;
-    amxd_object_t* obj;
-    netmodel_query_t* query_getaddrs;
-} host_t;
-
-static bool host_remove_host(const char* interface, const char* name) {
-    amxc_var_t args;
-    amxc_var_t ret;
-    bool rv = false;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "name", name);
-    amxc_var_add_key(cstring_t, &args, "interface", interface);
-
-    when_failed_trace(remove_host(&args, &ret), exit, ERROR, "Failed to remove %s", name);
-
-    SAH_TRACEZ_INFO(ME, "remove %s", name);
-
-    rv = true;
-
-exit:
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-    return rv;
-}
 
 static host_addr_t* new_host_addr(amxd_object_t* obj) {
     host_addr_t* host_addr = NULL;
@@ -121,127 +88,10 @@ exit:
     return host_addr;
 }
 
-static bool host_add_host(const char* interface, const char* name, amxd_object_t* obj) {
-    amxd_object_t* templ = amxd_object_get(obj, "IPAddress");
-    amxc_var_t args;
-    amxc_var_t ret;
-    amxc_var_t* ipv4 = NULL;
-    amxc_var_t* ipv6 = NULL;
-    uint32_t count = 0;
-    bool rv = false;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "name", name);
-    amxc_var_add_key(cstring_t, &args, "interface", interface);
-    ipv4 = amxc_var_add_key(amxc_llist_t, &args, "ipv4_addresses", NULL);
-    ipv6 = amxc_var_add_key(amxc_llist_t, &args, "ipv6_addresses", NULL);
-
-    amxd_object_for_each(instance, it, templ) {
-        amxd_object_t* ipaddress_obj = amxc_container_of(it, amxd_object_t, it);
-        host_addr_t* host_addr = NULL;
-        const char* ip_address = object_da_string(ipaddress_obj, "IPAddress");
-        int family = AF_INET_INVALID;
-
-        if(ipaddress_obj->priv == NULL) { // maybe amx called Host-added event before IPAddress-added event
-            host_addr = new_host_addr(ipaddress_obj);
-            if(host_addr == NULL) {
-                continue;
-            }
-        } else {
-            host_addr = (host_addr_t*) ipaddress_obj->priv;
-        }
-
-        family = ipat_text_family(ip_address);
-        if(family == AF_INET_INVALID) {
-            SAH_TRACEZ_INFO(ME, "skip bad ip address '%s'", ip_address);
-            host_addr->is_enabled = false;
-            continue;
-        }
-
-        amxc_var_add(cstring_t, family == AF_INET ? ipv4 : ipv6, ip_address);
-        host_addr->is_enabled = true;
-        count++;
-    }
-
-    when_false_trace(count > 0, exit, INFO, "don't add %s because it has no addresses", name);
-    when_failed_trace(add_host(&args, &ret), exit, ERROR, "Failed to add %s", name);
-
-    SAH_TRACEZ_INFO(ME, "add %s", name);
-
-    rv = true;
-
-exit:
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-    return rv;
-}
-
-static bool host_remove_host_address(const char* interface, const char* name, const char* ip_address, int family) {
-    amxc_var_t args;
-    amxc_var_t ret;
-    amxc_var_t* ipv4 = NULL;
-    amxc_var_t* ipv6 = NULL;
-    bool rv = false;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "name", name);
-    amxc_var_add_key(cstring_t, &args, "interface", interface);
-    ipv4 = amxc_var_add_key(amxc_llist_t, &args, "ipv4_addresses", NULL);
-    ipv6 = amxc_var_add_key(amxc_llist_t, &args, "ipv6_addresses", NULL);
-    amxc_var_add(cstring_t, family == AF_INET ? ipv4 : ipv6, ip_address);
-
-    when_failed_trace(remove_host_address(&args, &ret), exit, ERROR, "Failed to remove address of %s", name);
-
-    SAH_TRACEZ_INFO(ME, "remove %s from %s", ip_address, name);
-    rv = true;
-
-exit:
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-    return rv;
-}
-
-static bool host_add_host_address(const char* interface, const char* name, const char* ip_address, int family) {
-    amxc_var_t args;
-    amxc_var_t ret;
-    amxc_var_t* ipv4 = NULL;
-    amxc_var_t* ipv6 = NULL;
-    bool rv = false;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "name", name);
-    amxc_var_add_key(cstring_t, &args, "interface", interface);
-    ipv4 = amxc_var_add_key(amxc_llist_t, &args, "ipv4_addresses", NULL);
-    ipv6 = amxc_var_add_key(amxc_llist_t, &args, "ipv6_addresses", NULL);
-    amxc_var_add(cstring_t, family == AF_INET ? ipv4 : ipv6, ip_address);
-
-    when_failed_trace(add_host(&args, &ret), exit, ERROR, "Failed to add %s", name);
-
-    SAH_TRACEZ_INFO(ME, "add %s for %s", ip_address, name);
-
-    rv = true;
-
-exit:
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-    return rv;
-}
-
 static void host_disable(host_t* host, bool cleanup) {
     when_null(host, exit);
     if(host->is_enabled) {
-        const char* hostname = host->old_hostname;
-        if(STRING_EMPTY(hostname)) {
-            hostname = object_da_string(host->obj, "Name");
-        }
-        host_remove_host(host->netdevname, hostname);
+        zone_remove_host(host->obj);
         host->is_enabled = false;
     }
     if(cleanup) {
@@ -254,7 +104,6 @@ exit:
 }
 
 static bool host_enable(host_t* host) {
-    const char* hostname = NULL;
 
     when_null(host, exit);
     when_true_trace(host->is_enabled, exit, INFO, "%s is already enabled", host->name);
@@ -265,10 +114,32 @@ static bool host_enable(host_t* host) {
         goto exit;
     }
 
-    hostname = object_da_string(host->obj, "Name");
-    host->is_enabled = host_add_host(host->netdevname, hostname, host->obj);
+    host->is_enabled = zone_add_host(host->obj);
 
-    // no need to loop IPAddress instances because host_add_host also adds the ip addresses
+    // marking all IP addresses so we know following instance-added events are already handled by zone_add_host
+    // (to not mess up the refcount in zones)
+    amxd_object_for_each(instance, it, amxd_object_findf(host->obj, "%s", "IPAddress")) {
+        amxd_object_t* ipaddr_obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        host_addr_t* host_addr = NULL;
+        const char* ipaddr = NULL;
+
+        ipaddr = object_da_string(ipaddr_obj, "IPAddress");
+        if(STRING_EMPTY(ipaddr)) {
+            continue;
+        }
+
+        if(ipaddr_obj->priv != NULL) {
+            host_addr = (host_addr_t*) ipaddr_obj->priv;
+        } else {
+            host_addr = new_host_addr(ipaddr_obj);
+            if(host_addr == NULL) {
+                SAH_TRACEZ_ERROR(ME, "IPAddress %s of Host %s not accounted for", amxd_object_get_name(ipaddr_obj, AMXD_OBJECT_NAMED), amxd_object_get_name(host->obj, AMXD_OBJECT_NAMED));
+                continue;
+            }
+        }
+
+        host_addr->is_enabled = true;
+    }
 
 exit:
     return host->is_enabled;
@@ -296,7 +167,6 @@ exit:
 static void host_add_ipaddr(host_addr_t* host_addr) {
     const char* ipaddr = NULL;
     const char* hostname = NULL;
-    int ipaddr_family = AF_INET_INVALID;
     host_t* host = NULL;
     amxd_object_t* host_obj = NULL;
 
@@ -320,10 +190,7 @@ static void host_add_ipaddr(host_addr_t* host_addr) {
     ipaddr = object_da_string(host_addr->obj, "IPAddress");
     when_str_empty_trace(ipaddr, exit, INFO, "%s is not added because IPAddress is empty", host_addr->name);
 
-    ipaddr_family = ipat_text_family(ipaddr);
-    when_false_trace(ipaddr_family != AF_INET_INVALID, exit, INFO, "%s is not added because IPAddress is bad", host_addr->name);
-
-    host_addr->is_enabled = host_add_host_address(host->netdevname, hostname, ipaddr, ipaddr_family);
+    host_addr->is_enabled = zone_add_ipaddr(host->netdevname, hostname, ipaddr);
 exit:
     return;
 }
@@ -331,7 +198,6 @@ exit:
 static void host_remove_ipaddr(host_addr_t* host_addr) {
     const char* hostname = NULL;
     const char* ipaddr = NULL;
-    int ipaddr_family = AF_INET_INVALID;
     host_t* host = NULL;
     amxd_object_t* host_obj = NULL;
 
@@ -353,10 +219,7 @@ static void host_remove_ipaddr(host_addr_t* host_addr) {
     hostname = object_da_string(host->obj, "Name");
     when_str_empty_trace(hostname, exit, ERROR, "%s is not removed because Name is empty", host_addr->name);
 
-    ipaddr_family = ipat_text_family(ipaddr);
-    when_false_trace(ipaddr_family != AF_INET_INVALID, exit, INFO, "%s is not removed because IPAddress is bad", host_addr->name);
-
-    host_remove_host_address(host->netdevname, hostname, ipaddr, ipaddr_family);
+    zone_remove_ipaddr(host->netdevname, hostname, ipaddr);
 exit:
     host_addr->is_enabled = false;
     FREE(host_addr->old_ipaddr);
