@@ -1,0 +1,90 @@
+object Hosts {
+    object Host[] {
+        counted with HostNumberOfEntries;
+        %protected %persistent %unique %key string Alias;
+        bool Active;
+        string HostName;
+        object IPv4Address[] {
+            counted with IPv4AddressNumberOfEntries;
+            %unique %key string IPAddress;
+        }
+        object IPv6Address[] {
+            counted with IPv6AddressNumberOfEntries;
+            %unique %key string IPAddress;
+        }
+    }
+}
+
+%populate {
+    object Hosts.Host {
+        instance add("rpi") {
+            parameter Active = 1;
+            object IPv4Address {
+                instance add(IPAddress = "192.168.10.10") {
+                }
+            }
+            object IPv6Address {
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a10") {
+                }
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3b10") {
+                }
+            }
+        }
+        instance add("PC") {
+            parameter Active = 1;
+            object IPv4Address {
+                instance add(IPAddress = "192.168.10.11") {
+                }
+                instance add(IPAddress = "192.168.10.12") {
+                }
+            }
+            object IPv6Address {
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a11") {
+                }
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3b11") {
+                }
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a12") {
+                }
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3b12") {
+                }
+            }
+        }
+        instance add("PS5") {
+            parameter Active = 1;
+            object IPv4Address {
+                instance add(IPAddress = "192.168.10.13") {
+                }
+            }
+            object IPv6Address {
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a13") {
+                }
+            }
+        }
+        instance add("disabled") {
+            parameter Active = 0;
+            object IPv4Address {
+                instance add(IPAddress = "192.168.10.14") {
+                }
+            }
+            object IPv6Address {
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a14") {
+                }
+            }
+        }
+        instance add("test") {
+            parameter Active = 1;
+            object IPv4Address {
+                instance add(IPAddress = "192.168.10.15") {
+                }
+                instance add(IPAddress = "192.168.10.16") {
+                }
+            }
+            object IPv6Address {
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a15") {
+                }
+                instance add(IPAddress = "c9e7:6457:7f5c:a79e:65ea:fd4d:8b2a:3a16") {
+                }
+            }
+        }
+    }
+}
