@@ -73,6 +73,8 @@
 #define ME "host"
 
 #define PROBE_PARAM_HOST "Active"
+#define MAX_DEPTH_TO_SEARCH 5
+#define MAX_BUS_TIMEOUT 5
 
 static amxb_bus_ctx_t* hosts_ctx = NULL;
 static amxp_timer_t* timer_retry_start = NULL;
@@ -96,7 +98,7 @@ static int copy_hosts_variant(amxc_var_t* const dest, const amxc_var_t* const sr
     when_null(dest, exit);
     when_null(src, exit);
 
-    for(int i = 0; i < 5; i++) {
+    for(int i = 0; i < MAX_DEPTH_TO_SEARCH; i++) {
         htable = NULL;
         amxc_string_copy(&key, &key_index);
         amxc_string_appendf(&key, "%s", filter_key);
@@ -137,7 +139,7 @@ static int extract_ipaddresses_variant(amxc_var_t* const dest, const amxc_var_t*
     when_null(dest, exit);
     when_null(src, exit);
 
-    for(int i = 0; i < 5; i++) {
+    for(int i = 0; i < MAX_DEPTH_TO_SEARCH; i++) {
         const char* key = NULL;
         if(strcmp(amxc_string_get(&key_var, 0), "") == 0) {
             var = src;
@@ -265,7 +267,7 @@ int get_hosts_variant(amxc_var_t* const dest, const char* hosts_path) {
     amxc_string_setf(&path_string, "%s", hosts_path);
     add_last_dot_to_path(&path_string);
 
-    amxb_get(hosts_get_amxb_bus(), amxc_string_get(&path_string, 0), 0, &tmp, 5);
+    amxb_get(hosts_get_amxb_bus(), amxc_string_get(&path_string, 0), 0, &tmp, MAX_BUS_TIMEOUT);
     copy_hosts_variant(dest, &tmp, HOSTS_PARAM_ACTIVE);
     when_null(GET_ARG(dest, HOSTS_PARAM_ACTIVE), exit);
     when_false_status(GET_BOOL(dest, HOSTS_PARAM_ACTIVE), exit, rv = 0);
