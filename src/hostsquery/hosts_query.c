@@ -130,7 +130,6 @@ exit:
 static void normalize_hosts_path(amxc_string_t* str, const char* hosts_path) {
     int length = -1;
     int i = -1;
-    int pos = -1;
 
     when_null(str, exit);
 
@@ -141,24 +140,17 @@ static void normalize_hosts_path(amxc_string_t* str, const char* hosts_path) {
 
     amxc_string_replace(str, "Device.", "", UINT32_MAX);
     length = amxc_string_text_length(str);
-    when_false(length >= 2, exit);
+    when_false(length >= 2, exit); // Valid path for this function should be something that contains at least a character + '.', thus a length of 2
     i = length - 1;
     when_false(i >= 1, exit);
     when_false(str->buffer[i] == '.', exit);
-    while(i >= 0) {
-        char ch = 0;
-        if((i < length) && (i >= 0)) {
-            ch = str->buffer[i];
-        }
-        if(ch == '.') {
-            pos = i;
-            i--;
-        } else {
-            break;
-        }
+
+    /* If there is a previous character and it is a '.', go to that */
+    while(i > 0 && str->buffer[i - 1] == '.') {
+        i--;
     }
-    when_false(pos > 0, exit);
-    amxc_string_remove_at(str, pos, UINT32_MAX);
+    when_true(i <= 0, exit); //To avoid removing the whole string
+    amxc_string_remove_at(str, i, UINT32_MAX);
 
 exit:
     return;
