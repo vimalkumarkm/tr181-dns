@@ -44,6 +44,7 @@
 
 requires "Firewall.";
 requires "Users.User.";
+requires "Hosts.Host.";
 
 import "${name}.so" as plugin;
 import "mod-dmext.so" as tr181;
