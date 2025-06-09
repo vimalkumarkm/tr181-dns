@@ -69,6 +69,11 @@ int test_teardown(void** state);
 void test_diagnostic_error_domain(void** state);
 void test_diagnostic_error_server(void** state);
 void test_diagnostic_error_interface(void** state);
-void test_diagnostic_success(void** state);
+void test_diagnostic_option_change_reset_state(void** state);
+void test_diagnostic_set_none_reset_state(void** state);
+void test_rpc_nslookup_domain_error(void** state);
+void test_rpc_nslookup_server_error(void** state);
+void test_rpc_nslookup_interface_error(void** state);
+void test_rpc_nslookup_replaces_pending_call(void** state);
 
 #endif // __TEST_START_STOP_H__

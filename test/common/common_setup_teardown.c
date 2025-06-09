@@ -190,6 +190,7 @@ void dns_unit_test_setup(void** state, bool with_mod_dmext) {
     amxo_resolver_ftab_add(g_parser, "is_private_ip_range", AMXO_FUNC(_is_private_ip_range));
 
     amxo_resolver_ftab_add(g_parser, "FlushCache", AMXO_FUNC(_FlushCache));
+    amxo_resolver_ftab_add(g_parser, "NSLookupDiagnostics", AMXO_FUNC(_NSLookupDiagnostics));
 
     amxo_resolver_ftab_add(g_parser, "state_changed", AMXO_FUNC(_state_changed));
     amxo_resolver_ftab_add(g_parser, "option_changed", AMXO_FUNC(_option_changed));

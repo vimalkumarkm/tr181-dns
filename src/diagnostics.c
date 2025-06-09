@@ -66,6 +66,7 @@
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
+#include <amxd/amxd_function.h>
 #include <amxd/amxd_types.h>
 #include <amxd/amxd_transaction.h>
 #include <debug/sahtrace_macros.h>
@@ -75,6 +76,82 @@
 #include "nslookup.h"
 
 #define ME "diagnostics"
+
+// Single deferred RPC context for NSLookupDiagnostics.
+static uint64_t nslookup_call_id = 0;
+static bool nslookup_call_pending = false;
+static bool nslookup_call_scheduled = false;
+
+static bool diagnostic_state_is_terminal(const char* state) {
+    return (strcmp_safe(state, "Complete") == 0) ||
+           (strcmp_safe(state, "Error_DNSServerNotResolved") == 0) ||
+           (strcmp_safe(state, "Error_Internal") == 0) ||
+           (strcmp_safe(state, "Error_Other") == 0);
+}
+
+static void nslookup_complete_deferred(UNUSED const amxc_var_t* data, UNUSED void* priv) {
+    amxd_object_t* diagnostic_obj = NULL;
+    amxc_var_t out_args;
+    const char* state = NULL;
+    uint64_t call_id = nslookup_call_id;
+    uint32_t success_count = 0;
+    amxd_status_t rv = amxd_status_unknown_error;
+
+    // Complete the deferred RPC from the signal queue, not directly from the
+    // state-change callback path, so status/result values are already committed
+    // in the datamodel when %out is produced.
+    nslookup_call_scheduled = false;
+
+    if(!nslookup_call_pending) {
+        goto exit;
+    }
+
+    diagnostic_obj = amxd_dm_findf(get_dm(), "DNS.Diagnostics.NSLookupDiagnostics");
+    when_null_trace(diagnostic_obj, exit, ERROR, "Diagnostic root datamodel not found.");
+
+    state = object_da_string(diagnostic_obj, "DiagnosticsState");
+    if(!diagnostic_state_is_terminal(state)) {
+        goto exit;
+    }
+
+    success_count = amxd_object_get_value(uint32_t, diagnostic_obj, "SuccessCount", NULL);
+
+    amxc_var_init(&out_args);
+    amxc_var_set_type(&out_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &out_args, "Status", state);
+    amxc_var_add_key(uint32_t, &out_args, "SuccessCount", success_count);
+    rv = amxd_function_deferred_done(call_id, amxd_status_ok, &out_args, NULL);
+    amxc_var_clean(&out_args);
+    nslookup_call_pending = false;
+    nslookup_call_id = 0;
+    when_failed_trace(rv, exit, ERROR, "Failed to complete deferred NSLookupDiagnostics call");
+
+exit:
+    return;
+}
+
+static void nslookup_schedule_deferred_completion(void) {
+    int rv = 0;
+
+    if(!nslookup_call_pending || nslookup_call_scheduled) {
+        goto exit;
+    }
+
+    // Schedule at most once while a deferred RPC is pending.
+    rv = amxp_sigmngr_deferred_call(NULL, nslookup_complete_deferred, NULL, NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to schedule deferred NSLookupDiagnostics completion");
+    nslookup_call_scheduled = true;
+
+exit:
+    return;
+}
+
+static void nslookup_cancel_deferred(UNUSED uint64_t call_id, UNUSED void* priv) {
+    nslookup_call_pending = false;
+    nslookup_call_id = 0;
+    nslookup_call_scheduled = false;
+    amxp_sigmngr_remove_deferred_call(NULL, nslookup_complete_deferred, NULL);
+}
 
 static void diagnostic_reset(const char* new_state) {
     amxd_trans_t trans;
@@ -209,6 +286,11 @@ void _state_changed(UNUSED const char* const sig_name,
     } else if(strcmp_safe(state, "None") == 0) {
         diagnostic_reset("None");
     }
+
+    // Terminal diagnostic state finalizes the deferred RPC call.
+    if(diagnostic_state_is_terminal(state)) {
+        nslookup_schedule_deferred_completion();
+    }
 }
 
 void _option_changed(UNUSED const char* const sig_name,
@@ -218,16 +300,18 @@ void _option_changed(UNUSED const char* const sig_name,
 }
 
 amxd_status_t _NSLookupDiagnostics(UNUSED amxd_object_t* object,
-                                   UNUSED amxd_function_t* func,
+                                   amxd_function_t* func,
                                    amxc_var_t* args,
-                                   UNUSED amxc_var_t* ret) {
+                                   amxc_var_t* ret) {
+    SAH_TRACEZ_IN(ME);
     amxd_trans_t trans;
-    amxd_status_t rv;
+    amxd_status_t rv = amxd_status_unknown_error;
     const char* interface = GET_CHAR(args, "Interface");
     const char* hostname = GET_CHAR(args, "HostName");
     const char* server = GET_CHAR(args, "DNSServer");
     uint32_t timeout = GET_UINT32(args, "Timeout");
     uint32_t repetition = GET_UINT32(args, "NumberOfRepetitions");
+    amxd_trans_init(&trans);
 
     if(interface == NULL) {
         interface = "";
@@ -237,7 +321,24 @@ amxd_status_t _NSLookupDiagnostics(UNUSED amxd_object_t* object,
         server = "";
     }
 
-    amxd_trans_init(&trans);
+    if(hostname == NULL) {
+        hostname = "";
+    }
+
+    // Keep one active deferred invocation and replace any older pending one.
+    if(nslookup_call_pending) {
+        amxd_function_deferred_remove(nslookup_call_id);
+        nslookup_call_pending = false;
+        nslookup_call_id = 0;
+        nslookup_call_scheduled = false;
+    }
+
+    rv = amxd_function_defer(func, &nslookup_call_id, ret, nslookup_cancel_deferred, NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to create deferred NSLookupDiagnostics call");
+    nslookup_call_pending = true;
+
+    // Trigger the diagnostic through DiagnosticsState so direct DM writes and RPC
+    // invocation follow the same implementation path.
     amxd_trans_select_pathf(&trans, "DNS.Diagnostics.NSLookupDiagnostics");
     amxd_trans_set_value(cstring_t, &trans, "DiagnosticsState", "Requested");
     amxd_trans_set_value(cstring_t, &trans, "Interface", interface);
@@ -246,7 +347,22 @@ amxd_status_t _NSLookupDiagnostics(UNUSED amxd_object_t* object,
     amxd_trans_set_value(uint32_t, &trans, "NumberOfRepetitions", repetition);
     amxd_trans_set_value(uint32_t, &trans, "Timeout", timeout);
     rv = amxd_trans_apply(&trans, get_dm());
+    when_failed_trace(rv, fail, ERROR, "Transaction failed: %d", rv);
 
+    rv = amxd_status_deferred;
+    goto exit;
+
+fail:
+    if(nslookup_call_pending) {
+        amxd_function_deferred_remove(nslookup_call_id);
+    }
+    nslookup_call_pending = false;
+    nslookup_call_id = 0;
+    nslookup_call_scheduled = false;
+    amxc_var_clean(ret);
+
+exit:
     amxd_trans_clean(&trans);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }

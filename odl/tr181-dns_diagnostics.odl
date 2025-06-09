@@ -10,12 +10,25 @@
              * When initiated, the NS Lookup test will contact DNSServer and look up HostName NumberOfRepetitions times.
              * There will be a Result instance for each time the device performs a DNS lookup, which is determined by the value of NumberOfRepetitions.
              * Any previous Result instances are removed when a new test is initiated.
+             * @param [OUT] Status  Indicates the availability of diagnostics data. Possible values:
+             *   - Complete  
+             *   - Error_DNSServerNotResolved (Unable to resolve DNSServer name)  
+             *   - Error_Internal  
+             *   - Error_Other  
+             *
+             * If the value of this parameter is anything other than `Complete`, the values of 
+             * other result parameters for this test are considered indeterminate.
+             *
+             * @param [OUT] SuccessCount The number of successfully executed repetitions.
+             *@version 2.0
              */
             void NSLookupDiagnostics(%in %mandatory string HostName,
                                         %in %mandatory uint32 Timeout,
                                         %in %mandatory uint32 NumberOfRepetitions,
                                         %in string Interface,
-                                        %in string DNSServer);
+                                        %in string DNSServer,
+                                        %out string Status,
+                                        %out uint32 SuccessCount);
             /**
              * This object defines access to an IP-layer NS Lookup test for the specified IP interface.
              * When initiated, the NS Lookup test will contact DNSServer and look up HostName NumberOfRepetitions times.
