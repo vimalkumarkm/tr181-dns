@@ -175,11 +175,11 @@ int core_set_server(UNUSED const char* function_name,
 
     // failover is not aware what info the dns module needs
     amxc_var_for_each(server, GET_ARG(args, "servers")) {
+        const char* name = amxc_var_key(server);
         count++;
-        amxc_var_add_key(cstring_t, server, "name", amxc_var_key(server));
-        if(!private_server_info(server)) {
+        if(!add_private_server_info_if_valid(name, server)) {
             // maybe netdevname is missing
-            SAH_TRACEZ_INFO(ME, "remove '%s' from set-server args", GET_CHAR(server, "name"));
+            SAH_TRACEZ_INFO(ME, "remove '%s' from set-server args", name);
             amxc_var_delete(&server);
             removed++;
         }

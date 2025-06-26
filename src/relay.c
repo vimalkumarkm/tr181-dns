@@ -152,7 +152,13 @@ exit:
     return is_blocked;
 }
 
-bool private_server_info(amxc_var_t* server) {
+/**
+ * This function will identify if the server is ready to be registered and provides the info to do so.
+ * @param name the identifier for the server
+ * @param server_info variant that will be used to store the server's private info.
+ * @return true to indicate the server may be registered and its info is added to the variant, else false and the server should not be registered
+ */
+bool add_private_server_info_if_valid(const char* name, amxc_var_t* server_info) {
     amxd_object_t* forwarding = NULL;
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t params;
@@ -170,17 +176,19 @@ bool private_server_info(amxc_var_t* server) {
     amxc_var_init(&params);
     amxc_string_init(&ipaddr, 0);
 
-    forwarding = amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding.%s.", GET_CHAR(server, "name"));
-    when_null_trace(forwarding, exit, ERROR, "object '%s' not found", GET_CHAR(server, "name"));
+    when_str_empty(name, exit);
 
-    when_null_trace(forwarding->priv, exit, ERROR, "object %s has no private data", GET_CHAR(server, "name"));
+    forwarding = amxd_dm_findf(get_dm(), "DNS.Relay.Forwarding.%s.", name);
+    when_null_trace(forwarding, exit, ERROR, "object '%s' not found", name);
+
+    when_null_trace(forwarding->priv, exit, ERROR, "object %s has no private data", name);
     core = (common_t*) forwarding->priv;
-    when_true_trace(core->is_blocked, exit, INFO, "object %s is blocked", GET_CHAR(server, "name"));
+    when_true_trace(core->is_blocked, exit, INFO, "object %s is blocked", name);
 
     status = amxd_object_get_params(forwarding, &params, amxd_dm_access_protected);
     when_false_trace(status == amxd_status_ok, exit, ERROR, "Failed to access parameters: %d", status);
 
-    when_false_trace(GET_BOOL(&params, "Enable"), exit, INFO, "object %s is disabled", GET_CHAR(server, "name")); // note: using the DM because core->is_enabled might be in transition to false (if mod_dns-retry calls this function in response of a call to mod_dns-retry's remove-server api by us)
+    when_false_trace(GET_BOOL(&params, "Enable"), exit, INFO, "object %s is disabled", name); // note: using the DM because core->is_enabled might be in transition to false (if mod_dns-retry calls this function in response of a call to mod_dns-retry's remove-server api by us)
 
     tr181_interface = GET_CHAR(&params, "Interface");
     if(!STRING_EMPTY(tr181_interface)) {
@@ -198,11 +206,12 @@ bool private_server_info(amxc_var_t* server) {
         amxc_string_appendf(&ipaddr, "%%%s", netdevname);
     }
 
-    amxc_var_add_key(cstring_t, server, "server", amxc_string_get(&ipaddr, 0));
-    amxc_var_add_key(cstring_t, server, "interface", netdevname); // needed for mod-dns-uci (dnsmasq)
-    tag = GET_CHAR(&params, "Tag");                               // for backwards compatibility reason. should be removed
-    amxc_var_add_key(cstring_t, server, "tag", STRING_EMPTY(tag) ? "" : tag);
-    amxc_var_add_key(bool, server, "enable", true); // because of the parameter-condition-check Enable==true earlier, it can only be true here
+    amxc_var_add_key(cstring_t, server_info, "server", amxc_string_get(&ipaddr, 0));
+    amxc_var_add_key(cstring_t, server_info, "interface", netdevname); // needed for mod-dns-uci (dnsmasq)
+    tag = GET_CHAR(&params, "Tag");                                    // for backwards compatibility reason. should be removed
+    amxc_var_add_key(cstring_t, server_info, "tag", STRING_EMPTY(tag) ? "" : tag);
+    amxc_var_add_key(bool, server_info, "enable", true);               // because of the parameter-condition-check Enable==true earlier, it can only be true here
+    amxc_var_add_key(cstring_t, server_info, "name", name);
     rv = true;
 exit:
     amxc_string_clean(&ipaddr);
@@ -240,9 +249,8 @@ bool relay_enable(common_t* core) {
     amxc_var_init(&ret);
     amxc_var_set_type(args, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, args, "name", core->name);
-    when_false(add_object_path_to_args(core->obj, args), exit); // add object path for failover module
-    when_false(private_server_info(args), exit);                // for backward compatibility, info is still added here (it is also added if core's set-server is called)
+    when_false(add_private_server_info_if_valid(core->name, args), exit); // for backward compatibility, info is still added here (it is also added if core's set-server is called)
+    when_false(add_object_path_to_args(core->obj, args), exit);           // add object path for failover module
 
     amxm_rv = add_server(args, &ret, true);
     when_false_trace(amxm_rv == 0, exit, INFO, "Failed to add server '%s'", GET_CHAR(args, "name"));
@@ -273,8 +281,7 @@ void relay_enable_all(void) {
 
         name = amxd_object_get_name(forwarding, AMXD_OBJECT_NAMED);
         server = amxc_var_add_key(amxc_htable_t, list, name, NULL);
-        amxc_var_add_key(cstring_t, server, "name", name);
-        if(!private_server_info(server)) {
+        if(!add_private_server_info_if_valid(name, server)) {
             SAH_TRACEZ_INFO(ME, "remove '%s' from set-server args", name);
             amxc_var_delete(&server);
             if(core != NULL) {
