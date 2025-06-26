@@ -180,6 +180,8 @@ bool private_server_info(amxc_var_t* server) {
     status = amxd_object_get_params(forwarding, &params, amxd_dm_access_protected);
     when_false_trace(status == amxd_status_ok, exit, ERROR, "Failed to access parameters: %d", status);
 
+    when_false_trace(GET_BOOL(&params, "Enable"), exit, INFO, "object %s is disabled", GET_CHAR(server, "name")); // note: using the DM because core->is_enabled might be in transition to false (if mod_dns-retry calls this function in response of a call to mod_dns-retry's remove-server api by us)
+
     tr181_interface = GET_CHAR(&params, "Interface");
     if(!STRING_EMPTY(tr181_interface)) {
         netdevname = core->netdevname;
@@ -200,7 +202,7 @@ bool private_server_info(amxc_var_t* server) {
     amxc_var_add_key(cstring_t, server, "interface", netdevname); // needed for mod-dns-uci (dnsmasq)
     tag = GET_CHAR(&params, "Tag");                               // for backwards compatibility reason. should be removed
     amxc_var_add_key(cstring_t, server, "tag", STRING_EMPTY(tag) ? "" : tag);
-    amxc_var_add_key(bool, server, "enable", GET_BOOL(&params, "Enable"));
+    amxc_var_add_key(bool, server, "enable", true); // because of the parameter-condition-check Enable==true earlier, it can only be true here
     rv = true;
 exit:
     amxc_string_clean(&ipaddr);
