@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.4 - 2025-07-03(08:38:54 +0000)
+
+### Other
+
+- DUT Ignores Manually Configured IPv4 DNS Servers
+
 ## Release v4.5.3 - 2025-06-05(13:37:29 +0000)
 
 ### Other

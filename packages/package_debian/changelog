@@ -1,3 +1,9 @@
+tr181-dns (4.5.4) unstable; urgency=medium
+
+  * DUT Ignores Manually Configured IPv4 DNS Servers
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 03 Jul 2025 08:38:54 +0000
+
 tr181-dns (4.5.3) unstable; urgency=medium
 
   * - [tr181-dns] add zone data model
