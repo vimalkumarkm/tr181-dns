@@ -1,7 +1,7 @@
 variables:
   PC_XC_WRT_DEFAULT: "on"
-  PC_UNIT_TESTS: "off"
-  PC_EXTRA_UNIT_TEST_DEPS: "libamxut mod-amxb-dummy"
+  PC_UNIT_TESTS: "on"
+  PC_EXTRA_UNIT_TEST_DEPS: "libamxut mod-amxb-dummy amxo-cg"
 
 include:
   - remote: 'https://gitlab.com/prpl-foundation/tooling/yml-templates/raw/main/.component-pipeline.yml'
