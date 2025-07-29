@@ -1,3 +1,9 @@
+tr181-dns (4.5.5) unstable; urgency=medium
+
+  * - [Cellular][WAN] - Bring up multiple Cellular AccessPoint interfaces
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 29 Jul 2025 07:01:39 +0000
+
 tr181-dns (4.5.4) unstable; urgency=medium
 
   * DUT Ignores Manually Configured IPv4 DNS Servers

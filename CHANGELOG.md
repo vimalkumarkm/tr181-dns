@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.5 - 2025-07-29(07:01:38 +0000)
+
+### Other
+
+- - [Cellular][WAN] - Bring up multiple Cellular AccessPoint interfaces
+
 ## Release v4.5.4 - 2025-07-03(08:38:54 +0000)
 
 ### Other
