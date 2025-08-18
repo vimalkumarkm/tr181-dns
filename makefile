@@ -21,12 +21,14 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+	$(MAKE) -C scripts all
 	$(MAKE) -C mod-dns-uci/src all
 	$(MAKE) -C mod-dns-methods/src all
 	$(MAKE) -C odl all
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C scripts clean
 	$(MAKE) -C test clean
 	$(MAKE) -C mod-dns-uci/src clean
 	$(MAKE) -C mod-dns-methods/src clean

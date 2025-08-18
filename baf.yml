@@ -44,11 +44,13 @@ configs:
 makefiles:
   compile:
     - directory: "src"
+    - directory: "scripts"
     - directory: "mod-dns-uci/src"
     - directory: "mod-dns-methods/src"
     - directory: "odl"
   clean:
     - directory: "src"
+    - directory: "scripts"
     - directory: "test"
     - directory: "mod-dns-uci/src"
     - directory: "mod-dns-methods/src"
