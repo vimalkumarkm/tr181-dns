@@ -1,3 +1,9 @@
+tr181-dns (4.5.6) unstable; urgency=medium
+
+  * getDebug can't open some files
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 29 Aug 2025 12:26:49 +0000
+
 tr181-dns (4.5.5) unstable; urgency=medium
 
   * - [Cellular][WAN] - Bring up multiple Cellular AccessPoint interfaces

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.6 - 2025-08-29(12:26:48 +0000)
+
+### Other
+
+- getDebug can't open some files
+
 ## Release v4.5.5 - 2025-07-29(07:01:38 +0000)
 
 ### Other
