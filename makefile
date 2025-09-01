@@ -59,6 +59,7 @@ endif
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/20_tr181-dns_hosts_default.odl.uc $(DEST)/etc/amx/$(COMPONENT)/defaults.d/20_tr181-dns_hosts_default.odl.uc
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/30-rebind_protection.odl $(DEST)/etc/amx/$(COMPONENT)/defaults.d/30-rebind_protection.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
+	$(INSTALL) -D -p -m 0644 odl/amx-processmonitor/test-$(COMPONENT).odl $(DEST)/etc/amx/amx-processmonitor/defaults.d/23-test-$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 acl/$(COMPONENT).json $(DEST)/usr/share/acl.d/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -nsfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
@@ -89,6 +90,7 @@ endif
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/20_tr181-dns_hosts_default.odl.uc $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/20_tr181-dns_hosts_default.odl.uc
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/30-rebind_protection.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/30-rebind_protection.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
+	$(INSTALL) -D -p -m 0644 odl/amx-processmonitor/test-$(COMPONENT).odl $(PKGDIR)/etc/amx/amx-processmonitor/defaults.d/23-test-$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 acl/$(COMPONENT).json $(PKGDIR)/usr/share/acl.d/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)

@@ -141,6 +141,9 @@ artifacts:
 - source: "odl/$(COMPONENT)_caps.odl"
   destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl"
   permissions: "0644"
+- source: "odl/amx-processmonitor/test-$(COMPONENT).odl"
+  destination: "/etc/amx/amx-processmonitor/defaults.d/23-test-$(COMPONENT).odl"
+  permissions: "0644"
 
 - source: "acl/$(COMPONENT).json"
   destination: "/usr/share/acl.d/$(COMPONENT).json"
