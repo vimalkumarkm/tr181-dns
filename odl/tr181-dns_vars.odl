@@ -5,7 +5,8 @@
         dns-options = [
             //"log-queries: yes",
             //"log-replies: yes",
-            //"verbosity: 1"
+            //"verbosity: 1",
+            "edns-buffer-size: 4096"
         ]
     };
 }
