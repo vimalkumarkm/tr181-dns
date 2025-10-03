@@ -1,3 +1,9 @@
+tr181-dns (4.5.7) unstable; urgency=medium
+
+  * - tr181-dns: Verify large DNS responses using EDNS0 option test fails
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 03 Oct 2025 11:35:25 +0000
+
 tr181-dns (4.5.6) unstable; urgency=medium
 
   * getDebug can't open some files

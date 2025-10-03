@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.7 - 2025-10-03(11:35:24 +0000)
+
+### Other
+
+- - tr181-dns: Verify large DNS responses using EDNS0 option test fails
+
 ## Release v4.5.6 - 2025-08-29(12:26:48 +0000)
 
 ### Other
