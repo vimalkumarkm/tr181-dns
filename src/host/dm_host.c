@@ -77,6 +77,18 @@
 
 #define ME "host"
 
+static void host_set_object_pers(amxd_object_t* obj) {
+    when_null_trace(obj, exit, ERROR, "No object given to set attribute persistent to false");
+
+    amxd_object_set_attr(obj, amxd_oattr_persistent, true);
+    amxd_object_for_each(child, it, obj) {
+        amxd_object_t* child = amxc_container_of(it, amxd_object_t, it);
+        host_set_object_pers(child);
+    }
+exit:
+    return;
+}
+
 void _host_added(UNUSED const char* const sig_name,
                  const amxc_var_t* const data,
                  UNUSED void* const priv) {
@@ -84,6 +96,9 @@ void _host_added(UNUSED const char* const sig_name,
     amxd_object_t* obj = amxd_object_get_instance(templ, NULL, GET_UINT32(data, "index"));
     when_null(obj, exit);
     host_changed(obj);
+    if((GETP_CHAR(data, "parameters.Origin") != NULL) && (strcmp(GETP_CHAR(data, "parameters.Origin"), "Static") == 0)) {
+        host_set_object_pers(obj);
+    }
 exit:
     return;
 }
