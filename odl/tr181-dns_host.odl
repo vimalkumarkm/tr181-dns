@@ -5,7 +5,7 @@
          * only reboot / upgrade persistent for hosts with Origin==Static
          * @version 1.0
          */
-        %persistent object '${global_vendor_prefix_}Host'[] {
+        object '${global_vendor_prefix_}Host'[] {
             counted with '${global_vendor_prefix_}HostNumberOfEntries';
             on action destroy call host_removed;
 
@@ -59,7 +59,7 @@
              * @version 1.0
              */
             %persistent %protected %read-only bool QueryAddresses = false {
-                userflags %upc;
+                userflags %usersetting;
             }
 
             /**
@@ -67,7 +67,7 @@
              * only reboot / upgrade persistent for hosts with Origin==Static and QueryAddresses==false
              * @version 1.0
              */
-            %persistent object IPAddress[] {
+            object IPAddress[] {
                 counted with IPAddressNumberOfEntries;
                 on action destroy call host_address_removed;
 
