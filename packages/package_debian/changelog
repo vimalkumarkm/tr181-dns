@@ -1,3 +1,9 @@
+tr181-dns (4.5.8) unstable; urgency=medium
+
+  * [pcm] do not save routing and host when not static
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 22 Oct 2025 13:15:01 +0000
+
 tr181-dns (4.5.7) unstable; urgency=medium
 
   * - tr181-dns: Verify large DNS responses using EDNS0 option test fails

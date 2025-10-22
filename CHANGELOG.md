@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.8 - 2025-10-22(13:15:01 +0000)
+
+### Other
+
+- [pcm] do not save routing and host when not static
+
 ## Release v4.5.7 - 2025-10-03(11:35:24 +0000)
 
 ### Other
