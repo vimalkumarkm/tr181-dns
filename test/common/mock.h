@@ -93,6 +93,7 @@ int unit_tests_remove_interface(const char* function_name, amxc_var_t* args, amx
 int unit_tests_add_host(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_remove_host(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_enable_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int unit_tests_redirect_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_rebind_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
 amxc_var_t* new_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t destination_port, uint32_t ipversion);

@@ -133,6 +133,15 @@ int core_remove_server(const char* function_name, amxc_var_t* args, amxc_var_t* 
 int core_failover_enable_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
 // module 'dns' handlers
+/**
+ * @brief
+ * Handles changes to dns redirection configuration.
+ *
+ * @param args redirect values.
+ * @return int 0 on success.
+ */
+int redirect_changed(amxc_var_t* args, amxc_var_t* ret);
+
 bool enable_changed(bool is_enabled);
 int set_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover);
 int add_server(amxc_var_t* args, amxc_var_t* ret, bool use_failover);
