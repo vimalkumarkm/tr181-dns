@@ -559,6 +559,78 @@ exit:
     return;
 }
 
+/**
+ * @brief
+ * Function to get value of prefixed bool parameter.
+ *
+ * @param config_obj object name.
+ * @param param parameter name.
+ * @return enable bool value.
+ */
+static bool object_da_prefix_bool(amxd_object_t* config_obj, const char* param) {
+    bool enable = false;
+    amxc_string_t* dns_redirect_prefixed = NULL;
+    const char* prefix = get_prefix();
+
+    when_str_empty(param, exit);
+
+    amxc_string_new(&dns_redirect_prefixed, 0);
+    amxc_string_setf(dns_redirect_prefixed, "%s%s", prefix == NULL ? "" : prefix, param);
+
+    enable = amxd_object_get_value(bool, config_obj, amxc_string_get(dns_redirect_prefixed, 0), NULL);
+exit:
+    amxc_string_delete(&dns_redirect_prefixed);
+    return enable;
+}
+
+/**
+ * @brief
+ * Event handler function when there is a modification to the enable field of the dns relay captive portal data model.
+ *
+ * @param event_name Name of the event send to the object, not used.
+ * @param event_data data from the called event.
+ * @param priv Additional arguments, not used.
+ */
+void _redirect_changed(UNUSED const char* const sig_name, const amxc_var_t* const data, UNUSED void* const priv) {
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    bool enable = false;
+    const char* ip_addr = NULL;
+    int rv = AMXB_ERROR_UNKNOWN;
+    amxd_object_t* config_obj = NULL;
+
+    amxb_bus_ctx_t* ctx = NULL;
+    amxc_var_t value;
+    amxc_var_init(&value);
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    config_obj = amxd_dm_signal_get_object(get_dm(), data);
+    when_null_trace(config_obj, exit, INFO, "object is NULL");
+
+    enable = object_da_prefix_bool(config_obj, "CaptivePortal");
+
+    ctx = amxb_be_who_has("IP.Interface.");
+    when_null_trace(ctx, exit, ERROR, "Failed to get bus ctx of IP.");
+
+    rv = amxb_get(ctx, "IP.Interface.[Alias=='lan'].IPv4Address.[Alias=='lan'].IPAddress", 0, &value, 1);
+    when_failed_trace(rv, exit, ERROR, "Failed to lookup \"IP.Interface.lan.IPv4Address.lan.IPAddress\" (%d)", rv);
+
+    ip_addr = GETP_CHAR(&value, "0.0.IPAddress");
+    when_null_trace(ctx, exit, ERROR, "ip_addr is null");
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(bool, &args, "Enabled", enable);
+    amxc_var_add_key(cstring_t, &args, "IpAddr", ip_addr);
+    when_failed_trace(redirect_changed(&args, &ret), exit, ERROR, "Failed to redirect dns");
+exit:
+    amxc_var_clean(&value);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return;
+}
+
 amxd_status_t _config_on_destroy(amxd_object_t* obj,
                                  UNUSED amxd_param_t* param,
                                  amxd_action_t reason,

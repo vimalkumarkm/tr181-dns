@@ -122,6 +122,10 @@ int remove_host(amxc_var_t* args, amxc_var_t* ret) {
     return amxm_execute_function("dns", "dns", "remove-host", args, ret);
 }
 
+int redirect_changed(amxc_var_t* args, amxc_var_t* ret) {
+    return amxm_execute_function("dns", "dns", "redirect-changed", args, ret);
+}
+
 void add_lan_interface(const char* interface) {
     amxc_var_t args;
     amxc_var_t ret;

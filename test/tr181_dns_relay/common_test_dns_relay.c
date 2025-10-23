@@ -221,6 +221,28 @@ void test_relay_change_enable(UNUSED void** state) {
     amxut_bus_handle_events();
 }
 
+void test_relay_redirect_enable(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    print_message("step: change parameter 'DNS.Relay.CaptivePortal' to true\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.");
+    amxd_trans_set_value(bool, &trans, "CaptivePortal", true);
+    print_message("expectation: function 'redirect_changed' of dns controller is called\n");
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    print_message("step: change parameter 'DNS.Relay.CaptivePortal' to false\n");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.");
+    amxd_trans_set_value(bool, &trans, "CaptivePortal", false);
+    print_message("expectation: function 'redirect_changed' of dns controller is called\n");
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+}
+
 void test_relay_type_dhcpv4_add_third(UNUSED void** state) {
     amxd_trans_t trans;
 
