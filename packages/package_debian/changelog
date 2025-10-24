@@ -1,3 +1,9 @@
+tr181-dns (4.5.9) unstable; urgency=medium
+
+  * - [pcm] do not save routing and host when not static
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 24 Oct 2025 14:09:59 +0000
+
 tr181-dns (4.5.8) unstable; urgency=medium
 
   * [pcm] do not save routing and host when not static
