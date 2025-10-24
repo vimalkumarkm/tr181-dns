@@ -361,6 +361,7 @@ void test_2_hosts_with_same_interface(UNUSED void** state) {
  * Scenario: both DHCPv4 and DHCPv6 Server have client with hostname and both add an instance of DNS.X_PRPL-COM_Hosts.
  */
 void test_2_hosts_with_same_name_and_iface(UNUSED void** state) {
+    amxd_object_t* object = NULL;
     amxd_trans_t trans;
 
     /**
@@ -401,6 +402,18 @@ void test_2_hosts_with_same_name_and_iface(UNUSED void** state) {
     expect_check_add_host("host.com", "br-lan", "192.168.1.100", "");
     expect_check_add_host("host.com", "br-lan", "192.168.1.100", "::22");
     amxut_bus_handle_events();
+
+    object = amxd_dm_findf(dm, "DNS.Host.host-0.");
+    assert_non_null(object);
+    assert_false(amxd_object_is_attr_set(object, amxd_oattr_persistent));
+
+    object = amxd_dm_findf(dm, "DNS.Host.host-1.");
+    assert_non_null(object);
+    assert_false(amxd_object_is_attr_set(object, amxd_oattr_persistent));
+
+    object = amxd_dm_findf(dm, "DNS.Host.host-2.");
+    assert_non_null(object);
+    assert_false(amxd_object_is_attr_set(object, amxd_oattr_persistent));
 
     /**
      * When host.com IP address ::22 is removed
