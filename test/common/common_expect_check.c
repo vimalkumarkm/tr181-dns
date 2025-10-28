@@ -175,6 +175,13 @@ int unit_tests_enable_changed(UNUSED const char* function_name,
     return 0;
 }
 
+int unit_tests_redirect_changed(UNUSED const char* function_name,
+                                amxc_var_t* args,
+                                UNUSED amxc_var_t* ret) {
+    check_expected(args);
+    return 0;
+}
+
 int unit_tests_rebind_changed(UNUSED const char* function_name,
                               UNUSED amxc_var_t* args,
                               UNUSED amxc_var_t* ret) {

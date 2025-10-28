@@ -2,6 +2,7 @@
     object DNS {
         object Relay {
             parameter Enable=1;
+            parameter CaptivePortal=0;
             object Forwarding {
                 instance add(Alias = "ra-1") {
                     parameter Enable=1;

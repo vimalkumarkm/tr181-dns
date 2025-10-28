@@ -12,6 +12,16 @@
             %persistent bool Enable = true;
 
             /**
+             * Enables or disables the DNS Relay Redirect function when WAN is DOWN/UP and captive portal is enabled.
+             * When enable in case of WAN down redirect rule is added to the unbound config, so that all DNS queries are redirected to the local gateway IP.
+             * When disable in case of WAN up redirect rule is removed from the unbound config for normal operation.
+             * @version 1.0
+             */
+            %protected %persistent bool '${global_vendor_prefix_}CaptivePortal' = false {
+                userflags %usersetting;
+            }
+
+            /**
              * The status of the DNS relay.
              * Enumeration of: Disabled, Enabled, Error
              * @version 1.0
@@ -237,4 +247,7 @@
 
     on event "dm:object-changed" call enable_changed
         filter 'path matches "DNS\.Relay\.$" && contains("parameters.Enable")';
+
+    on event "dm:object-changed" call redirect_changed
+        filter 'path matches "DNS\.Relay\.$" && contains("parameters.${global_vendor_prefix_}CaptivePortal")';
 }

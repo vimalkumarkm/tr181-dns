@@ -162,6 +162,7 @@ void dns_unit_test_setup(void** state, bool with_mod_dmext) {
     amxo_resolver_ftab_add(g_parser, "config_changed", AMXO_FUNC(_config_changed));
     amxo_resolver_ftab_add(g_parser, "config_on_destroy", AMXO_FUNC(_config_on_destroy));
     amxo_resolver_ftab_add(g_parser, "enable_changed", AMXO_FUNC(_enable_changed));
+    amxo_resolver_ftab_add(g_parser, "redirect_changed", AMXO_FUNC(_redirect_changed));
     amxo_resolver_ftab_add(g_parser, "dnsmode_changed", AMXO_FUNC(_dnsmode_changed));
 
     amxo_resolver_ftab_add(g_parser, "fwzone_added", AMXO_FUNC(_fwzone_added));
@@ -205,6 +206,7 @@ void dns_unit_test_setup(void** state, bool with_mod_dmext) {
     amxm_module_add_function(mod, "dns_add_host", unit_tests_add_host);
     amxm_module_add_function(mod, "dns_remove_host", unit_tests_remove_host);
     amxm_module_add_function(mod, "dns_enable_changed", unit_tests_enable_changed);
+    amxm_module_add_function(mod, "dns_redirect_changed", unit_tests_redirect_changed);
     amxm_module_add_function(mod, "dns_rebind_changed", unit_tests_rebind_changed);
     amxm_module_add_function(mod, "failover_get_whitelist", unit_tests_failover_get_whitelist);
 

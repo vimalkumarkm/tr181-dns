@@ -77,6 +77,10 @@ void _enable_changed(const char* const sig_name,
                      const amxc_var_t* const data,
                      void* const priv);
 
+void _redirect_changed(const char* const sig_name,
+                       const amxc_var_t* const data,
+                       void* const priv);
+
 void _core_changed(const char* const sig_name,
                    const amxc_var_t* const data,
                    void* const priv);
