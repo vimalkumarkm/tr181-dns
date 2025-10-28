@@ -139,6 +139,13 @@ static int dummy_enable_changed(UNUSED const char* function_name,
     return 0;
 }
 
+static int dummy_redirect_changed(UNUSED const char* function_name,
+                                  amxc_var_t* args,
+                                  UNUSED amxc_var_t* ret) {
+    call_mod_unit_test("dns_redirect_changed", args);
+    return 0;
+}
+
 static int dummy_rebind_changed(UNUSED const char* function_name,
                                 amxc_var_t* args,
                                 UNUSED amxc_var_t* ret) {
@@ -163,6 +170,7 @@ static AMXM_CONSTRUCTOR module_start(void) {
         {"set-interface", dummy_set_interface},
         {"remove-interface", dummy_remove_interface},
         {"enable-changed", dummy_enable_changed},
+        {"redirect-changed", dummy_redirect_changed},
         {"debug", not_implemented},
         {"flush-cache", not_implemented},
         {"rebind-changed", dummy_rebind_changed},
