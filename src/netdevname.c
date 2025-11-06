@@ -73,5 +73,5 @@ netmodel_query_t* query_netdevname(const char* tr181_interface, netmodel_callbac
 }
 
 netmodel_query_t* query_getaddrs(const char* tr181_interface, netmodel_callback_t query_cb, void* priv) {
-    return netmodel_openQuery_getAddrs(tr181_interface, "DNS", "ipv4 || ipv6", netmodel_traverse_down, query_cb, priv);
+    return netmodel_openQuery_getAddrs(tr181_interface, "DNS", "(ipv4 || ipv6) && !tentative", netmodel_traverse_down, query_cb, priv);
 }
