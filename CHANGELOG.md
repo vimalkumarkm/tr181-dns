@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.10 - 2025-11-06(15:55:44 +0000)
+
+### Other
+
+- Captive Portal - Redirection to Portal URL's were not happening
+
 ## Release v4.5.9 - 2025-10-24(14:09:58 +0000)
 
 ### Other
