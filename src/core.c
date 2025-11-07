@@ -174,7 +174,7 @@ static bool core_enable(common_t* core) {
         } else {
             core_unblock(core, false);
         }
-        when_true_trace(core->is_blocked, exit, INFO, "%s is blocked", core->name);
+        when_true_trace(core->is_blocked, skip_status, INFO, "%s is blocked", core->name);
     } // else object it not blockable
 
     if(!core->is_validated) {
