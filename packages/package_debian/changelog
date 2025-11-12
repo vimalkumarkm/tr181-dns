@@ -1,3 +1,9 @@
+tr181-dns (4.5.11) unstable; urgency=medium
+
+  * Fix forwarding instances status when switching DNSMode
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 12 Nov 2025 10:29:37 +0000
+
 tr181-dns (4.5.10) unstable; urgency=medium
 
   * Captive Portal - Redirection to Portal URL's were not happening

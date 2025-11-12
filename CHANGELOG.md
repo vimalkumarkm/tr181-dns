@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.11 - 2025-11-12(10:29:37 +0000)
+
+### Other
+
+- Fix forwarding instances status when switching DNSMode
+
 ## Release v4.5.10 - 2025-11-06(15:55:44 +0000)
 
 ### Other
