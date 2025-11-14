@@ -15,16 +15,13 @@
              */
             %persistent %unique %key string Alias {
                 on action validate call check_maximum_length 64;
-                userflags %usersetting;
             }
 
             /**
              * Enables or disables the DNS host.
              * @version 1.0
              */
-            %persistent bool Enable = true {
-                userflags %usersetting;
-            }
+            %persistent bool Enable = true;
 
             /**
              * Fully qualified domain name (FQDN) of the DNS host.
@@ -33,7 +30,6 @@
             %persistent string Name {
                 on action validate call is_valid_hostname;
                 on action validate call check_maximum_length 255;
-                userflags %usersetting;
             }
 
             /**
@@ -42,7 +38,6 @@
              */
             %persistent string Interface = "" {
                 on action write call set_object_ref_simple;
-                userflags %usersetting;
             }
 
             /**
@@ -51,16 +46,13 @@
              */
             %persistent %read-only string Origin = "Static" {
                 on action validate call check_enum ["Static", "DHCPv4", "DHCPv6"];
-                userflags %usersetting;
             }
 
             /**
              * If set to true, NetModel is queried for ipv4 and ipv6 addresses of Interface.
              * @version 1.0
              */
-            %persistent %protected %read-only bool QueryAddresses = false {
-                userflags %upc;
-            }
+            %persistent %protected %read-only bool QueryAddresses = false;
 
             /**
              * IP addresses associated with this host.
@@ -77,7 +69,6 @@
                  */
                 %persistent %unique %key string Alias {
                     on action validate call check_maximum_length 64;
-                    userflags %usersetting;
                 }
 
                 /**
@@ -86,7 +77,6 @@
                  */
                 %persistent string IPAddress {
                     on action validate call is_valid_ip;
-                    userflags %usersetting;
                 }
             }
         }

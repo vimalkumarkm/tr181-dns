@@ -17,16 +17,13 @@
              */
             %persistent %unique %key %write-once string Alias {
                 on action validate call check_maximum_length 64;
-                userflags %usersetting;
             }
 
             /**
              * Enables or disables the DNS zone.
              * @version 1.0
              */
-            %persistent bool Enable = false {
-                userflags %usersetting;
-            }
+            %persistent bool Enable = false ;
 
             /**
              * Domain name that is associated with the zone.
@@ -34,7 +31,6 @@
              */
             %persistent string Name {
                 on action validate call check_maximum_length 128;
-                userflags %usersetting;
             }
 
             /**
@@ -43,7 +39,6 @@
              */
             %persistent %write-once string Origin = "System" {
                 on action validate call check_enum ["User", "System", "Controller"];
-                userflags %usersetting;
             }
 
             /**
@@ -55,7 +50,6 @@
                 on action validate call matches_regexp "^$|^(Device\.)?(Logical|IP)\.Interface\..+?";
                 on action write call set_object_ref;
                 on action destroy call destroy_object_ref;
-                userflags %usersetting;
             }
 
             /**
@@ -75,16 +69,13 @@
                  */
                 %persistent %unique %key %write-once string Alias {
                     on action validate call check_maximum_length 64;
-                    userflags %usersetting;
                 }
 
                 /**
                 * Enables or disables the entry in the zone file.
                 * @version 1.0
                 */
-                %persistent bool Enable = false {
-                    userflags %usersetting;
-                }
+                %persistent bool Enable = false;
 
                 /**
                 * Comma-separated list of strings (maximum number of characters per item 128).
@@ -94,7 +85,6 @@
                 %persistent csv_string Name {
                     on action validate call is_valid_hostname;
                     on action validate call check_maximum_length 128;
-                    userflags %usersetting;
                 }
 
                 /**
@@ -103,7 +93,6 @@
                 */
                 %persistent %write-once string Origin = "System" {
                     on action validate call check_enum ["User", "System", "Controller"];
-                    userflags %usersetting;
                 }
 
                 /**
@@ -117,7 +106,6 @@
                     on action write call set_object_ref;
                     on action destroy call destroy_object_ref;
                     on action read call read_object_ref  { "'Device.Hosts.'" = "Hosts." };
-                    userflags %usersetting;
                 }
 
                 /*
@@ -125,9 +113,7 @@
                 *
                 * @version 1.0
                 */
-                %persistent %read-only datetime LastUpdate {
-                    userflags %usersetting;
-                }
+                %persistent %read-only datetime LastUpdate;
             }
         }
     }

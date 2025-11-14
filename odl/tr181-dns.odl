@@ -29,6 +29,11 @@
         "nslookup" = "${default_trace_zone_level}"
     };
 
+    define-behavior = {
+        existing-object = "update",
+        existing-parameter = "update"
+    };
+
     pcm_svc_config = {
         "Objects" = "DNS"
     };
@@ -52,7 +57,7 @@ include "${name}_definition.odl";
 #include "${name}_vars.odl";
 #include "${name}_controllers.odl";
 #include "${name}_caps.odl";
-
+include "tr181-dns_upc.odl";
 %define {
     entry-point tr181.dmext_main;
     entry-point plugin.tr181_dns_main;
