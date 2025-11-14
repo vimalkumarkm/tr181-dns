@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.5.12 - 2025-11-14(16:34:35 +0000)
+
+### Other
+
+- [DNS][Hosts] tentative LLA addresses should not have a host ip configured.
+
 ## Release v4.5.11 - 2025-11-12(10:29:37 +0000)
 
 ### Other
