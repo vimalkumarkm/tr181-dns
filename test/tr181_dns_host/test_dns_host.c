@@ -110,8 +110,8 @@ void test_firewall_open(UNUSED void** state) {
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     print_message("expectation: two firewall service instances are added: dns-lan and dns-guest (1 for each interface in 'DNS.Relay.Config')\n");
-    expect_check_set_interface("br-lan");
-    expect_check_set_interface("br-guest");
+    expect_check_set_interface("br-lan", 4000, 86400, 0);
+    expect_check_set_interface("br-guest", 4000, 86400, 0);
     expect_check_set_service("dns-1", "Device.Logical.Interface.2", "17,6", true, 0, 53);
     expect_check_set_service("dns-2", "Device.Logical.Interface.3", "17,6", true, 0, 53);
     amxut_bus_handle_events();

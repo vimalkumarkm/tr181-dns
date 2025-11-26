@@ -83,9 +83,9 @@ static amxd_dm_t* dm = NULL;
 static amxo_parser_t* parser = NULL;
 
 int test_setup(void** state) {
-    expect_check_set_interface("br-lan");
-    expect_check_set_interface("br-guest");
-    expect_check_set_interface("lo");
+    expect_check_set_interface("br-lan", 4000, 86400, 0);
+    expect_check_set_interface("br-guest", 4000, 86400, 0);
+    expect_check_set_interface("lo", 4000, 86400, 0);
     expect_check_set_service("dns-1", "Device.Logical.Interface.2", "17,6", true, 0, 53);
     expect_check_set_service("dns-2", "Device.Logical.Interface.3", "17,6", true, 0, 53);
     expect_check_set_service("dns-3", "Device.IP.Interface.1", "17,6", true, 0, 53);

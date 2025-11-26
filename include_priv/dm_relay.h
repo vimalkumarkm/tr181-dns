@@ -70,6 +70,9 @@ extern "C"
 #include "tr181-dns.h"
 
 typedef struct {
+    uint32_t ttl_max;
+    uint32_t ttl_min;
+    uint32_t cache_size;
     char* firewall;
     char* netdevname;
     amxd_object_t* obj;

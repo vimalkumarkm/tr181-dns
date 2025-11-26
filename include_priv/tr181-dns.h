@@ -152,10 +152,10 @@ int set_host(amxc_var_t* args, amxc_var_t* ret);
 int remove_host(amxc_var_t* args, amxc_var_t* ret);
 int remove_host_address(amxc_var_t* args, amxc_var_t* ret);
 int set_options(const char* soname, const char* module, amxc_var_t* options);
-void add_lan_interface(const char* interface);
+void add_lan_interface(const char* interface, uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min);
 void remove_lan_interface(const char* interface);
-void set_cache(uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min);
-bool flush_cache(void);
+void set_cache(const char* interface, uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min);
+bool flush_cache(const char* interface);
 void set_domain_name(const char* interface, const char* domain_name);
 
 // module 'fw' handlers
