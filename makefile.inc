@@ -30,9 +30,6 @@ CC_NAME = $(word $(words $(CC_PARTS)),$(CC_PARTS))
 
 # Target
 COMPONENT = tr181-dns
-ifeq ($(CONFIG_GATEWAY)$(CONFIG_ACCESSPOINT),)
-CONFIG_GATEWAY=y
-endif
 
 # install directories
 PREFIX ?= /usr/

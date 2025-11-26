@@ -156,7 +156,7 @@ void test_config_change_interface(UNUSED void** state) {
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxd_trans_clean(&trans);
     expect_check_set_service("dns-1", "Device.Logical.Interface.3", "17,6", true, 0, 53);
-    expect_check_set_interface("br-guest");
+    expect_check_set_interface("br-guest", 1000, 20000, 10000);
     amxut_bus_handle_events();
 }
 

@@ -100,7 +100,7 @@ amxc_var_t* new_set_service(const char* id, const char* interface, const char* p
 amxc_var_t* new_delete_service(const char* id);
 amxc_var_t* new_add_server(const char* name, const char* interface, const char* server, bool enable, const char* zonename);
 amxc_var_t* new_remove_server(const char* name, const char* zonename);
-amxc_var_t* new_set_interface(const char* interface);
+amxc_var_t* new_set_interface(const char* interface, uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min);
 amxc_var_t* new_remove_interface(const char* interface);
 amxc_var_t* new_add_host(const char* name, const char* domain, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses);
 amxc_var_t* new_remove_host(const char* name, const char* interface);
@@ -145,8 +145,8 @@ static inline void expect_check_delete_service(const char* id) {
     expect_check(unit_tests_delete_service, args, var_equal_check, new_delete_service(id));
 }
 
-static inline void expect_check_set_interface(const char* interface) {
-    expect_check(unit_tests_set_interface, args, var_equal_check, new_set_interface(interface));
+static inline void expect_check_set_interface(const char* interface, uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min) {
+    expect_check(unit_tests_set_interface, args, var_equal_check, new_set_interface(interface, cache_size, ttl_max, ttl_min));
 }
 
 static inline void expect_check_remove_interface(const char* interface) {
