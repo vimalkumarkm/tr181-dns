@@ -334,13 +334,6 @@ exit:
 
 static void update_cache_object(amxd_object_t* object) {
     if(cache_object == object) {
-        uint32_t ttl_max = 86400;
-        uint32_t ttl_min = 0;
-        uint32_t cache_size = 0;
-        uint32_t old_ttl_max = amxd_object_get_value(uint32_t, object, "CacheMaxTTL", NULL);
-        uint32_t old_ttl_min = amxd_object_get_value(uint32_t, object, "CacheMinTTL", NULL);
-        uint32_t old_cache_size = amxd_object_get_value(uint32_t, object, "CacheSize", NULL);
-
         cache_object = NULL;
         amxd_object_for_each(instance, it, amxd_object_get_parent(object)) {
             amxd_object_t* next_object = amxc_llist_it_get_data(it, amxd_object_t, it);
@@ -348,23 +341,6 @@ static void update_cache_object(amxd_object_t* object) {
                 cache_object = next_object;
                 break;
             }
-        }
-
-        if(cache_object != NULL) {
-            ttl_max = amxd_object_get_value(uint32_t, cache_object, "CacheMaxTTL", NULL);
-            ttl_min = amxd_object_get_value(uint32_t, cache_object, "CacheMinTTL", NULL);
-            cache_size = amxd_object_get_value(uint32_t, cache_object, "CacheSize", NULL);
-        }
-
-        if((ttl_max != old_ttl_max) ||
-           (ttl_min != old_ttl_min) ||
-           (cache_size != old_cache_size)) {
-            if(cache_object != NULL) {
-                SAH_TRACEZ_INFO(ME, "Limitation: cache is configured with instance[%s]", amxd_object_get_name(cache_object, AMXD_OBJECT_NAMED));
-            } else {
-                SAH_TRACEZ_INFO(ME, "Limitation: cache is disabled");
-            }
-            set_cache(cache_size, ttl_max, ttl_min);
         }
     }
 }
@@ -397,7 +373,7 @@ static void config_netdevname_changed(UNUSED const char* sig_name, const amxc_va
 
     if(config->query_netdevname != NULL) {
         remove_lan_interface(old_netdevname);
-        add_lan_interface(config->netdevname);
+        add_lan_interface(config->netdevname, config->cache_size, config->ttl_max, config->ttl_min);
         update_domain_name(config);
     }  // else called from openQuery
     free(old_netdevname);
@@ -419,7 +395,7 @@ static void config_iface_changed(relay_config_t* config) {
         config->query_netdevname = query_netdevname(iface, config_netdevname_changed, config);
         when_null_trace(config->query_netdevname, exit, ERROR, "Failed to open query");
         if(!STRING_EMPTY(config->netdevname)) {
-            add_lan_interface(config->netdevname);
+            add_lan_interface(config->netdevname, config->cache_size, config->ttl_max, config->ttl_min);
             update_domain_name(config);
         } // else waiting for query result
     }
@@ -427,35 +403,59 @@ exit:
     return;
 }
 
+/**
+ * @brief Format the correct interface to be used by some functions like set_cache and flush_cache
+ *
+ *
+ * @param[out] object      Object.
+ * @param[in]  config      Relay config structure
+ *
+ * @return @p interface
+ */
+static const char* get_cache_interface(amxd_object_t* object, relay_config_t* config) {
+    const char* interface = NULL;
+
+    when_null(config, exit);
+
+    if(STRING_EMPTY(config->netdevname)) {
+        when_null(object, exit);
+        interface = GET_CHAR(amxd_object_get_param_value(object, "Alias"), NULL); //Some interfaces like 'lo' don't have a netdevname queried but the Alias is the same as the netdevname
+    } else {
+        interface = config->netdevname;
+    }
+
+exit:
+    return interface;
+}
+
 static void config_init(amxd_object_t* object) {
     relay_config_t* config = NULL;
     const char* tr181_interface = object_da_string(object, "Interface");
+    const char* cache_interface = NULL;
 
+    when_null(object, exit);
     when_false(object->priv == NULL, exit);
     config = (relay_config_t*) calloc(1, sizeof(relay_config_t));
     object->priv = config;
     when_null(object->priv, exit);
     config->obj = object;
 
-    /* For now don't configure cache per lan interface.
-       Warn if more then one cache configuration.
-     */
     if(cache_object == NULL) {
-        uint32_t ttl_max = amxd_object_get_value(uint32_t, object, "CacheMaxTTL", NULL);
-        uint32_t ttl_min = amxd_object_get_value(uint32_t, object, "CacheMinTTL", NULL);
-        uint32_t cache_size = amxd_object_get_value(uint32_t, object, "CacheSize", NULL);
         cache_object = object;
-        SAH_TRACEZ_INFO(ME, "Limitation: cache is configured with instance[%s]", amxd_object_get_name(cache_object, AMXD_OBJECT_NAMED));
-        set_cache(cache_size, ttl_max, ttl_min);
-    } else {
-        SAH_TRACEZ_WARNING(ME, "Limitation: ignoring cache configuration of instance[%s]", amxd_object_get_name(object, AMXD_OBJECT_NAMED));
     }
+
+    config->ttl_max = amxd_object_get_value(uint32_t, object, "CacheMaxTTL", NULL);
+    config->ttl_min = amxd_object_get_value(uint32_t, object, "CacheMinTTL", NULL);
+    config->cache_size = amxd_object_get_value(uint32_t, object, "CacheSize", NULL);
 
     when_str_empty_trace(tr181_interface, exit, INFO, "Interface is empty");
 
     open_firewall(tr181_interface, &config->firewall);
 
     config_iface_changed(config);
+
+    cache_interface = get_cache_interface(object, config);
+    set_cache(cache_interface, config->cache_size, config->ttl_max, config->ttl_min);
 
 exit:
     return;
@@ -493,6 +493,7 @@ void _config_changed(UNUSED const char* const sig_name,
     amxc_var_t* params = GET_ARG(data, "parameters");
     amxc_var_t* var = NULL;
     relay_config_t* config = NULL;
+    const char* cache_interface = NULL;
 
     when_null(object, exit);
     when_null_trace(object->priv, exit, ERROR, "priv data is NULL");
@@ -508,10 +509,11 @@ void _config_changed(UNUSED const char* const sig_name,
         if((var != NULL) ||
            (var2 != NULL) ||
            (var3 != NULL)) {
-            uint32_t cache_size = amxd_object_get_value(uint32_t, object, "CacheSize", NULL);
-            uint32_t ttl_min = amxd_object_get_value(uint32_t, object, "CacheMinTTL", NULL);
-            uint32_t ttl_max = amxd_object_get_value(uint32_t, object, "CacheMaxTTL", NULL);
-            set_cache(cache_size, ttl_max, ttl_min);
+            config->cache_size = amxd_object_get_value(uint32_t, object, "CacheSize", NULL);
+            config->ttl_min = amxd_object_get_value(uint32_t, object, "CacheMinTTL", NULL);
+            config->ttl_max = amxd_object_get_value(uint32_t, object, "CacheMaxTTL", NULL);
+            cache_interface = get_cache_interface(object, config);
+            set_cache(cache_interface, config->cache_size, config->ttl_max, config->ttl_min);
         }
     }
 
@@ -665,11 +667,23 @@ exit:
     return status;
 }
 
-amxd_status_t _FlushCache(UNUSED amxd_object_t* object,
+amxd_status_t _FlushCache(amxd_object_t* object,
                           UNUSED amxd_function_t* func,
                           UNUSED amxc_var_t* args,
                           UNUSED amxc_var_t* ret) {
-    return flush_cache() ? amxd_status_ok : amxd_status_unknown_error;
+    relay_config_t* config = NULL;
+    const char* cache_interface = NULL;
+    bool rv = false;
+
+    when_null(object, exit);
+    when_null_trace(object->priv, exit, ERROR, "priv data is NULL");
+    config = (relay_config_t*) object->priv;
+
+    cache_interface = get_cache_interface(object, config);
+    rv = flush_cache(cache_interface);
+
+exit:
+    return rv ? amxd_status_ok : amxd_status_unknown_error;
 }
 
 void relay_start(void) {

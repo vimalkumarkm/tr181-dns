@@ -238,16 +238,25 @@ amxc_var_t* new_remove_server(const char* name, const char* zonename) {
     return var;
 }
 
-amxc_var_t* new_set_interface(const char* interface) {
+amxc_var_t* new_set_interface(const char* interface, uint32_t cache_size, uint32_t ttl_max, uint32_t ttl_min) {
+    amxc_var_t* var = NULL;
+    amxc_var_t* cache = NULL;
+    amxc_var_new(&var);
+    amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, var, "interface", interface);
+    cache = amxc_var_add_key(amxc_htable_t, var, "cache", NULL);
+    amxc_var_add_key(uint32_t, cache, "cache_size", cache_size);
+    amxc_var_add_key(uint32_t, cache, "ttl_max", ttl_max);
+    amxc_var_add_key(uint32_t, cache, "ttl_min", ttl_min);
+    return var;
+}
+
+amxc_var_t* new_remove_interface(const char* interface) {
     amxc_var_t* var = NULL;
     amxc_var_new(&var);
     amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, var, "interface", interface);
     return var;
-}
-
-amxc_var_t* new_remove_interface(const char* interface) {
-    return new_set_interface(interface); // same as add
 }
 
 amxc_var_t* new_add_host(const char* name, const char* domain, const char* interface, const char* ipv4_addresses, const char* ipv6_addresses) {
