@@ -184,11 +184,11 @@ int core_set_server(UNUSED const char* function_name,
             removed++;
         }
     }
-
-    when_true_trace((count != 0) && (count == removed), exit, INFO, "none of the servers are good");
+    if((count != 0) && (count == removed)) {
+        SAH_TRACEZ_ERROR(ME, "none of the servers are good ==> clear all previously configured forward-addr entries");
+    }
 
     rv = set_server(args, ret, false);
-exit:
     return rv;
 }
 

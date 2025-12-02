@@ -543,7 +543,16 @@ void _dnsmode_changed(UNUSED const char* const sig_name,
     amxd_object_for_each(instance, it, amxd_object_findf(config_obj, ".^.^.Forwarding.")) {
         amxd_object_t* forwarding_obj = amxc_llist_it_get_data(it, amxd_object_t, it);
         common_t* core = NULL;
-
+        if(forwarding_obj->priv == NULL) {
+            SAH_TRACEZ_INFO(ME, "%s has no private data", amxd_object_get_name(forwarding_obj, AMXD_OBJECT_NAMED));
+            continue;
+        }
+        core = (common_t*) forwarding_obj->priv;
+        core_unblock(core, true);
+    }
+    amxd_object_for_each(instance, it, amxd_object_findf(config_obj, ".^.^.Forwarding.")) {
+        amxd_object_t* forwarding_obj = amxc_llist_it_get_data(it, amxd_object_t, it);
+        common_t* core = NULL;
         if(forwarding_obj->priv == NULL) {
             SAH_TRACEZ_INFO(ME, "%s has no private data", amxd_object_get_name(forwarding_obj, AMXD_OBJECT_NAMED));
             continue;
@@ -552,8 +561,6 @@ void _dnsmode_changed(UNUSED const char* const sig_name,
 
         if(relay_is_blocked(core)) {
             core_block(core);
-        } else {
-            core_unblock(core, true);
         }
     }
 

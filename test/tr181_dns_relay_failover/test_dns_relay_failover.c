@@ -216,10 +216,16 @@ void test_mod_failover_with_forwarding_blocked_by_dnsmode(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_new(&ut_var);
+    amxc_var_set_type(ut_var, AMXC_VAR_ID_HTABLE);
+    var = amxc_var_add_key(amxc_htable_t, ut_var, "servers", NULL);
+    assert_non_null(var);
+    expect_check_set_server(&ut_var);
+
     var = amxc_var_add_key(amxc_htable_t, &args, "servers", NULL);
     var = amxc_var_add_key(amxc_htable_t, var, "forwarding-2", NULL);
     amxm_rv = amxm_execute_function(NULL, "core", "set-server", &args, &ret);
-    assert_int_equal(amxm_rv, -1); // set-server should return -1 because forwarding-2 is blocked by DNS.Config.config-1.DNSMode
+    assert_int_equal(amxm_rv, 0); // forward-zone configuration will be reset and mod-failover will call mod-core's set_server({empty list})
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
 
@@ -314,10 +320,15 @@ void test_mod_failover_with_forwarding_blocked_by_ipv6dnsmode(UNUSED void** stat
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_new(&ut_var);
+    amxc_var_set_type(ut_var, AMXC_VAR_ID_HTABLE);
+    var = amxc_var_add_key(amxc_htable_t, ut_var, "servers", NULL);
+    assert_non_null(var);
+    expect_check_set_server(&ut_var);
     var = amxc_var_add_key(amxc_htable_t, &args, "servers", NULL);
     var = amxc_var_add_key(amxc_htable_t, var, "forwarding-2", NULL);
     amxm_rv = amxm_execute_function(NULL, "core", "set-server", &args, &ret);
-    assert_int_equal(amxm_rv, -1); // set-server should return -1 because forwarding-2 is blocked by DNS.Config.config-1.DNSMode
+    assert_int_equal(amxm_rv, 0);  // forward-zone configuration will be reset and mod-failover will call mod-core's set_server({empty list})
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
 
