@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.6.0 - 2025-12-11(20:37:24 +0000)
+
+### Other
+
+- - Upstep unbound from 1.22 to 1.24.0
+
 ## Release v4.5.12 - 2025-11-14(16:34:35 +0000)
 
 ### Other
