@@ -1,3 +1,9 @@
+tr181-dns (4.7.0) unstable; urgency=medium
+
+  * - IPv6 DNS settings do not change back to automatic
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 18 Dec 2025 10:35:31 +0000
+
 tr181-dns (4.6.0) unstable; urgency=medium
 
   * - Upstep unbound from 1.22 to 1.24.0

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.7.0 - 2025-12-18(10:35:30 +0000)
+
+### Other
+
+- - IPv6 DNS settings do not change back to automatic
+
 ## Release v4.6.0 - 2025-12-11(20:37:24 +0000)
 
 ### Other
