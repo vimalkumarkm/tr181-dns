@@ -94,7 +94,7 @@ bool open_firewall(const char* interface, char** alias) {
     amxc_var_add_key(cstring_t, &args, "interface", interface);
     amxc_var_add_key(uint32_t, &args, "destination_port", 53);
     amxc_var_add_key(cstring_t, &args, "protocol", "17,6");
-    amxc_var_add_key(uint32_t, &args, "ipversion", 0);
+    amxc_var_add_key(int32_t, &args, "ipversion", -1);
     amxc_var_add_key(bool, &args, "enable", true);
 
     rv = amxm_execute_function("fw", "fw", "set_service", &args, &ret);

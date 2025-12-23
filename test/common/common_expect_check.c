@@ -191,7 +191,7 @@ int unit_tests_rebind_changed(UNUSED const char* function_name,
     return 0;
 }
 
-amxc_var_t* new_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t destination_port, uint32_t ipversion) {
+amxc_var_t* new_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t destination_port, int32_t ipversion) {
     amxc_var_t* var = NULL;
     amxc_var_new(&var);
     amxc_var_set_type(var, AMXC_VAR_ID_HTABLE);
@@ -200,7 +200,7 @@ amxc_var_t* new_set_service(const char* id, const char* interface, const char* p
     amxc_var_add_key(cstring_t, var, "protocol", protocol);
     amxc_var_add_key(bool, var, "enable", enable);
     amxc_var_add_key(uint32_t, var, "destination_port", destination_port);
-    amxc_var_add_key(uint32_t, var, "ipversion", ipversion);
+    amxc_var_add_key(int32_t, var, "ipversion", ipversion);
     return var;
 }
 

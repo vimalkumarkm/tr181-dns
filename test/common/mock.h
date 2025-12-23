@@ -96,7 +96,7 @@ int unit_tests_enable_changed(const char* function_name, amxc_var_t* args, amxc_
 int unit_tests_redirect_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int unit_tests_rebind_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
-amxc_var_t* new_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t destination_port, uint32_t ipversion);
+amxc_var_t* new_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t destination_port, int32_t ipversion);
 amxc_var_t* new_delete_service(const char* id);
 amxc_var_t* new_add_server(const char* name, const char* interface, const char* server, bool enable, const char* zonename);
 amxc_var_t* new_remove_server(const char* name, const char* zonename);
@@ -137,7 +137,7 @@ amxc_var_t* __wrap_netmodel_getFirstParameter(const char* intf,
 
 nslookup_query_t* get_query(void);
 
-static inline void expect_check_set_service(const char* id, const char* interface, const char* protocol, bool enable, uint32_t ipversion, uint32_t destination_port) {
+static inline void expect_check_set_service(const char* id, const char* interface, const char* protocol, bool enable, int32_t ipversion, uint32_t destination_port) {
     expect_check(unit_tests_set_service, args, var_equal_check, new_set_service(id, interface, protocol, enable, destination_port, ipversion));
 }
 
