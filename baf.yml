@@ -39,18 +39,24 @@ configs:
     default: "tr181_app"
     type: string
     description: "Group will be used for the tr181-dns plugin"
+  CONFIG_PACKAGE_procd:
+    global: True
+    type: bool
+    default: n
 
 
 makefiles:
   compile:
     - directory: "src"
     - directory: "scripts"
+      only: CONFIG_PACKAGE_procd
     - directory: "mod-dns-uci/src"
     - directory: "mod-dns-methods/src"
     - directory: "odl"
   clean:
     - directory: "src"
     - directory: "scripts"
+      only: CONFIG_PACKAGE_procd
     - directory: "test"
     - directory: "mod-dns-uci/src"
     - directory: "mod-dns-methods/src"
@@ -163,6 +169,12 @@ artifacts:
   init:
     start: $(CONFIG_SAH_AMX_TR181_DNS_ORDER)
     stop: $(CONFIG_SAH_AMX_TR181_DNS_ORDER)
+    except: CONFIG_PACKAGE_procd
+  except: CONFIG_PACKAGE_procd
+- source: "scripts/$(COMPONENT)-procd.sh"
+  destination: "$(INITDIR)/$(COMPONENT)"
+  permissions: "0755"
+  only: CONFIG_PACKAGE_procd
 
 dependencies:
   compile:
