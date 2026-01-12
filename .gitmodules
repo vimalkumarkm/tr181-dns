@@ -1,3 +1,0 @@
-[submodule "gotest/go-tr181-dns-test"]
-	path = gotest/go-tr181-dns-test
-	url = git@gitlab.com:soft.at.home/automation/gotests/go-tr181-dns-test.git
