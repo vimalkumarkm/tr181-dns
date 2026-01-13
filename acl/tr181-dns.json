@@ -1,7 +1,10 @@
 {
 	"user": "tr181_app",
-	"publish": [ "Unbound", "Unbound.*", "uci"],
+	"publish": [ "Unbound-*", "Unbound-*.*", "Unbound", "Unbound.*", "uci"],
 	"access": {
+		"Unbound-*": {
+			"methods": [ "*" ]
+		},
 		"Unbound": {
 			"methods": [ "*" ]
 		},
@@ -10,5 +13,5 @@
 		}
 
 	},
-	"subscribe": [ "Unbound", "Unbound.*", "uci"]
+	"subscribe": [ "Unbound-*", "Unbound-*.*","Unbound", "Unbound.*", "uci"]
 }
