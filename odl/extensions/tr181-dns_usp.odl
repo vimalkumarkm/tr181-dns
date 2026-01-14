@@ -1,0 +1,22 @@
+%config {
+    %global usp.translate = {
+       "'DNS.'" = "Device.DNS."
+    };
+
+    %global usp.registrations = [
+        "Device.DNS.SupportedRecordTypes",
+        "Device.DNS.${global_vendor_prefix_}ForwardZoneNumberOfEntries",
+        "Device.DNS.${global_vendor_prefix_}HostNumberOfEntries",
+        "Device.DNS.Client.",
+        "Device.DNS.Diagnostics.",
+        "Device.DNS.Relay.",
+        "Device.DNS.${global_vendor_prefix_}Host.",
+        "Device.DNS.${global_vendor_prefix_}RebindProtection.",
+        "Device.DNS.Zone."
+    ];
+
+    %global backend-dir = [ "/usr/bin/mods/usp", "/usr/bin/mods/amxb" ];
+
+    %global usp.connect-retry = true;
+}
+
