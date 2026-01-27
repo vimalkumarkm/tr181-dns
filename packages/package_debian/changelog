@@ -1,3 +1,9 @@
+tr181-dns (4.8.2) unstable; urgency=medium
+
+  * Backport of registration to USP like vanilla plplOS
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 27 Jan 2026 19:23:30 +0000
+
 tr181-dns (4.8.1) unstable; urgency=medium
 
   * - Upstep unbound from 1.22 to 1.24.1

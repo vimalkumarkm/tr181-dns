@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.8.2 - 2026-01-27(19:23:30 +0000)
+
+### Other
+
+- Backport of registration to USP like vanilla plplOS
+
 ## Release v4.8.1 - 2026-01-14(09:53:43 +0000)
 
 ### Other
