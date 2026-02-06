@@ -21,7 +21,9 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+ifeq ($(CONFIG_PACKAGE_procd),y)
 	$(MAKE) -C scripts all
+endif
 	$(MAKE) -C mod-dns-uci/src all
 	$(MAKE) -C mod-dns-methods/src all
 	$(MAKE) -C odl all
@@ -64,7 +66,12 @@ endif
 	$(INSTALL) -D -p -m 0644 acl/$(COMPONENT).json $(DEST)/usr/share/acl.d/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -nsfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
+ifneq ($(CONFIG_PACKAGE_procd),y)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
+endif
+ifeq ($(CONFIG_PACKAGE_procd),y)
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT)-procd.sh $(DEST)$(INITDIR)/$(COMPONENT)
+endif
 
 package: all
 	$(INSTALL) -D -p -m 0664 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
@@ -97,7 +104,12 @@ endif
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -nsfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
+ifneq ($(CONFIG_PACKAGE_procd),y)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
+endif
+ifeq ($(CONFIG_PACKAGE_procd),y)
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT)-procd.sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
+endif
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages
