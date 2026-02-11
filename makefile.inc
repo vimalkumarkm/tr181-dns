@@ -12,6 +12,7 @@ MKDIR = $(shell which mkdir)
 GIT = $(shell which git)
 ECHO = $(shell which echo)
 CAT = $(shell which cat)
+PKG_CONFIG = $(shell which pkg-config)
 
 # the current version
 RAW_VERSION ?= $(if $(shell git describe --tags 2> /dev/null),$(shell git describe --tags),v0.0.0)
@@ -30,9 +31,6 @@ CC_NAME = $(word $(words $(CC_PARTS)),$(CC_PARTS))
 
 # Target
 COMPONENT = tr181-dns
-ifeq ($(CONFIG_GATEWAY)$(CONFIG_ACCESSPOINT),)
-CONFIG_GATEWAY=y
-endif
 
 # install directories
 PREFIX ?= /usr/
