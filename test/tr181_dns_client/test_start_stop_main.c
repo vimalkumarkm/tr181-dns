@@ -70,6 +70,8 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test_setup_teardown(test_client_not_blocked_by_config, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_wan_learned_dns_not_mirrored_to_client_table, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_client_dhcpv4_instance_autofills_and_matches_relay, test_setup, test_teardown),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

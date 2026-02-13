@@ -129,3 +129,85 @@ void test_client_not_blocked_by_config(UNUSED void** state) {
 
     amxut_dm_param_equals(cstring_t, "DNS.Client.Server.client-99", "Status", "Enabled");
 }
+
+void test_wan_learned_dns_not_mirrored_to_client_table(UNUSED void** state) {
+    amxd_trans_t trans;
+    amxd_object_t* relay_entry = NULL;
+    amxd_object_t* mirrored_client_entry = NULL;
+
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-1");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+
+    amxut_bus_handle_events();
+
+    relay_entry = amxd_dm_findf(amxut_bus_dm(), "DNS.Relay.Forwarding.dhcpv4-1.");
+    assert_non_null(relay_entry);
+    amxut_dm_param_equals(cstring_t, "DNS.Relay.Forwarding.dhcpv4-1", "DNSServer", "8.8.8.8");
+
+    mirrored_client_entry = amxd_dm_findf(amxut_bus_dm(), "DNS.Client.Server.[Type == 'DHCPv4' && DNSServer == '8.8.8.8'].");
+    assert_null(mirrored_client_entry);
+
+    expect_check_remove_server("dhcpv4-1");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_del_inst(&trans, 0, "dhcpv4-1");
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+}
+
+void test_client_dhcpv4_instance_autofills_and_matches_relay(UNUSED void** state) {
+    amxd_trans_t trans;
+    const char* client_server = NULL;
+    const char* relay_server = NULL;
+
+    expect_check_add_server(true, "eth0", "dhcpv4-1", "8.8.8.8");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Client.Server.");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-1");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals(cstring_t, "DNS.Client.Server.dhcpv4-1", "DNSServer", "8.8.8.8");
+    amxut_dm_param_equals(cstring_t, "DNS.Client.Server.dhcpv4-1", "Status", "Enabled");
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_add_inst(&trans, 0, "dhcpv4-1");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.2.");
+    amxd_trans_set_value(cstring_t, &trans, "Type", "DHCPv4");
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals(cstring_t, "DNS.Relay.Forwarding.dhcpv4-1", "DNSServer", "8.8.8.8");
+    amxut_dm_param_equals(cstring_t, "DNS.Relay.Forwarding.dhcpv4-1", "Status", "Enabled");
+
+    client_server = GET_CHAR(amxd_object_get_param_value(amxd_dm_findf(amxut_bus_dm(), "DNS.Client.Server.dhcpv4-1."), "DNSServer"), NULL);
+    relay_server = GET_CHAR(amxd_object_get_param_value(amxd_dm_findf(amxut_bus_dm(), "DNS.Relay.Forwarding.dhcpv4-1."), "DNSServer"), NULL);
+    assert_non_null(client_server);
+    assert_non_null(relay_server);
+    assert_string_equal(client_server, relay_server);
+
+    expect_check_remove_server("dhcpv4-1");
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DNS.Client.Server.");
+    amxd_trans_del_inst(&trans, 0, "dhcpv4-1");
+    amxd_trans_select_pathf(&trans, "DNS.Relay.Forwarding.");
+    amxd_trans_del_inst(&trans, 0, "dhcpv4-1");
+    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+}

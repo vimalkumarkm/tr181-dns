@@ -67,5 +67,7 @@ int test_setup(void** state);
 int test_teardown(void** state);
 
 void test_client_not_blocked_by_config(void** state);
+void test_wan_learned_dns_not_mirrored_to_client_table(void** state);
+void test_client_dhcpv4_instance_autofills_and_matches_relay(void** state);
 
 #endif // __TEST_START_STOP_H__
