@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release sah-next-4.1_v4.8.4 - 2026-02-25(14:40:23 +0000)
+
+### Other
+
+- - [CDROUTER][PRPLCERT][USP] DNS Servers learned from WAN are not stored under Device.DNS.Client.{i}
+- Some diagnostics commands are missing %out arguments
+
 ## Release v3.3.7 - 2024-11-27(11:15:50 +0000)
 
 ### Other
