@@ -1,6 +1,7 @@
 variables:
+  PC_PACKAGE_DEPS: libamxb libamxc libamxd libamxo libamxp libamxm libsahtrace libnetmodel mod-dmext libipat  c-ares 
   PC_XC_WRT_DEFAULT: "on"
-  PC_UNIT_TESTS: "off"
+  PC_UNIT_TESTS: "on"
   PC_EXTRA_UNIT_TEST_DEPS: "libamxut mod-amxb-dummy"
 
 include:
