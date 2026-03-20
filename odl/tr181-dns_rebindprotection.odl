@@ -9,9 +9,7 @@
              * Enables or Disables protection against DNS rebind attacks
              * @version 1.0
              */
-            %persistent bool Enable = true {
-                userflags %usersetting;
-            }
+            %persistent bool Enable = true;
 
             /**
              * IP adress spaces that should not be protected against rebind attacks
@@ -27,7 +25,6 @@
                 %persistent %unique string Address {
                     on action validate call is_valid_ip_range;
                     on action validate call is_private_ip_range;
-                    userflags %usersetting;
                 }
             }
 
@@ -42,9 +39,7 @@
                  * Fully qualified domain name (FQDN) for which rebind protection is not applied. Responses for these domains are allowed to resolve to internal or loopback addresses.
                  * @version 1.0
                  */
-                %persistent %unique string Address{
-                    userflags %usersetting;
-                }
+                %persistent %unique string Address;
             }
 
             event Config;

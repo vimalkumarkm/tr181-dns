@@ -17,9 +17,7 @@
              * When disable in case of WAN up redirect rule is removed from the unbound config for normal operation.
              * @version 1.0
              */
-            %protected %persistent bool '${global_vendor_prefix_}CaptivePortal' = false {
-                userflags %usersetting;
-            }
+            %protected %persistent bool '${global_vendor_prefix_}CaptivePortal' = false;
 
             /**
              * The status of the DNS relay.
@@ -68,7 +66,6 @@
                  */
                 %protected %persistent string DNSMode = "Any" {
                     on action validate call check_enum ["Static", "Dynamic", "Any"];
-                    userflags %usersetting;
                 }
 
                 /**
@@ -83,7 +80,6 @@
                  */
                 %protected %persistent string IPv6DNSMode = "Any" {
                     on action validate call check_enum ["Static", "Dynamic", "Any"];
-                    userflags %usersetting;
                 }
 
                 /**
@@ -128,9 +124,7 @@
                  * Domain name used to compute FQDNs for LAN hosts.
                  * @version 1.0
                  */
-                %protected %persistent string DomainName = "home.arpa" {
-                    userflags %usersetting;
-                }
+                %protected %persistent string DomainName = "home.arpa";
 
             }
 
@@ -155,9 +149,7 @@
                  * Enables or disables this entry.
                  * @version 1.0
                  */
-                %persistent bool Enable = false {
-                    userflags %usersetting;
-                }
+                %persistent bool Enable = false;
 
                 /**
                  * The status of this entry.
@@ -175,7 +167,6 @@
                  */
                 %persistent string DNSServer {
                     on action validate call check_maximum_length 45;
-                    userflags %usersetting;
                 }
 
                 /**
@@ -185,7 +176,6 @@
                 %persistent string Interface {
                     on action write call set_object_ref_simple;
                     on action validate call check_maximum_length 256;
-                    userflags %usersetting;
                 }
 
                 /**
@@ -195,7 +185,6 @@
                  */
                 %persistent %read-only string Type = "Static" {
                     on action validate call check_enum ["Static", "DHCPv4", "DHCPv6", "RouterAdvertisement", "IPCP", "3GPP-NAS"];
-                    userflags %usersetting;
                 }
 
                 /**

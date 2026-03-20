@@ -1,0 +1,118 @@
+
+%populate {
+    object DNS {
+        object '${global_vendor_prefix_}Host' {
+            parameter QueryAddresses {
+                userflags %upc;
+            }
+            parameter Alias {
+                userflags %usersetting;
+            }
+            parameter Enable {
+                userflags %usersetting;
+            }
+            parameter Name {
+                userflags %usersetting;
+            }
+            parameter Interface {
+                userflags %usersetting;
+            }
+            parameter Origin {
+                userflags %usersetting;
+            }
+            object IPAddress {
+                parameter Alias {
+                    userflags %usersetting;
+                }
+                parameter IPAddress {
+                    userflags %usersetting;
+                }
+            }
+        }
+        object '${global_vendor_prefix_}RebindProtection' {
+            parameter Enable {
+                userflags %usersetting;
+            }
+            object IPExceptions {
+                parameter Address {
+                    userflags %usersetting;
+                }
+            }
+            object DomainExceptions {
+                parameter Address {
+                    userflags %usersetting;
+                }
+            }
+        }
+        object Relay {
+            parameter '${global_vendor_prefix_}CaptivePortal' {
+                userflags %usersetting;
+            }
+            object Config {
+                parameter DNSMode {
+                    userflags %usersetting;
+                }
+                parameter IPv6DNSMode {
+                    userflags %usersetting;
+                }
+                parameter CacheSize {
+                    userflags %upc;
+                }
+                parameter DomainName {
+                    userflags %usersetting;
+                }
+            }
+            object Forwarding {
+                parameter Enable {
+                    userflags %usersetting;
+                }
+                parameter DNSServer {
+                    userflags %usersetting, %upc;
+                }
+                parameter Interface {
+                    userflags %usersetting;
+                }
+                parameter Type {
+                    userflags %usersetting;
+                }
+            }
+        }
+        object Zone {
+            parameter Alias {
+                userflags %usersetting;
+            }
+            parameter Enable {
+                userflags %usersetting;
+            }
+            parameter Name {
+                userflags %usersetting;
+            }
+            parameter Origin {
+                userflags %usersetting;
+            }
+            parameter Interface {
+                userflags %usersetting;
+            }
+            object Host {
+                parameter Alias {
+                    userflags %usersetting;
+                }
+                parameter Enable {
+                    userflags %usersetting;
+                }
+                parameter Name {
+                    userflags %usersetting;
+                }
+                parameter Origin {
+                    userflags %usersetting;
+                }
+                parameter Host {
+                    userflags %usersetting;
+                }
+                parameter LastUpdate {
+                    userflags %usersetting;
+                }
+            }
+        }
+    }
+}
