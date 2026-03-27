@@ -89,7 +89,7 @@ static int rebind_add_exceptions_to_args(amxd_object_t* rebind, const cstring_t 
 
     amxd_object_for_each(instance, it, tmpl) {
         amxd_object_t* obj = amxc_container_of(it, amxd_object_t, it);
-        const cstring_t address = GET_CHAR(amxd_object_get_param_value(obj, "Address"), NULL);
+        const cstring_t address = amxd_object_param_constcast(cstring_t, obj, "Address");
         if(EMPTY_STRING(address)) {
             continue;
         }

@@ -419,7 +419,7 @@ static const char* get_cache_interface(amxd_object_t* object, relay_config_t* co
 
     if(STRING_EMPTY(config->netdevname)) {
         when_null(object, exit);
-        interface = GET_CHAR(amxd_object_get_param_value(object, "Alias"), NULL); //Some interfaces like 'lo' don't have a netdevname queried but the Alias is the same as the netdevname
+        interface = amxd_object_param_constcast(cstring_t, object, "Alias"); //Some interfaces like 'lo' don't have a netdevname queried but the Alias is the same as the netdevname
     } else {
         interface = config->netdevname;
     }

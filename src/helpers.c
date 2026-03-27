@@ -71,7 +71,7 @@
 #define ME "dns"
 
 inline const char* object_da_string(amxd_object_t* object, const char* name) {
-    return GET_CHAR(amxd_object_get_param_value(object, name), NULL);
+    return amxd_object_param_constcast(cstring_t, object, name);
 }
 
 static const char* to_string(status_t statust) {
@@ -124,7 +124,7 @@ bool unset_object_persistency(amxd_object_t* obj) {
     amxd_object_set_attr(obj, amxd_oattr_persistent, false);
 
     amxd_object_for_each(parameter, it, obj) {
-        amxd_param_t* param = amxc_llist_it_get_data(it, amxd_param_t, it);
+        amxd_param_t* param = GET_PARAM(it);
         unset_param_persistency(param);
     }
 

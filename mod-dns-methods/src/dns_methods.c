@@ -515,8 +515,8 @@ amxd_status_t _SetMode(UNUSED amxd_object_t* object,
 
     amxd_object_for_each(instance, it, forwarding_template()) {
         amxd_object_t* obj = amxc_llist_it_get_data(it, amxd_object_t, it);
-        const char* type = GET_CHAR(amxd_object_get_param_value(obj, "Type"), NULL);
-        const char* tag = GET_CHAR(amxd_object_get_param_value(obj, "Tag"), NULL);
+        const char* type = amxd_object_param_constcast(cstring_t, obj, "Type");
+        const char* tag = amxd_object_param_constcast(cstring_t, obj, "Tag");
         if((tag != NULL) && (strcmp(tag, "Failover") == 0)) {
             continue; // should the failover servers also be enabled/disabled?
         }

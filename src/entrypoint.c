@@ -155,14 +155,14 @@ exit:
 }
 
 static bool load_dns_module(amxd_object_t* obj) {
-    const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "DNSController"));
+    const char* module = amxd_object_param_constcast(cstring_t, obj, "DNSController");
     const char* dir = GETP_CHAR(get_config(), "modules.dns-directory");
 
     return load_module(dir, module, "dns");
 }
 
 static bool load_firewall_module(amxd_object_t* obj) {
-    const char* module = amxc_var_constcast(cstring_t, amxd_object_get_param_value(obj, "FWController"));
+    const char* module = amxd_object_param_constcast(cstring_t, obj, "FWController");
     const char* dir = GETP_CHAR(get_config(), "modules.fw-directory");
 
     return load_module(dir, module, "fw");
