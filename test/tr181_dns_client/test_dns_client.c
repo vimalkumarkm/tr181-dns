@@ -195,8 +195,8 @@ void test_client_dhcpv4_instance_autofills_and_matches_relay(UNUSED void** state
     amxut_dm_param_equals(cstring_t, "DNS.Relay.Forwarding.dhcpv4-1", "DNSServer", "8.8.8.8");
     amxut_dm_param_equals(cstring_t, "DNS.Relay.Forwarding.dhcpv4-1", "Status", "Enabled");
 
-    client_server = GET_CHAR(amxd_object_get_param_value(amxd_dm_findf(amxut_bus_dm(), "DNS.Client.Server.dhcpv4-1."), "DNSServer"), NULL);
-    relay_server = GET_CHAR(amxd_object_get_param_value(amxd_dm_findf(amxut_bus_dm(), "DNS.Relay.Forwarding.dhcpv4-1."), "DNSServer"), NULL);
+    client_server = amxd_object_param_constcast(cstring_t, amxd_dm_findf(amxut_bus_dm(), "DNS.Client.Server.dhcpv4-1."), "DNSServer");
+    relay_server = amxd_object_param_constcast(cstring_t, amxd_dm_findf(amxut_bus_dm(), "DNS.Relay.Forwarding.dhcpv4-1."), "DNSServer");
     assert_non_null(client_server);
     assert_non_null(relay_server);
     assert_string_equal(client_server, relay_server);
