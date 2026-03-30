@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release sah-next-4.1_v4.8.5 - 2026-03-30(13:01:34 +0000)
+
+### Other
+
+- [RAM improvement][ambiorix] [Feed_net_core] Prepare for DM RAM optimisation
+
 ## Release sah-next-4.1_v4.8.4 - 2026-02-25(14:40:23 +0000)
 
 ### Other

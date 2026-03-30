@@ -1,3 +1,9 @@
+tr181-dns (4.8.5) unstable; urgency=medium
+
+  * [RAM improvement][ambiorix] [Feed_net_core] Prepare for DM RAM optimisation
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 30 Mar 2026 13:01:35 +0000
+
 tr181-dns (4.8.4) unstable; urgency=medium
 
   * - [CDROUTER][PRPLCERT][USP] DNS Servers learned from WAN are not stored under Device.DNS.Client.{i}
